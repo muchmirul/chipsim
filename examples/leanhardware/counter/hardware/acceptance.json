@@ -1,0 +1,9 @@
+{
+  "cases": [
+    "reset",
+    "enable-hold",
+    "count-wrap",
+    "xor",
+    "output-enable"
+  ]
+}

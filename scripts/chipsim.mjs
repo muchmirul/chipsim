@@ -11,6 +11,8 @@ import { normalizeParameters } from "../src/model/engine.js";
 import { views } from "../src/tui/views.js";
 import { AgentMonitor } from "../src/tui/agent-monitor.js";
 export async function main(args = process.argv.slice(2)) {
+  if (args[0] === "leanhardware")
+    return (await import("../src/leanhardware/cli.js")).main(args.slice(1));
   if (args[0] === "workbench")
     return (await import("../src/workbench/cli.js")).main(args.slice(1));
   if (args[0] === "mcp") {

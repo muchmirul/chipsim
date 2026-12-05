@@ -2,6 +2,17 @@
 // bridge remains an explicit project setup action.
 export const integrationContracts = [
   [
+    "leanhardware",
+    [
+      "reviewed contract and requirement IDs",
+      "one SystemVerilog top",
+      "Lean proof source",
+    ],
+    ["fresh RTL import", "kernel audit and replay record"],
+    ["lean-refinement"],
+    "Rising-edge digital pin traces after reset. Requires pinned external LeanHardware and Lean 4.29.0.",
+  ],
+  [
     "tinytapeout-verify",
     [
       "RTL or bound physical netlist",

@@ -1,0 +1,9 @@
+{
+  "top": "tt_um_chipsim_fifo",
+  "requirements": {
+    "QUEUE": "Four 8-bit entries in arrival order. Rising-edge synchronous active-low reset empties the queue. Disable holds state. With enable high, uio_in bits 0 and 1 request push and pop. Pop an existing oldest byte, then append ui_in if space exists. Full simultaneous pop/push replaces the head at the tail. Empty simultaneous requests leave one newly enqueued byte.",
+    "PINS": "Post-edge uo_out is the head or zero when empty. uio_out bits 2 and 3 flag empty and full, all other bits zero. uio_oe is 0x0c."
+  },
+  "assumptions": ["Single rising clock edge per sample, inputs held through post-edge observation.", "Observe the first reset edge and all subsequent finite input traces. Initial registers and unwritten storage are arbitrary."],
+  "questions": []
+}

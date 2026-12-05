@@ -1,3 +1,4 @@
+import { leanInputs, replay, leanCheck } from "../leanhardware/adapter.js";
 import {
   readFile,
   writeFile,
@@ -38,6 +39,15 @@ const tool =
   (command, args = ["--version"]) =>
   async () => [[command, args]];
 export const adapters = {
+  leanhardware: {
+    tools: async () => [
+      ["python3", ["--version"]],
+      ["lean", ["--version"]],
+      ["lake", ["--version"]],
+      ["yosys", ["-V"]],
+      ["git", ["--version"]],
+    ],
+  },
   "tinytapeout-verify": {
     tools: async (t) => [
       [t.options.python, ["--version"]],
@@ -224,6 +234,7 @@ export async function adapterIdentity(task) {
 }
 
 export async function adapterInputs(task, root) {
+  if (task.adapter === "leanhardware") return leanInputs(task);
   const o = task.options || {},
     paths = [];
   const add = (p) => {
@@ -338,6 +349,7 @@ export async function normalizeChecks(
     adapter = task.definition.adapter,
     o = task.definition.options || {};
   const success = execution.ok;
+  if (adapter === "leanhardware") result.push(leanCheck(task, execution));
   if (adapter === "program-image")
     result.push({
       name: "program-validation",
@@ -679,6 +691,7 @@ export async function executeAdapter(task, context) {
       task,
       context,
     );
+  if (adapter === "leanhardware") return replay(task, context);
   if (adapter === "@manufacturing")
     return (await import("../manufacturing/jobs.js")).executeManufacturing(
       task,

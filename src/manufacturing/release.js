@@ -12,6 +12,12 @@ import { parseXunit } from "../design/xunit.js";
 import { dockerEnvironment } from "./docker.js";
 import { manufacturingProfile } from "./profiles.js";
 
+const proofNames = {
+  sby: "formal",
+  eqy: "equivalence",
+  leanhardware: "lean-refinement",
+};
+
 export async function releaseStatus(
   root,
   runId,
@@ -76,15 +82,13 @@ export async function releaseStatus(
         missingCases: c.missingCases,
       })),
       proofs: Object.entries(config.tasks)
-        .filter(([, t]) => ["sby", "eqy"].includes(t.adapter))
+        .filter(([, t]) => Object.hasOwn(proofNames, t.adapter))
         .map(([task, t]) => ({
           task,
           adapter: t.adapter,
           check:
             checks.required.find(
-              (c) =>
-                c.name ===
-                task + ":" + (t.adapter === "sby" ? "formal" : "equivalence"),
+              (c) => c.name === task + ":" + proofNames[t.adapter],
             ) || null,
         })),
       unverified: [
@@ -104,9 +108,8 @@ export async function releaseStatus(
       )
         blockers.push("Mandatory profile check removed: " + key);
     for (const [key, task] of Object.entries(config.tasks))
-      if (["sby", "eqy"].includes(task.adapter)) {
-        const check =
-          key + ":" + (task.adapter === "sby" ? "formal" : "equivalence");
+      if (Object.hasOwn(proofNames, task.adapter)) {
+        const check = key + ":" + proofNames[task.adapter];
         if (
           !checks.required.some((r) => r.name === check && r.verdict === "pass")
         )
@@ -187,16 +190,33 @@ export async function releaseStatus(
       const flowInput = snapshot.inputs.find(
         (p) => p.path === "src/config.json",
       );
-      if (
-        !flowInput ||
-        JSON.parse(await readFile(store.blobPath(flowInput.sha256), "utf8"))
-          .CLOCK_PERIOD !==
-          1e9 / settings.metadata.clockHz
-      )
+      const flow = flowInput && (await json(store.blobPath(flowInput.sha256)));
+      if (flow?.CLOCK_PERIOD !== 1e9 / settings.metadata.clockHz)
         blockers.push(
           "Captured physical clock period differs from the specified clock frequency",
         );
       const sources = project?.source_files?.map((p) => "src/" + p).sort();
+      for (const t of plan.tasks.filter(
+        (t) => t.definition.adapter === "leanhardware",
+      )) {
+        const { top, source } = t.definition.options;
+        if (
+          !flow ||
+          Object.keys(flow).some((key) =>
+            /^(SYNTH_|VERILOG_|VHDL_|DESIGN_NAME$|RTL_|pdk::|scl::)/i.test(key),
+          )
+        )
+          blockers.push(
+            "Physical HDL elaboration overrides exceed the Lean proof scope",
+          );
+        if (
+          top !== settings.metadata.top ||
+          identity(sources) !== identity([source])
+        )
+          blockers.push(
+            "Lean proof and physical top or sources differ: " + t.task,
+          );
+      }
       for (const key of ["rtl", "synthesis"])
         if (
           identity(sources) !==
@@ -227,6 +247,38 @@ export async function releaseStatus(
     const acceptanceInput = snapshot.inputs.find(
       (p) => p.path === "acceptance.json",
     );
+    if (acceptanceInput) {
+      const { leanHardware } = await json(
+        store.blobPath(acceptanceInput.sha256),
+      );
+      if (leanHardware) {
+        const proof = checks.checks.find(
+          (c) =>
+            c.name === "lean-refinement" &&
+            c.subject.task === leanHardware.task &&
+            c.verdict === "pass",
+        );
+        if (
+          !proof ||
+          !Array.isArray(leanHardware.requirements) ||
+          !leanHardware.requirements.length ||
+          !leanHardware.requirements.every(
+            (id) =>
+              proof.context?.requirements?.includes(id) &&
+              checks.requirementResults?.some(
+                (rule) =>
+                  rule.id === id &&
+                  rule.kind === "lean-refinement" &&
+                  rule.task === leanHardware.task &&
+                  rule.verdict === "pass",
+              ),
+          )
+        )
+          blockers.push(
+            "Required LeanHardware proof or requirement coverage missing from release",
+          );
+      }
+    }
     if (acceptanceInput)
       status.verification.requirements = requirementCoverage(
         await json(store.blobPath(acceptanceInput.sha256)),

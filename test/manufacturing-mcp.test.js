@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, writeFile, cp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -152,15 +152,57 @@ test(
       new RegExp(fixture.failurePattern || "counter/wrap failed"),
     );
     assert.ok(failure.diagnostics.some((d) => d.category === "assertion"));
+    if (process.env.CHIPSIM_TEST_LEANHARDWARE === "1") {
+      const { attachLeanProfile } =
+        await import("../src/leanhardware/profile.js");
+      const directory = "formal/lean";
+      await cp(
+        new URL(
+          "../examples/leanhardware/" + fixtureName + "/",
+          import.meta.url,
+        ),
+        join(root, directory),
+        { recursive: true },
+      );
+      const requirements = JSON.parse(
+        await readFile(join(root, directory, "requirements.json")),
+      );
+      const design = JSON.parse(
+        (await call("file_read", { path: "chipsim.design.json" })).text,
+      );
+      const acceptance = { cases };
+      attachLeanProfile(design, acceptance, { ...requirements, directory });
+      await update("chipsim.design.json", JSON.stringify(design));
+      await update("acceptance.json", JSON.stringify(acceptance));
+      const negative = await finish(
+        await call("job_start", {
+          target: "proof",
+          requestId: "defective-proof",
+        }),
+      );
+      assert.equal(negative.state, "failed");
+      const checks = await call("checks", {
+        target: "proof",
+        run: negative.run,
+      });
+      assert.ok(
+        checks.checks.some(
+          (c) =>
+            c.name === "lean-refinement" &&
+            c.context?.status === "unproved" &&
+            c.context?.phase === "Proof",
+        ),
+        "The defect must fail a proof on imported RTL: " +
+          JSON.stringify(checks),
+      );
+    }
     await update("src/project.v", counterRTL);
     const released = await finish(
       await call("job_start", { target: "release", requestId: "release" }),
     );
     assert.equal(released.state, "completed", JSON.stringify(released));
-    assert.equal(
-      (await call("release_status", { run: released.run })).ready,
-      true,
-    );
+    const status = await call("release_status", { run: released.run });
+    assert.equal(status.ready, true, JSON.stringify(status.blockers));
     const originalConfig = await call("file_read", {
       path: "chipsim.design.json",
     });

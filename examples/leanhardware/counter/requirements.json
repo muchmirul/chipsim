@@ -1,0 +1,9 @@
+{
+  "top": "tt_um_chipsim_delivery_counter",
+  "requirements": {
+    "COUNTER": "On each rising edge, synchronous active-low reset clears the 8-bit counter. Otherwise enable increments modulo 256 and disabled holds. Drive the count on uo_out.",
+    "XOR": "Drive ui_in XOR uio_in on uio_out and all ones on uio_oe, including during reset."
+  },
+  "assumptions": ["Single rising clock edge per sample, inputs held through post-edge observation.", "Observe the first reset edge and all subsequent finite input traces. Initial registers are arbitrary."],
+  "questions": []
+}

@@ -1,0 +1,1 @@
+{"module":"TopModule","timebase":"fullCycle","inputs":[{"name":"a","width":1},{"name":"b","width":1},{"name":"sel","width":1}],"outputs":[{"name":"out","width":1}]}

@@ -7,6 +7,46 @@ const input = (role, formats, whenMissing) => ({ role, formats, whenMissing });
 // Advisory knowledge, not another planner or an execution policy. Keep paths
 // relative to the installed package, so discovery works outside the checkout.
 const recipes = {
+  leanhardware: {
+    purpose:
+      "Review requirements, replay a Lean RTL refinement proof, and gate digital manufacturing.",
+    adapters: ["leanhardware", "tinytapeout-verify", "tinytapeout"],
+    minimumInputs: [
+      input(
+        "Reviewed pin contract",
+        ["requirements.json", "Contract.lean", "review.json"],
+        "Resolve design questions and bind approval to the specification digests.",
+      ),
+      input(
+        "Hardware and proof",
+        [
+          "one SystemVerilog top",
+          "stage1/Partial.lean",
+          "Relation.lean",
+          "Handoff.lean",
+          "Proof.lean",
+        ],
+        "Import the source used for manufacturing and replay the post-reset trace theorem.",
+      ),
+    ],
+    tools: [
+      "HKUST LeanHardware e739e2a",
+      "Lean/Lake 4.29.0",
+      "Yosys 4970ad5a1",
+      "Python 3.12",
+    ],
+    outputs: [
+      "imported Lean module",
+      "proof replay report",
+      "release evidence",
+    ],
+    example: "examples/leanhardware",
+    commands: [
+      ["leanhardware", "--help"],
+      ["design", "run", "--project", "PROJECT", "--target", "proof"],
+    ],
+    notes: ["See docs/LEANHARDWARE.md for setup and scope."],
+  },
   programmable: {
     purpose:
       "Keep fixed RTL separate from explicit finite control images and compare captured hardware/program roles.",

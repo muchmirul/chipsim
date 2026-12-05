@@ -1,0 +1,107 @@
+{
+  "design": "tt_um_chipsim_fifo",
+  "source": "Reviewed ChipSim pin requirements",
+  "clauses": [
+    {
+      "id": "QUEUE",
+      "kind": "transition",
+      "text": "Four 8-bit entries in arrival order. Rising-edge synchronous active-low reset empties the queue. Disable holds state. With enable high, uio_in bits 0 and 1 request push and pop. Pop an existing oldest byte, then append ui_in if space exists. Full simultaneous pop/push replaces the head at the tail. Empty simultaneous requests leave one newly enqueued byte.",
+      "span": [
+        7,
+        365
+      ],
+      "reading": "Four 8-bit entries in arrival order. Rising-edge synchronous active-low reset empties the queue. Disable holds state. With enable high, uio_in bits 0 and 1 request push and pop. Pop an existing oldest byte, then append ui_in if space exists. Full simultaneous pop/push replaces the head at the tail. Empty simultaneous requests leave one newly enqueued byte.",
+      "status": "fixed"
+    },
+    {
+      "id": "PINS",
+      "kind": "interface",
+      "text": "Post-edge uo_out is the head or zero when empty. uio_out bits 2 and 3 flag empty and full, all other bits zero. uio_oe is 0x0c.",
+      "span": [
+        372,
+        499
+      ],
+      "reading": "Post-edge uo_out is the head or zero when empty. uio_out bits 2 and 3 flag empty and full, all other bits zero. uio_oe is 0x0c.",
+      "status": "fixed"
+    },
+    {
+      "id": "ASSUMPTION_1",
+      "kind": "timing",
+      "text": "Single rising clock edge per sample, inputs held through post-edge observation.",
+      "span": [
+        514,
+        593
+      ],
+      "reading": "Single rising clock edge per sample, inputs held through post-edge observation.",
+      "status": "fixed"
+    },
+    {
+      "id": "ASSUMPTION_2",
+      "kind": "timing",
+      "text": "Observe the first reset edge and all subsequent finite input traces. Initial registers and unwritten storage are arbitrary.",
+      "span": [
+        608,
+        731
+      ],
+      "reading": "Observe the first reset edge and all subsequent finite input traces. Initial registers and unwritten storage are arbitrary.",
+      "status": "fixed"
+    }
+  ],
+  "properties": [
+    {
+      "id": "WITNESS",
+      "name": "edgeWitness",
+      "statement": "The two-edge reset and enabled sample produces the specified pin outputs.",
+      "kind": "guarantee",
+      "basis": [
+        "QUEUE",
+        "PINS"
+      ],
+      "expressible": true
+    }
+  ],
+  "choices": [],
+  "holes": [],
+  "ports": [
+    {
+      "name": "ui_in",
+      "dir": "in",
+      "width": 8
+    },
+    {
+      "name": "uio_in",
+      "dir": "in",
+      "width": 8
+    },
+    {
+      "name": "ena",
+      "dir": "in",
+      "width": 1
+    },
+    {
+      "name": "clk",
+      "dir": "in",
+      "width": 1
+    },
+    {
+      "name": "rst_n",
+      "dir": "in",
+      "width": 1
+    },
+    {
+      "name": "uo_out",
+      "dir": "out",
+      "width": 8
+    },
+    {
+      "name": "uio_out",
+      "dir": "out",
+      "width": 8
+    },
+    {
+      "name": "uio_oe",
+      "dir": "out",
+      "width": 8
+    }
+  ]
+}

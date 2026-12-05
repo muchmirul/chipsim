@@ -1,5 +1,10 @@
 # ChipSim behavior changes
 
+## 2026-12-05 — Reviewed Lean proofs in manufacturing releases
+
+- The optional LeanHardware profile replays upstream LeanSpec diagnosis from reviewed requirements, imports the same RTL used for manufacturing and requires a proof over all finite post-reset pin traces. The counter/XOR and FIFO pilots include designer approvals, independent testbenches, and intentional RTL defects.
+- The release service checks the proof top, sources, requirement evidence and supported elaboration before packaging. Failed imports, unresolved review and unproved obligations have separate diagnostics. See the [workflow and reproduction commands](LEANHARDWARE.md).
+
 ## 2026-11-19 — Inspect benchmark failures and requirement coverage
 
 - `benchmark_result` separates the job state, a usable measurement and design acceptance. A failed job with a verifiable diagnostic report exposes the outer report and native proof artifacts without a rankable score. EQY traces from an unknown outcome do not by themselves establish a counterexample. A pending result and a wrong proposal digest now have distinct error codes; replay with the same request ID is unchanged.

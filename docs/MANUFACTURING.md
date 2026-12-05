@@ -126,3 +126,7 @@ A target can opt in to `evidencePolicy`. Each entry refers to a declared enginee
 ```
 
 Supported kinds are `rtl`, `gate`, `bmc`, `prove`, `cover`, `equivalence` and `timing`. A project waiver is a nonempty `waiver` reason on a rule. Release status lists the rule, matching check or missing evidence, and any waiver. The pinned manufacturing profile always enforces its own minimum checks. Submission manifests include the captured and evaluated policy digests.
+
+## Optional Lean proof gate
+
+Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.

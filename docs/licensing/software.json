@@ -4,6 +4,34 @@
   "scope": "Direct integrations, known tool helpers, bundled code, runtime/development/documentation tools and explicitly researched simulators. External installations and configurable commands/solvers/cores/PDKs are not a transitive binary-distribution SBOM. Licenses were read from linked primary sources; hashes fingerprint retrieved evidence, not installed binaries. Unpinned main/master evidence describes the review date only.",
   "components": [
     {
+      "id": "leanhardware",
+      "name": "HKUST LeanHardware",
+      "license": "NOASSERTION",
+      "relationship": "external-source-checkout",
+      "bundled_upstream_code": false,
+      "locations": ["scripts/leanhardware.py", "src/leanhardware"],
+      "adapters": ["leanhardware"],
+      "evidence": [
+        { "url": "https://github.com/hkust-zhiyao/LeanHardware/tree/e739e2a03e9419e4d57427552532abb40f151d06" }
+      ],
+      "reviewed_on": "2026-12-05",
+      "notes": "ChipSim invokes separately obtained LeanSpec and v2lean from this exact commit. The pinned repository has no top-level license file."
+    },
+    {
+      "id": "lean4",
+      "name": "Lean 4 and Lake",
+      "license": "Apache-2.0",
+      "relationship": "external-tool",
+      "bundled_upstream_code": false,
+      "locations": ["scripts/leanhardware.py"],
+      "adapters": ["leanhardware"],
+      "evidence": [
+        { "url": "https://github.com/leanprover/lean4/blob/v4.29.0/LICENSE" }
+      ],
+      "reviewed_on": "2026-12-05",
+      "notes": "The external toolchain includes the bundled third-party notices in its own distribution."
+    },
+    {
       "id": "pi",
       "name": "Pi",
       "license": "MIT",

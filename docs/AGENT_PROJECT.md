@@ -246,3 +246,7 @@ without execution; `--snapshot --view debug --at-event INDEX` captures the same
 terminal state for review. Build optional instrumented tools only on an explicit
 installation action. Preserve partial artifacts and the active working experiment
 on failure; event replay does not execute native firmware.
+
+## Hardware development with reviewed pin contracts
+
+Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.
