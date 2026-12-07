@@ -29,7 +29,7 @@ import {
 import { checksForTarget, compareRuns } from "../design/service.js";
 import { adapters } from "../design/adapters.js";
 import { workbenchTools, validate } from "./schema.js";
-import { agentDocumentation } from "../agent/discovery.js";
+import { agentDocumentation, agentGuideResources } from "../agent/discovery.js";
 import {
   fileList,
   fileSearch,
@@ -56,23 +56,6 @@ import {
 export const guidePath = fileURLToPath(
   new URL("../../docs/WORKBENCH_MCP.md", import.meta.url),
 );
-const guides = {
-  connections: "AGENT_CONNECTIONS.md",
-  quickstart: "AGENT_QUICKSTART.md",
-  control: "AGENT_CONTROL.md",
-  native: "AGENT_EXTENSIONS.md",
-  workbench: "WORKBENCH_MCP.md",
-  design: "DESIGN.md",
-  inputs: "DESIGN_INPUTS.md",
-  hdl: "HDL.md",
-  debug: "HDL_DEBUG.md",
-  physical: "TINYTAPEOUT.md",
-  manufacturing: "MANUFACTURING.md",
-  reliability: "MCP_RELIABILITY.md",
-  evolution: "EVOLUTION.md",
-  "evolution-objectives": "EVOLUTION_OBJECTIVES.md",
-  circuit: "CONNECTED_CIRCUITS.md",
-};
 const starterFiles = [
   "README.md",
   "chipsim.design.json",
@@ -91,7 +74,7 @@ export const workbenchResources = [
     name,
     mimeType: "text/markdown",
   })),
-  ...Object.entries(guides).map(([topic, file]) => ({
+  ...Object.entries(agentGuideResources).map(([topic, file]) => ({
     uri: "chipsim://guide/" + topic,
     name: file,
     mimeType: "text/markdown",
@@ -162,10 +145,14 @@ export async function createWorkbench(path) {
       }
       let active = await candidateRoot(root, args.candidate);
       if (args.benchmarkJob) {
-        const { benchmarkInspectionProject } = await import("../benchmark/service.js");
+        const { benchmarkInspectionProject } =
+          await import("../benchmark/service.js");
         args = { ...args };
         active = await benchmarkInspectionProject(
-          new Store(active), args.benchmarkJob, name, args,
+          new Store(active),
+          args.benchmarkJob,
+          name,
+          args,
         );
       }
       const store = new Store(active);
@@ -582,14 +569,14 @@ export async function createWorkbench(path) {
     }
     if (
       parsed.host === "guide" &&
-      Object.hasOwn(guides, parsed.pathname.slice(1))
+      Object.hasOwn(agentGuideResources, parsed.pathname.slice(1))
     )
       return {
         uri: value,
         mimeType: "text/markdown",
         text: await readFile(
           new URL(
-            "../../docs/" + guides[parsed.pathname.slice(1)],
+            "../../docs/" + agentGuideResources[parsed.pathname.slice(1)],
             import.meta.url,
           ),
           "utf8",

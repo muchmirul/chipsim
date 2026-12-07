@@ -1,6 +1,6 @@
 # Lean verification for a Tiny Tapeout release
 
-ChipSim can require a proof of the public pin behavior before synthesizing a design. The optional `leanhardware` adapter runs HKUST LeanHardware's LeanSpec diagnosis and symbolic RTL importer on the project snapshot. The native Tiny Tapeout IHP release then runs RTL and gate simulations, synthesis, physical design, timing, layout checks and archive prechecks. Start with the [counter/XOR](../examples/leanhardware/counter) or the [four-byte FIFO](../examples/leanhardware/fifo). Each includes the original RTL, an independent testbench and bootstrap metadata under `hardware/`.
+ChipSim can require a proof of the public pin behavior before synthesizing a design. The optional `leanhardware` adapter runs HKUST LeanHardware's LeanSpec diagnosis and symbolic RTL importer on the project snapshot. The native Tiny Tapeout IHP release then runs RTL and gate simulations, synthesis, physical design, timing, layout checks and archive prechecks. Start with the [counter/XOR](../examples/leanhardware/counter) or the [four-byte FIFO](../examples/leanhardware/fifo). Each includes the original RTL, an independent testbench and bootstrap metadata under `hardware/`. Use `chipsim agent help` → `examples.leanHardware` to locate both pilots in the active installation.
 
 ## Set up the proof tools
 

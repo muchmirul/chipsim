@@ -27,7 +27,7 @@ import { designGuide, designGuidance } from "./guide.js";
 
 export const usage = `Versioned design workbench
 chipsim design commands
-chipsim design guide [rtl|testbench|waveform|firmware|registers|formal|physical|model]
+chipsim design guide [TOPIC]  (omit TOPIC to list installed recipes)
 chipsim design init PROJECT
 chipsim design status --project PROJECT [--target TARGET]
 chipsim design lock --project PROJECT --path DEPENDENCY_DIRECTORY

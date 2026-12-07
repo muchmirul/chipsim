@@ -1,6 +1,7 @@
 # Programming and modeling this chip
 
-Start with [the agent quickstart](docs/AGENT_QUICKSTART.md) and
+Start with [the ChipSim agent guide](docs/AGENT_GUIDE.md),
+[the agent quickstart](docs/AGENT_QUICKSTART.md) and
 [the control guide](docs/AGENT_CONTROL.md). These instructions are installed at
 the project root; guides live under `docs/`.
 

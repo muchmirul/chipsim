@@ -1,4 +1,6 @@
-# Start here: using ChipSim as a coding agent
+# ChipSim quickstart for coding agents
+
+For the full workflow map, see the [ChipSim agent guide](AGENT_GUIDE.md).
 
 Choose CLI, native Pi/prime-agent tools or MCP using
 [AGENT_CONNECTIONS.md](AGENT_CONNECTIONS.md). `agent help` returns a current
@@ -151,7 +153,7 @@ The Pi model proposes one file at a time, ChipSim scores it, and OpenEvolve
 chooses a measured parent for the next proposal. Pi Durable stores the
 baseline, candidate lineage and the fresh finalist result in the durable job.
 Use its `job_status` for progress and the linked ChipSim IDs for native evidence.
-For a regular persistent task, use Pi Durable with the mode fields omitted.
+Use the regular mode only for a Pi Durable job the user explicitly requested.
 
 Standalone `chipsim benchmark` waits for its evaluation and retains evidence
 without an Activity journal. Allow the default 60-second counter or 300-second

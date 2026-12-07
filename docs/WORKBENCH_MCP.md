@@ -10,6 +10,12 @@ and `capabilityContracts` paths. These labels do not establish verification.
 
 ## Install and connect
 
+Read the [ChipSim agent guide](AGENT_GUIDE.md) through `chipsim://guide/agent`
+to choose the workflow. When using an older running server, read the available
+quickstart at `chipsim://guide/quickstart` and check its live inventory before
+using a recipe or tool. `chipsim://guide/recipes?topic=leanhardware` discovers the
+optional proof recipe on installations that support it.
+
 Open `chipsim_project({})` first. Confirm the returned `root` before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. For one-file scoring read `chipsim://guide/evolution`. For persistent search and goal tracking, use the separately registered Pi Durable connection when requested.
 
 ### Check your connection's version

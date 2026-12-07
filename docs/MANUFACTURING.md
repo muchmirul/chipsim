@@ -125,7 +125,7 @@ A target can opt in to `evidencePolicy`. Each entry refers to a declared enginee
 }
 ```
 
-Supported kinds are `rtl`, `gate`, `bmc`, `prove`, `cover`, `equivalence` and `timing`. A project waiver is a nonempty `waiver` reason on a rule. Release status lists the rule, matching check or missing evidence, and any waiver. The pinned manufacturing profile always enforces its own minimum checks. Submission manifests include the captured and evaluated policy digests.
+Supported kinds are `rtl`, `gate`, `bmc`, `prove`, `cover`, `equivalence`, `lean-refinement` and `timing`. A `lean-refinement` rule names the proof task and an approved requirement ID that its replay report covers. A project waiver is a nonempty `waiver` reason on a rule. Release status lists the rule, matching check or missing evidence, and any waiver. The pinned manufacturing profile always enforces its own minimum checks. Submission manifests include the captured and evaluated policy digests.
 
 ## Optional Lean proof gate
 

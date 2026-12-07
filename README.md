@@ -1,8 +1,9 @@
 # ChipSim
 
-For agent setup, start with the [connection guide](docs/AGENT_CONNECTIONS.md):
-CLI subprocesses, Pi/prime-agent native tools and the optional MCP stdio server.
-`chipsim agent help` discovers current connection details, guides and examples.
+Coding agents can choose a workflow, find the installed commands and learn what
+counts as evidence in the [ChipSim agent guide](docs/AGENT_GUIDE.md). Start with
+`chipsim agent help` in a shell or `chipsim_project` followed by
+`chipsim://guide/agent` on MCP. Choose a transport using the [connection guide](docs/AGENT_CONNECTIONS.md).
 
 Text-first chip engineering is available through the [shared workbench and optional MCP server](docs/WORKBENCH_MCP.md). Use `chipsim mcp --project PATH` after `npm ci --prefix extensions/mcp`; agents can create/edit candidates, run durable targets, inspect linked source/events/netlists and export evidence. The terminal adds `--view schematic` for HDL recordings and `--netlist YOSYS.json` for static synthesis connectivity. [Tiny Tapeout / LibreLane](docs/TINYTAPEOUT.md) provides a pinned native physical-flow adapter.
 
@@ -209,7 +210,7 @@ chipsim_command({
 });
 ```
 
-`design commands` exposes validated arguments and integration formats. `design guide` supplies optional recipes for RTL, testbenches, waveforms, firmware, programmable control images, registers, formal, physical/Tiny Tapeout and model inputs; it writes nothing and executes no tools. `design status` returns current checks, readiness and suggested commands without running tool probes. Native design/job/artifact/check tools use the same CLI semantics and current call's working directory.
+`design commands` exposes validated arguments and integration formats. `design guide` supplies optional recipes for RTL, testbenches, waveforms, firmware, programmable control images, registers, formal, LeanHardware, physical/Tiny Tapeout and model inputs; it writes nothing and executes no tools. `design status` returns current checks, readiness and suggested commands without running tool probes. Native design/job/artifact/check tools use the same CLI semantics and current call's working directory.
 
 In Pi, `/chipsim --model pio` borrows the terminal and `q` returns to the agent. Prime-agent's default daemon provides a separate-terminal command; `chipsim_snapshot` returns text. See [native extension setup](docs/AGENT_EXTENSIONS.md).
 

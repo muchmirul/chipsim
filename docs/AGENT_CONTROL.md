@@ -6,7 +6,7 @@ commands and reports results. ChipSim supplies local execution, evidence and a
 terminal viewer. It does not start an agent, choose a model/provider, or run an
 internal evolutionary search.
 
-Start with [AGENT_QUICKSTART.md](AGENT_QUICKSTART.md) for workflow selection.
+Use the [ChipSim agent guide](AGENT_GUIDE.md) to choose a workflow and find its commands and prerequisites.
 Use `chipsim benchmark` or the `chipsim_benchmark_*` MCP tools for measured
 one-file evaluation. For a persistent scored search, use the separately
 configured Pi Durable MCP when requested. See [EVOLUTION.md](EVOLUTION.md)
@@ -77,7 +77,7 @@ Read the project's own instructions and inspect existing files before creating
 anything. Confirm the requested output, allowed edits, target hardware, expected
 behavior, acceptance checks and permission to run tools. Input recipes from
 `design guide rtl`, `testbench`, `firmware`, `formal`, `physical`, `registers`,
-`waveform`, `programmable`, `tinytapeout` or `model` are advisory, not a mandatory stage sequence. Create or
+`waveform`, `programmable`, `tinytapeout`, `leanhardware` or `model` are advisory, not a mandatory stage sequence. Create or
 find missing source files, manifests, tests and producers within the user's
 scope; do not fabricate generated evidence or require users to upload outputs
 that a configured task should generate.

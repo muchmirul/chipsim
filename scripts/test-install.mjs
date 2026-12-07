@@ -547,6 +547,22 @@ try {
   );
   assert.equal((await cli(["doctor"])).pdfTools.length, 2);
   const installed = join(prefix, "lib/node_modules/chipsim");
+  assert.equal(
+    help.connections.startHere,
+    join(installed, "docs/AGENT_GUIDE.md"),
+  );
+  assert.match(
+    await readFile(help.connections.startHere, "utf8"),
+    /Choose the workflow/,
+  );
+  for (const pilot of ["counter", "fifo"]) {
+    const source = join(
+      help.examples.leanHardware[pilot],
+      "hardware/project.v",
+    );
+    assert.match(await readFile(source, "utf8"), /module tt_um_chipsim_/);
+  }
+
   const evolutionList = JSON.parse(
     (await run(binary, ["evolution", "list"], { cwd })).stdout,
   );

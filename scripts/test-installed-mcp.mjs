@@ -87,6 +87,12 @@ try {
     await tarballCall("manufacturing_profiles"),
     await checkoutCall("manufacturing_profiles"),
   );
+  for (const uri of ["chipsim://guide/agent", "chipsim://guide/leanhardware"]) {
+    const guide = await tarballCall("resource_read", { uri });
+    assert.equal(guide.mimeType, "text/markdown");
+    assert.match(guide.text, /^# /);
+    assert.deepEqual(guide, await checkoutCall("resource_read", { uri }));
+  }
   const file = await checkoutCall("file_read", { path: "chipsim.design.json" });
   const config = JSON.parse(file.text);
   config.tasks = {

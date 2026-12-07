@@ -1,5 +1,10 @@
 # ChipSim behavior changes
 
+## 2026-12-07 — Discover and run ChipSim workflows from any agent entry point
+
+- The [ChipSim agent guide](AGENT_GUIDE.md) maps supported project types, workflows, prerequisites and evidence checks. Open it from repository and prepared-project instructions, `agent help` through `connections.startHere`, or MCP through `chipsim://guide/agent`. Agents can compare live capabilities before using optional workflows.
+- Installed `agent help` exposes the LeanHardware pilot paths. MCP resolves its guide aliases from the shared discovery inventory and publishes the LeanHardware guide. The discovery and install tests check the same docs and examples across help, prepared projects and the MCP resource handler.
+
 ## 2026-12-05 — Reviewed Lean proofs in manufacturing releases
 
 - The optional LeanHardware profile replays upstream LeanSpec diagnosis from reviewed requirements, imports the same RTL used for manufacturing and requires a proof over all finite post-reset pin traces. The counter/XOR and FIFO pilots include designer approvals, independent testbenches, and intentional RTL defects.

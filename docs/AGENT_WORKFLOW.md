@@ -1,6 +1,6 @@
 # ChipSim as a coding-agent tool
 
-[AGENT_CONNECTIONS.md](AGENT_CONNECTIONS.md) is the connection entry point.
+Use the [ChipSim agent guide](AGENT_GUIDE.md) to choose a workflow and the [connection guide](AGENT_CONNECTIONS.md) to choose a transport.
 Installed help and generated model context expose `connections`; installed help,
 prepared-project copies and MCP guide resources share one documentation catalog.
 Use current installed help when an older prepared project's copies differ.

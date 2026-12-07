@@ -1,7 +1,8 @@
 # Developing ChipSim
 
 `src/agent/discovery.js` is the shared installed documentation and agent
-connection inventory. Keep CLI help, generated programming context, copied
+connection inventory, including the MCP guide aliases. The [ChipSim agent guide](AGENT_GUIDE.md)
+routes each task to a supported workflow. Keep CLI help, generated programming context, copied
 prepared-project guides and MCP resources on that inventory; add topic recipes
 to `src/design/guide.js` when adapters need discoverable preparation guidance.
 Native workbench tools use the same Node CLI boundary as older named tools.

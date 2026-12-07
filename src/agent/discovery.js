@@ -7,6 +7,7 @@ const installed = (path) =>
 // Keep installed help, generated context, prepared projects and MCP resources
 // on the same documentation inventory. Discovery does not probe or configure hosts.
 export const agentDocumentation = [
+  "AGENT_GUIDE.md",
   "AGENT_CONNECTIONS.md",
   "AGENT_CONTROL.md",
   "AGENT_WORKFLOW.md",
@@ -49,10 +50,31 @@ export const documentationPaths = () =>
   Object.fromEntries(
     agentDocumentation.map((name) => [name, installed("docs/" + name)]),
   );
+export const agentGuideResources = {
+  agent: "AGENT_GUIDE.md",
+  connections: "AGENT_CONNECTIONS.md",
+  quickstart: "AGENT_QUICKSTART.md",
+  control: "AGENT_CONTROL.md",
+  native: "AGENT_EXTENSIONS.md",
+  workbench: "WORKBENCH_MCP.md",
+  design: "DESIGN.md",
+  inputs: "DESIGN_INPUTS.md",
+  hdl: "HDL.md",
+  debug: "HDL_DEBUG.md",
+  physical: "TINYTAPEOUT.md",
+  manufacturing: "MANUFACTURING.md",
+  leanhardware: "LEANHARDWARE.md",
+  reliability: "MCP_RELIABILITY.md",
+  evolution: "EVOLUTION.md",
+  "evolution-objectives": "EVOLUTION_OBJECTIVES.md",
+  circuit: "CONNECTED_CIRCUITS.md",
+};
+
 export function agentConnections() {
   return {
     availability:
       "Discovery only; does not probe installed hosts/tools, install dependencies or configure clients.",
+    startHere: installed("docs/AGENT_GUIDE.md"),
     guide: installed("docs/AGENT_CONNECTIONS.md"),
     cli: {
       script: installed("scripts/chipsim.mjs"),
@@ -60,6 +82,12 @@ export function agentConnections() {
         ["agent", "help"],
         ["workbench", "tools"],
         ["design", "commands"],
+        ["design", "guide"],
+        ["hdl", "help"],
+        ["circuit", "help"],
+        ["table", "help"],
+        ["benchmark", "help"],
+        ["leanhardware", "--help"],
       ],
       project: ["workbench", "project", "--project", "PROJECT"],
       modelContext: ["agent", "context", "CHIP_OR_PREPARED_PROJECT"],
@@ -97,13 +125,15 @@ export function agentConnections() {
       tools: workbenchTools.map((tool) => "chipsim_" + tool.name),
       resourceReadTool: "chipsim_resource_read",
       resources: {
-        connections: "chipsim://guide/connections",
+        ...Object.fromEntries(
+          Object.keys(agentGuideResources).map((topic) => [
+            topic,
+            "chipsim://guide/" + topic,
+          ]),
+        ),
         workflow: "chipsim://guide/workbench",
-        quickstart: "chipsim://guide/quickstart",
-        evolution: "chipsim://guide/evolution",
         objectives: "chipsim://guide/evolution-objectives",
-        manufacturing: "chipsim://guide/manufacturing",
-        reliability: "chipsim://guide/reliability",
+        recipes: "chipsim://guide/recipes",
         schemas: "chipsim://schema/tools",
         project: "chipsim://project/status",
       },
