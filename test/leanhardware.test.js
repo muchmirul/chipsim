@@ -55,6 +55,7 @@ test("proof inputs and requirement coverage are bound to a fresh replay of the s
     revision,
     sourceSha256: "golden",
     requirements: ["PINS"],
+    requirementTheorems: { PINS: "Release.admitted" },
     top,
     status: "proved",
     theorem: "Release.refinement",
@@ -81,6 +82,12 @@ test("proof inputs and requirement coverage are bound to a fresh replay of the s
   assert.equal(
     evaluateRequirements(rules, coverage, [
       { ...check({ ...evidence, requirements: [] }), task: "lean" },
+    ])[0].verdict,
+    "missing",
+  );
+  assert.equal(
+    evaluateRequirements(rules, coverage, [
+      { ...check({ ...evidence, requirementTheorems: {} }), task: "lean" },
     ])[0].verdict,
     "missing",
   );

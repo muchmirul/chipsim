@@ -1,5 +1,6 @@
 // Attach the replay to an existing Tiny Tapeout bootstrap manifest.
 import { leanInputs, proofCheck, reportPath } from "./adapter.js";
+import { requirementCoverage } from "../manufacturing/coverage.js";
 
 export function attachLeanProfile(
   config,
@@ -45,6 +46,10 @@ export function attachLeanProfile(
         description: requirements[id],
       });
   }
+  const coverage = requirementCoverage(
+    acceptance,
+    config.engineering.requirements,
+  );
   config.tasks[task] = definition;
   config.targets.proof = { tasks: [task], requiredChecks: [required] };
   config.tasks.synthesis.needs = [
@@ -54,6 +59,11 @@ export function attachLeanProfile(
   config.targets.release.evidencePolicy = [
     ...(config.targets.release.evidencePolicy || []),
     ...ids.map((id) => ({ id, kind: proofCheck, task })),
+    ...ids
+      .filter((id) => Object.hasOwn(coverage.mapping, id))
+      .flatMap((id) =>
+        ["rtl", "gate"].map((kind) => ({ id, kind, task: kind })),
+      ),
   ];
   acceptance.leanHardware = { task, requirements: ids };
 }

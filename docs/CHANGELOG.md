@@ -1,5 +1,11 @@
 # ChipSim behavior changes
 
+## 2026-12-07 — Replay and traceability for LeanHardware releases
+
+- `chipsim leanhardware doctor` and `chipsim design doctor --target proof` check the pinned upstream commit and the Lean, Lake, Python, PyYAML and Yosys toolchain. Replay uses the same version checks and records executable hashes.
+- LeanSpec's authoring brief includes open questions. `author --stage review` runs diagnosis through witness generation and returns concrete traces and competing pin observations for designer review. The FIFO regression checks the empty simultaneous push/pop question against the recorded approval. The MUX regression now generates its decided relation in a fresh LeanSpec run.
+- New Lean jobs replay from captured sources. The evidence bundle includes the exact workflow and audit modules compiled by Lean. Both manufacturing pilots gate release on each requirement's mapped RTL and gate cases as well as its checked Lean theorem. The MCP regression checks these links and exercises both proof and simulation failure on deliberate RTL defects. See [the LeanHardware guide](LEANHARDWARE.md).
+
 ## 2026-12-07 — Discover and run ChipSim workflows from any agent entry point
 
 - The [ChipSim agent guide](AGENT_GUIDE.md) maps supported project types, workflows, prerequisites and evidence checks. Open it from repository and prepared-project instructions, `agent help` through `connections.startHere`, or MCP through `chipsim://guide/agent`. Agents can compare live capabilities before using optional workflows.

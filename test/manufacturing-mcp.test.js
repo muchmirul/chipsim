@@ -10,7 +10,13 @@ import * as counter from "./fixtures/manufacturing.mjs";
 import { extraFixture } from "./fixtures/manufacturing-extra.mjs";
 const fixtureName = process.env.CHIPSIM_MANUFACTURING_FIXTURE || "counter";
 const fixture = fixtureName === "counter" ? counter : extraFixture(fixtureName);
-const { manufacturingMetadata, cases, counterRTL, counterTestbench } = fixture;
+const {
+  manufacturingMetadata,
+  cases,
+  pilotAcceptance,
+  counterRTL,
+  counterTestbench,
+} = fixture;
 const mutation = fixture.mutation || ["count + 1", "count + 2"];
 const enabled = process.env.CHIPSIM_TEST_MANUFACTURING === "1";
 test(
@@ -170,7 +176,7 @@ test(
       const design = JSON.parse(
         (await call("file_read", { path: "chipsim.design.json" })).text,
       );
-      const acceptance = { cases };
+      const acceptance = structuredClone(pilotAcceptance);
       attachLeanProfile(design, acceptance, { ...requirements, directory });
       await update("chipsim.design.json", JSON.stringify(design));
       await update("acceptance.json", JSON.stringify(acceptance));
@@ -197,12 +203,47 @@ test(
       );
     }
     await update("src/project.v", counterRTL);
+    if (
+      process.env.CHIPSIM_TEST_LEANHARDWARE === "1" &&
+      fixtureName === "counter"
+    ) {
+      const proof = await finish(
+        await call("job_start", {
+          target: "proof",
+          requestId: "approved-proof",
+        }),
+      );
+      assert.equal(proof.state, "completed");
+      assert.equal(proof.ready, true);
+    }
     const released = await finish(
       await call("job_start", { target: "release", requestId: "release" }),
     );
     assert.equal(released.state, "completed", JSON.stringify(released));
     const status = await call("release_status", { run: released.run });
     assert.equal(status.ready, true, JSON.stringify(status.blockers));
+    if (process.env.CHIPSIM_TEST_LEANHARDWARE === "1") {
+      assert.equal(released.tasks.lean.state, "completed");
+      assert.deepEqual(status.verification.requirements.unmapped, []);
+      for (const [id, names] of Object.entries(pilotAcceptance.requirements)) {
+        const results = status.verification.requirementResults.filter(
+          (r) => r.id === id,
+        );
+        assert.deepEqual(results.map((r) => r.kind).sort(), [
+          "gate",
+          "lean-refinement",
+          "rtl",
+        ]);
+        for (const result of results) {
+          assert.equal(result.verdict, "pass");
+          assert.deepEqual(result.cases, names);
+        }
+        assert.equal(
+          results.find((r) => r.kind === "lean-refinement").theorem,
+          "Release.admitted",
+        );
+      }
+    }
     const originalConfig = await call("file_read", {
       path: "chipsim.design.json",
     });

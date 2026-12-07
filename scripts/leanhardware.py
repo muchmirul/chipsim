@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ WORKFLOW = Path(__file__).resolve().parents[1] / "src/leanhardware/Workflow.lean
 STANDARD_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 MODULES = ("Imported", "Workflow", "Partial", "DecidedSpec", "Contract", "Relation", "Handoff", "Proof", "Audit")
 AUDITED = ("Release.handoff", "Release.refinement", "Release.admitted", "Handoff.witness")
+VERSIONS = {"python": "3.12.3", "pyyaml": "6.0.1", "lean": "4.29.0", "yosys": "4970ad5a1"}
 AUDIT = """import Handoff
 import Proof
 namespace Release
@@ -68,8 +70,62 @@ STAGE1_CLI = [sys.executable, "-c",
 
 def requirements_prose(spec):
     fields = [*spec["requirements"].items(),
-              *((f"ASSUMPTION_{i}", value) for i, value in enumerate(spec["assumptions"], start=1))]
+              *((f"ASSUMPTION_{i}", value) for i, value in enumerate(spec["assumptions"], start=1)),
+              *((f"OPEN_QUESTION_{i}", value) for i, value in enumerate(spec["questions"], start=1))]
     return "".join(f"{key}: {value}\n" for key, value in fields)
+
+
+def upstream_checkout():
+    return Path(os.environ.get("CHIPSIM_LEANHARDWARE_ROOT",
+                               Path.home() / ".cache/chipsim/leanhardware/upstream")).resolve()
+
+
+def check_toolchain(checkout, report):
+    report.update(revision=REVISION, checkout=str(checkout))
+    env = dict(os.environ, PYTHONNOUSERSITE="1")
+    env.pop("PYTHONPATH", None)
+    paths = {"python": sys.executable, **{tool: shutil.which(tool) for tool in
+             ("git", "lean", "lake", "leanchecker", "yosys")}}
+    for tool, path in paths.items():
+        if not path:
+            raise ReplayError("tool-error", f"Missing {tool} on PATH")
+    if len({Path(paths[tool]).resolve().parent for tool in ("lean", "lake", "leanchecker")}) != 1:
+        raise ReplayError("tool-error", "Use lean, lake and leanchecker from the same Lean distribution")
+
+    def output(tool, *args):
+        try:
+            return subprocess.check_output([paths[tool], *args], env=env, stderr=subprocess.STDOUT,
+                                           text=True, timeout=5).strip()
+        except subprocess.CalledProcessError as error:
+            raise ReplayError("tool-error", error.output.strip() or str(error)) from error
+
+    report["tools"] = {
+        "python": platform.python_version(), "pyyaml": output("python", "-c", "import yaml; print(yaml.__version__)"),
+        "git": output("git", "--version"), "lean": output("lean", "--version"),
+        "lake": output("lake", "--version"), "yosys": output("yosys", "-V"),
+    }
+    report["toolSha256"] = {tool: digest(Path(path)) for tool, path in paths.items()}
+    tools = report["tools"]
+    if (tools["python"] != VERSIONS["python"] or tools["pyyaml"] != VERSIONS["pyyaml"] or
+            f'version {VERSIONS["lean"]},' not in tools["lean"] or
+            f'(Lean version {VERSIONS["lean"]})' not in tools["lake"] or
+            VERSIONS["yosys"] not in tools["yosys"]):
+        raise ReplayError("tool-error", "Expected " + ", ".join(f"{k} {v}" for k, v in VERSIONS.items()))
+    try:
+        output("git", "--no-replace-objects", "-C", checkout, "cat-file", "-e", REVISION + "^{commit}")
+    except ReplayError:
+        raise ReplayError("tool-error", f"LeanHardware commit {REVISION} is missing from {checkout}") from None
+
+
+def doctor(_args):
+    report = {}
+    try:
+        check_toolchain(upstream_checkout(), report)
+        report["status"] = "ready"
+    except (ReplayError, OSError, subprocess.SubprocessError) as exc:
+        report.update(status="tool-error", diagnostic=str(exc))
+    print(json.dumps(report, indent=2, sort_keys=True))
+    return int(report["status"] != "ready")
 
 
 def stage1(contract, spec, upstream, env, out):
@@ -130,7 +186,7 @@ def unpack_upstream(checkout, directory):
     root = directory / "upstream"
     root.mkdir()
     with archive.open("wb") as output:
-        subprocess.run(["git", "-C", checkout, "archive", REVISION, "method", "lakefile.toml",
+        subprocess.run(["git", "--no-replace-objects", "-C", checkout, "archive", REVISION, "method", "lakefile.toml",
                         "lean-toolchain"], stdout=output, check=True)
     with tarfile.open(archive) as source:
         source.extractall(root, filter="data")
@@ -184,8 +240,8 @@ def replay(args):
     try:
         spec, review = read_review(contract, args.top)
         report.update(requirements=list(spec["requirements"]), assumptions=spec["assumptions"], review=review)
-        checkout = os.environ.get("CHIPSIM_LEANHARDWARE_ROOT",
-                                  str(Path.home() / ".cache/chipsim/leanhardware/upstream"))
+        checkout = upstream_checkout()
+        check_toolchain(checkout, report)
         with tempfile.TemporaryDirectory(prefix="chipsim-lean-") as tmp:
             tmp = Path(tmp)
             upstream = unpack_upstream(checkout, tmp)
@@ -195,13 +251,6 @@ def replay(args):
                        PYTHONPATH=str(upstream / "method/stage2"))
             # Only compiled sources from this run enter the proof import path.
             env.pop("LEAN_PATH", None)
-            for name, argv in {"lean": ["lean", "--version"], "lake": ["lake", "--version"],
-                               "yosys": ["yosys", "-V"], "python": [sys.executable, "--version"]}.items():
-                report.setdefault("tools", {})[name] = subprocess.check_output(argv, env=env, text=True).strip()
-            if "version 4.29.0," not in report["tools"]["lean"] or "4970ad5a1" not in report["tools"]["yosys"]:
-                raise ReplayError("tool-error", "This profile requires Lean 4.29.0 and Yosys 4970ad5a1")
-            report["toolSha256"] = {tool: digest(Path(shutil.which(tool))) for tool in
-                                    ("lean", "lake", "leanchecker", "yosys") if shutil.which(tool)}
             run(["lake", "build", "LeanSpec", "LeanRTL.Core.Symbolic", "LeanRTL.Core.Compiler"],
                 upstream, env, out / "build.log")
             guard_path = upstream / "method/stage2/refinement/refinement_checks.py"
@@ -241,9 +290,11 @@ def replay(args):
                 raise ReplayError("tool-error", "RTL import identity mismatch")
             validate_interface(info, imported / "import.rtlil.json", args.top)
             report["importSha256"] = info["implementation_sha256"]
-            for path in [out / "Imported.lean", WORKFLOW, *authored, frozen / "DecidedSpec.lean"]:
+            shutil.copyfile(WORKFLOW, out / "Workflow.lean")
+            (out / "Audit.lean").write_text(AUDIT)
+            for path in [out / "Imported.lean", out / "Workflow.lean", out / "Audit.lean",
+                         *authored, frozen / "DecidedSpec.lean"]:
                 shutil.copyfile(path, build / path.name)
-            (build / "Audit.lean").write_text(AUDIT)
             report["leanSources"] = {p.name: digest(p) for p in sorted(build.glob("*.lean"))}
             env["LEAN_PATH"] = os.pathsep.join([str(build), str(upstream / ".lake/build/lib/lean")])
             for mod in MODULES:
@@ -275,9 +326,9 @@ def author(args):
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", args.case):
         raise ValueError("Expected a simple case name")
     if args.stage == "new":
+        checkout = upstream_checkout()
         work.mkdir(parents=True, exist_ok=False)
-        upstream = unpack_upstream(os.environ.get("CHIPSIM_LEANHARDWARE_ROOT",
-            str(Path.home() / ".cache/chipsim/leanhardware/upstream")), work)
+        upstream = unpack_upstream(checkout, work)
         prose = work / "requirements.txt"
         prose.write_text(requirements_prose(json.loads(Path(args.requirements).read_text())))
         options = ["new", args.case, "--prose", str(prose), "--bench", "local"]
@@ -289,12 +340,20 @@ def author(args):
                PYTHONPATH=os.pathsep.join(str(upstream / "method" / d) for d in ("stage1", "stage2")))
     if args.stage == "new":
         subprocess.run(["lake", "build", "LeanSpec"], cwd=upstream, env=env, check=True)
+    if args.stage == "review":
+        subprocess.run([*STAGE1_CLI, "run", args.case, "--to", "5"], cwd=upstream, env=env,
+                       stdout=sys.stderr, check=True)
+        case = upstream / "data/part1/local" / args.case / "base"
+        result = json.loads((case / "steps/round1/05_witnesses.json").read_text())["produced"]
+        print(json.dumps(result["witnesses_doc"], indent=2))
+        return 0
     return subprocess.call([*STAGE1_CLI, *options], cwd=upstream, env=env)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(required=True)
+    commands.add_parser("doctor", help="check the pinned proof toolchain").set_defaults(action=doctor)
     cmd = commands.add_parser("replay")
     for key in ("top", "source", "contract", "output"):
         cmd.add_argument("--" + key, required=True)
@@ -304,7 +363,7 @@ if __name__ == "__main__":
     cmd.add_argument("--work", required=True)
     cmd.add_argument("--requirements")
     cmd.add_argument("--stage", choices=("new", "prompt1", "prompt2", "extract", "formalize",
-                                         "diagnose", "properties", "witness", "verify", "run", "resolve"), required=True)
+                                         "diagnose", "properties", "witness", "review", "verify", "run", "resolve"), required=True)
     cmd.set_defaults(action=author)
     args = cli.parse_args()
     if getattr(args, "stage", None) == "new" and not args.requirements:

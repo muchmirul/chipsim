@@ -480,9 +480,9 @@ export async function runWorker(root, id) {
           sha256,
         })),
       });
-      const reused = cache.find(
-        (a) => a.fingerprint === fingerprint && a.reusable,
-      );
+      const reused =
+        task.definition.adapter !== "leanhardware" &&
+        cache.find((a) => a.fingerprint === fingerprint && a.reusable);
       if (reused) {
         try {
           await verifyEvidence(store, reused.id);

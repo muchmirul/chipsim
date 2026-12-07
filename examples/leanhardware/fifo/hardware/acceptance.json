@@ -1,5 +1,7 @@
 {
-  "cases": [
-    "public-pin-contract"
-  ]
+  "cases": ["public-pin-contract"],
+  "requirements": {
+    "QUEUE": ["public-pin-contract"],
+    "PINS": ["public-pin-contract"]
+  }
 }

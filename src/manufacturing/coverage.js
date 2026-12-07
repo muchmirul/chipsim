@@ -84,7 +84,9 @@ export function evaluateRequirements(policy, coverage, checks) {
         return (
           c.name === rule.kind &&
           c.context?.adapter === "leanhardware" &&
-          c.context?.requirements?.includes(rule.id)
+          c.context?.requirements?.includes(rule.id) &&
+          Object.hasOwn(c.context?.requirementTheorems || {}, rule.id) &&
+          c.context.requirementTheorems[rule.id] === "Release.admitted"
         );
       if (rule.kind === "equivalence") return c.name === "equivalence";
       return (
@@ -107,6 +109,9 @@ export function evaluateRequirements(policy, coverage, checks) {
       ...rule,
       verdict: match ? "pass" : "missing",
       check: match?.id || null,
+      ...(match && rule.kind === "lean-refinement"
+        ? { theorem: match.context.requirementTheorems[rule.id] }
+        : {}),
       cases: coverage.mapping[rule.id] || [],
     };
   });

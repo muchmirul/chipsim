@@ -6,13 +6,20 @@ export function pilotHardware(name) {
     import.meta.url,
   );
   const read = (path) => readFileSync(new URL(path, root), "utf8");
+  const pilotAcceptance = JSON.parse(read("acceptance.json"));
   return {
     manufacturingMetadata: JSON.parse(read("metadata.json")),
-    cases: JSON.parse(read("acceptance.json")).cases,
+    cases: pilotAcceptance.cases,
+    pilotAcceptance,
     counterRTL: read("project.v"),
     counterTestbench: read("tb.sv"),
   };
 }
 
-export const { manufacturingMetadata, cases, counterRTL, counterTestbench } =
-  pilotHardware("counter");
+export const {
+  manufacturingMetadata,
+  cases,
+  pilotAcceptance,
+  counterRTL,
+  counterTestbench,
+} = pilotHardware("counter");

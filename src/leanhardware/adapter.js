@@ -1,12 +1,17 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { execute } from "../design/process.js";
 import { localPath } from "../design/store.js";
 
 export const proofCheck = "lean-refinement";
 export const revision = "e739e2a03e9419e4d57427552532abb40f151d06";
 export const reportPath = "lean-evidence/replay.json";
+const script = fileURLToPath(
+  new URL("../../scripts/leanhardware.py", import.meta.url),
+);
 const sources = [
   "requirements.json",
   "Contract.lean",
@@ -51,7 +56,7 @@ export async function replay(task, context) {
   const result = await execute(
     task.tools[0].path,
     [
-      fileURLToPath(new URL("../../scripts/leanhardware.py", import.meta.url)),
+      script,
       "replay",
       "--source",
       source,
@@ -86,6 +91,24 @@ export async function replay(task, context) {
       message,
     },
   };
+}
+
+export async function leanDoctor(python) {
+  if (!python)
+    return { status: "tool-error", diagnostic: "Missing python3 on PATH" };
+  try {
+    const { stdout } = await promisify(execFile)(python, [script, "doctor"], {
+      timeout: 30000,
+    });
+    return JSON.parse(stdout);
+  } catch (error) {
+    if (error.stdout) {
+      try {
+        return JSON.parse(error.stdout);
+      } catch {}
+    }
+    return { status: "tool-error", diagnostic: error.message };
+  }
 }
 
 export function leanCheck(task, execution) {

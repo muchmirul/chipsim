@@ -24,6 +24,7 @@ import { checksForTarget, compareRuns, targetStatus } from "./service.js";
 import { designCommands, parseCommand } from "./commands.js";
 import { integrationContracts } from "./contracts.js";
 import { designGuide, designGuidance } from "./guide.js";
+import { leanDoctor } from "../leanhardware/adapter.js";
 
 export const usage = `Versioned design workbench
 chipsim design commands
@@ -98,33 +99,44 @@ export async function designCommand(args) {
         const { plan, snapshot } = await planDesign(o.project, target, {
           capture: command === "plan",
         });
-        result =
-          command === "plan"
-            ? {
-                plan: {
-                  id: plan.id,
-                  target: plan.target,
-                  policy: plan.policy,
-                  tasks: plan.tasks.map((t) => ({
-                    task: t.task,
-                    adapter: t.definition.adapter,
-                    fingerprint: t.fingerprint,
-                    needs: t.needs,
-                    inputs: t.inputs.length,
-                    tools: t.tools,
-                  })),
-                },
-                snapshot: snapshot.id,
-              }
-            : {
-                capabilities: plan.tasks.map((t) => ({
-                  task: t.task,
-                  adapter: t.definition.adapter,
-                  tools: t.tools,
-                  available: t.tools.every((t) => t.available),
-                })),
-                ok: plan.tasks.every((t) => t.tools.every((t) => t.available)),
+        if (command === "plan") {
+          result = {
+            plan: {
+              id: plan.id,
+              target: plan.target,
+              policy: plan.policy,
+              tasks: plan.tasks.map((t) => ({
+                task: t.task,
+                adapter: t.definition.adapter,
+                fingerprint: t.fingerprint,
+                needs: t.needs,
+                inputs: t.inputs.length,
+                tools: t.tools,
+              })),
+            },
+            snapshot: snapshot.id,
+          };
+        } else {
+          const capabilities = await Promise.all(
+            plan.tasks.map(async (t) => {
+              const adapter = t.definition.adapter;
+              const environment =
+                adapter === "leanhardware"
+                  ? await leanDoctor(t.tools[0]?.path)
+                  : undefined;
+              return {
+                task: t.task,
+                adapter,
+                tools: t.tools,
+                ...(environment ? { environment } : {}),
+                available:
+                  t.tools.every((tool) => tool.available) &&
+                  (!environment || environment.status === "ready"),
               };
+            }),
+          );
+          result = { capabilities, ok: capabilities.every((t) => t.available) };
+        }
       } else if (command === "run") {
         const job = await startJob(o.project, target, {
           reuse: !o["no-reuse"],
