@@ -2,6 +2,8 @@
 
 ChipSim can require a proof of the public pin behavior before synthesizing a design. The optional `leanhardware` adapter runs HKUST LeanHardware's LeanSpec diagnosis and symbolic RTL importer on the project snapshot. The native Tiny Tapeout IHP release then runs RTL and gate simulations, synthesis, physical design, timing, layout checks and archive prechecks. Start with the [counter/XOR](../examples/leanhardware/counter) or the [four-byte FIFO](../examples/leanhardware/fifo). Each includes the original RTL, an independent testbench and bootstrap metadata under `hardware/`. Use `chipsim agent help` → `examples.leanHardware` to locate both pilots in the active installation.
 
+Wenji Fang and coauthors describe the two-stage method in the [LeanHardware paper](https://arxiv.org/abs/2612.05355).
+
 ## Set up the proof tools
 
 The Linux x86-64 pilots use Python 3.12 with PyYAML 6, Git, Lean/Lake 4.29.0 (including `leanchecker`) and Yosys build `4970ad5a1` from OSS CAD Suite 2025-10-15. Install the usual [manufacturing environment](MANUFACTURING.md) for physical delivery. The proof target alone requires no PDK.
