@@ -1,5 +1,9 @@
 # ChipSim behavior changes
 
+## 2026-12-09 — Provision HDL debug tools for GitHub CI
+
+The source and MCP workflow uses `scripts/build-hdl-debug.sh` to build the pinned simulator observers before `npm run test:mcp`. This gives the clean Ubuntu runner the debug toolchain that the SDK tests need to inspect simulation failures and check nested HDL source freshness. See [qualification lanes](DEVELOPMENT.md#qualification-lanes).
+
 ## 2026-12-07 — Replay and traceability for LeanHardware releases
 
 - `chipsim leanhardware doctor` and `chipsim design doctor --target proof` check the pinned upstream commit and the Lean, Lake, Python, PyYAML and Yosys toolchain. Replay uses the same version checks and records executable hashes.
