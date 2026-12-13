@@ -33,7 +33,7 @@ export function receiveEvidence(root, store, args) {
       const offset = args.offset ?? 0,
         data = Buffer.from(args.data || "", "base64");
       if (data.toString("base64") !== (args.data || "") || data.length > 65536)
-        throw Error("Invalid base64 chunk");
+        throw problem("INVALID_CHUNK", "Invalid base64 chunk");
       nextOffset = (await handle.stat()).size;
       if (data.length) {
         if (offset > nextOffset || offset + data.length > args.bytes)
@@ -60,7 +60,7 @@ export function receiveEvidence(root, store, args) {
       nextOffset !== args.bytes ||
       (await fileDigest(path)).sha256 !== args.sha256
     )
-      throw Error("Incomplete or corrupt evidence ZIP");
+      throw problem("INCOMPLETE_UPLOAD", "Incomplete or corrupt evidence ZIP");
     const staged = await mkdtemp(join(dir, "staged-"));
     try {
       await promisify(execFile)(

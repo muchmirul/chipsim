@@ -182,7 +182,7 @@ export async function createWorkbench(path) {
         version: 1,
         ok: false,
         error: {
-          code: e.code || "WORKBENCH_ERROR",
+          code: typeof e.code === "string" && e.code ? e.code : "WORKBENCH_ERROR",
           message: e.message,
           ...(e.details ? { details: e.details } : {}),
         },
@@ -402,7 +402,15 @@ export async function createWorkbench(path) {
       const artifact = await verifyEvidence(store, a.artifact);
       if (artifact.format !== "chipsim-artifact")
         throw problem("UNSUPPORTED_ARTIFACT", "Expected comparison artifact");
-      const report = await json(store.blobPath(artifact.payload.sha256));
+      let report;
+      try {
+        report = await json(store.blobPath(artifact.payload.sha256));
+      } catch {
+        throw problem(
+          "UNSUPPORTED_ARTIFACT",
+          "Expected version-1 mapped HDL comparison report",
+        );
+      }
       if (
         report.format !== "chipsim-hdl-comparison" ||
         report.version !== 1 ||

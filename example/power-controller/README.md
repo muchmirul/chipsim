@@ -16,7 +16,7 @@ and gate drive are external; control inputs except reset must be synchronous.
 The maximum duty is 93.75% and there is no 100% command.
 
 See [pinout and bring-up](docs/info.md), [requirements and acceptance mapping](docs/requirements.md),
-and the [public-pin testbench](test/tb.sv). Both RTL and the physical-flow netlist
+the [public-pin testbench](test/tb.sv), and the [Prime Agent MCP verification record](docs/PRIME_AGENT_MCP_VERIFICATION.md). Both RTL and the physical-flow netlist
 must pass the same 14 cases. Timing, DRC, LVS and native precheck are separate gates.
 
 ## Reproduce through ChipSim MCP
