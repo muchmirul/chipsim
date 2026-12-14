@@ -636,7 +636,7 @@ const results = {
     repositories: array(),
     starters: array(),
     tools: array(),
-    adapters: array(),
+    adapters: array(text),
   }),
   repository_scan: payload({ items: array(), truncated: boolean }),
   github_search: payload({ items: array(), total: count, incomplete: boolean }),

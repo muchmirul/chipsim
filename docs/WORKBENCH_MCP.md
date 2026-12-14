@@ -21,7 +21,7 @@ Open `chipsim_project({})` first. Confirm the returned `root` before editing or 
 ### Check your connection's version
 
 This guide describes ChipSim `1.0.0` with **55 MCP tools** and
-`toolInventorySha256` `6b9e471f62ec730a70a15e33a3b299eb5f44bb7d6e9553b8d966b0f852dac013`.
+`toolInventorySha256` `3d6d29931e9054a3e54733ba8df96d6884e2718d5c35944e5424652724bddb50`.
 Compare both `serverVersion` and `toolInventorySha256` in the `chipsim_project`
 result with current `agent help` → `connections.mcp.expectedIdentity` from the
 intended installation. Source checkouts can change their tools within the same
