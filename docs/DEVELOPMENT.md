@@ -348,3 +348,11 @@ and two bootstrap recovery tests pass. The bundler verifies the runtime and
 profile identity, reviewed plan IDs, passing checks and retrieved archive
 hashes against the retained qualification records. Run the remaining source,
 install, licensing and physical checks before publishing the GitHub release.
+
+Measure workflow latency with
+`node scripts/test-workbench-performance.mjs --project DIR --target NAME`.
+Pass `--waveform FILE` to include trace import and
+`--progress-p95-ms 250` to check the reference fixture's warm polling
+budget. The benchmark measures current workflow status and full planning
+separately from saved job progress. It also times declared dependency checks
+and project revision inventory.
