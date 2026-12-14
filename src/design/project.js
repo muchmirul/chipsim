@@ -37,6 +37,7 @@ import {
   adapterIdentity,
   adapters,
 } from "./adapters.js";
+import { debugTools } from "../hdl/debug/tools.js";
 import { validatePhysicalReports } from "./physical.js";
 import { validateEngineering } from "./engineering.js";
 import { validateTinyTapeout, requireTinyTapeoutLock } from "./tinytapeout.js";
@@ -167,6 +168,12 @@ export async function loadDesign(path) {
     )
       throw new Error("requiredChecks must be an array of TASK:CHECK names");
   }
+  if (
+    config.acceptanceTarget !== undefined &&
+    (typeof config.acceptanceTarget !== "string" ||
+      !Object.hasOwn(config.targets, config.acceptanceTarget))
+  )
+    throw new Error("acceptanceTarget must name a configured target");
   const root = dirname(file);
   const lock = await json(join(root, "chipsim.lock.json"), 1048576).catch(
     (error) => {
@@ -398,6 +405,9 @@ export async function planDesign(
   const runtime = await runtimeIdentity();
   const toolCache = new Map();
   const verifiedDependencies = new Set();
+  let observer;
+  const discoverObserver = () =>
+    (observer ??= debugTools({ fingerprints: true }));
   const known = probe
     ? []
     : (await store.list("execution-plan")).flatMap((p) =>
@@ -454,7 +464,7 @@ export async function planDesign(
             profile.versionArgs || task.options?.versionArgs || ["--version"],
           ],
         ]
-      : await adapter.tools(task, root);
+      : await adapter.tools(task, root, discoverObserver);
     const tools = [];
     for (const [command, args] of commands) {
       const key = identity({ command, args });
@@ -485,7 +495,7 @@ export async function planDesign(
       tools,
       dependencies,
       runtime,
-      backend: await adapterIdentity(task),
+      backend: await adapterIdentity(task, discoverObserver),
     };
     taskPlans.push({
       ...base,

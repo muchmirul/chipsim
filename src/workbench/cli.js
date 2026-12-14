@@ -1,3 +1,5 @@
+import { createWorkspace } from "./workspace.js";
+import { workspaceIdentity, workspaceTools } from "./workspace-schema.js";
 import { createWorkbench } from "./service.js";
 import { workbenchIdentity, workbenchTools } from "./schema.js";
 import { lifecycleDiscovery } from "../agent/discovery.js";
@@ -17,6 +19,8 @@ async function inputJSON(value = "{}") {
 }
 export async function main(args) {
   if (!args.length || ["help", "--help", "tools"].includes(args[0])) {
+    const workspace = args[0] === "tools" && args[1] === "--workspace";
+
     process.stdout.write(
       JSON.stringify(
         {
@@ -25,10 +29,10 @@ export async function main(args) {
           ok: true,
           result: {
             usage:
-              "chipsim workbench TOOL --project DIRECTORY --input JSON|-\nUse --input - for bounded UTF-8 JSON from stdin (8 MiB transport; normal tool limits still apply).\nchipsim mcp --project DIRECTORY (optional extensions/mcp npm ci)",
-            ...workbenchIdentity,
+              "chipsim workbench TOOL (--project DIRECTORY | --workspace FILE) --input JSON|-\nUse --input - for bounded UTF-8 JSON from stdin (8 MiB transport; normal tool limits still apply).\nchipsim mcp (--project DIRECTORY | --workspace FILE) (optional extensions/mcp npm ci)",
+            ...(workspace ? workspaceIdentity : workbenchIdentity),
             lifecycle: lifecycleDiscovery(),
-            tools: workbenchTools,
+            tools: workspace ? workspaceTools : workbenchTools,
           },
         },
         null,
@@ -41,17 +45,23 @@ export async function main(args) {
     options = {};
   for (let i = 0; i < rest.length; i += 2) {
     if (
-      !["--project", "--input"].includes(rest[i]) ||
+      !["--project", "--workspace", "--input"].includes(rest[i]) ||
       rest[i + 1] === undefined ||
       options[rest[i]] !== undefined
     )
-      throw new Error("Expected --project DIRECTORY and --input JSON");
+      throw new Error(
+        "Expected --project DIRECTORY or --workspace FILE, and --input JSON",
+      );
     options[rest[i]] = rest[i + 1];
   }
-  if (!options["--project"])
-    throw new Error("Explicit --project DIRECTORY required");
+  if (Boolean(options["--project"]) === Boolean(options["--workspace"]))
+    throw new Error(
+      "Choose exactly one of --project DIRECTORY and --workspace FILE",
+    );
   const result = await (
-    await createWorkbench(options["--project"])
+    await (options["--workspace"]
+      ? createWorkspace(options["--workspace"])
+      : createWorkbench(options["--project"]))
   ).call(name, await inputJSON(options["--input"]));
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
   if (!result.ok) process.exitCode = 1;

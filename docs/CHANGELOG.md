@@ -1803,3 +1803,24 @@ That command refreshes capability discovery, not copied documentation.
 See [Development](DEVELOPMENT.md) for the contribution documentation contract.
 `src/agent/project.js` copies the log; prepare and install checks verify it is
 available in prepared projects and the installed package.
+
+## 1.0 development — Project routing and reviewed acceptance
+
+- Use `chipsim mcp --workspace FILE` to route explicit project handles from
+  one connection. Each handle selects a directory under the host's approved
+  roots. Project resources carry their handle and reject conflicting
+  selections. The SDK test runs jobs with the same request ID in two projects
+  and verifies their files, resources and persisted state stay separate.
+- `plan` checks optional reviewed input hashes against captured task inputs.
+  `job_start` can bind the reviewed plan ID and rejects drift before
+  accepting a new request. Accepted requests remain recoverable by request
+  ID. The review test covers omitted files, drift and replay.
+- `project_acceptance` checks the configured acceptance target, its reviewed
+  plan and all declared requirements. The programmable example exercises
+  both ADD and XOR on shared hardware and tests. The negative control
+  keeps ADD working while breaking XOR.
+- `workflow_progress` reads saved job states without rehashing
+  dependencies. Within target planning, instrumented HDL tool discovery
+  and verification share a single pass over the observer binaries.
+- `npm run typecheck` checks the workspace registry in CI using TypeScript
+  and JSDoc. The compiler is a development dependency.

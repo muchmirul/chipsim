@@ -51,10 +51,29 @@ async function launch(root, store, state) {
   child.unref();
   return state;
 }
-export async function startJob(path, target, options = {}) {
+export async function startJob(
+  path,
+  target,
+  { expectedPlan, ...options } = {},
+) {
   return startCapturedJob(path, target, {
     ...options,
-    prepare: () => planDesign(path, target),
+    ...(expectedPlan
+      ? { requestKey: identity({ expectedPlan }), expectedPlan }
+      : {}),
+    prepare: async () => {
+      const captured = await planDesign(path, target);
+      if (expectedPlan && captured.plan.id !== expectedPlan)
+        throw problem(
+          "REVIEWED_PLAN_MISMATCH",
+          "The current execution plan differs from the reviewed plan",
+          {
+            expected: expectedPlan,
+            actual: captured.plan.id,
+          },
+        );
+      return captured;
+    },
   });
 }
 
@@ -63,7 +82,7 @@ export async function startJob(path, target, options = {}) {
 export async function startCapturedJob(
   path,
   target,
-  { reuse = true, requestId, requestKey = null, prepare },
+  { reuse = true, requestId, requestKey = null, prepare, expectedPlan },
 ) {
   if (
     requestId !== undefined &&
@@ -99,7 +118,14 @@ export async function startCapturedJob(
         return { ...(await jobStatus(store, old.id)), deduplicated: true };
       }
     }
-    return startJobLocked(await prepare(), target, reuse, binding, requestKey);
+    return startJobLocked(
+      await prepare(),
+      target,
+      reuse,
+      binding,
+      requestKey,
+      expectedPlan,
+    );
   });
 }
 async function startJobLocked(
@@ -108,6 +134,7 @@ async function startJobLocked(
   reuse,
   binding,
   requestKey,
+  expectedPlan,
 ) {
   const state = {
     format: "chipsim-job",
@@ -116,6 +143,7 @@ async function startJobLocked(
     project: root,
     target,
     plan: plan.id,
+    ...(expectedPlan ? { reviewedPlan: expectedPlan } : {}),
     snapshot: snapshot.id,
     state: "accepted",
     created: new Date().toISOString(),
@@ -336,7 +364,12 @@ export async function evaluateChecks(store, plan, attempts, current) {
       : { cases: [] };
     const attributed = checks
       .filter((c) => c.evidence.length)
-      .map((c) => ({ ...c, task: c.subject.task }));
+      .map((c) => ({
+        ...c,
+        task: c.subject.task,
+        adapter: plan.tasks.find((t) => t.task === c.subject.task)?.definition
+          .adapter,
+      }));
     const evaluate = (rules, requirements) =>
       rules === undefined
         ? []
@@ -626,6 +659,7 @@ export async function runWorker(root, id) {
         generation,
         target: state.target,
         plan: state.plan,
+        ...(state.reviewedPlan ? { reviewedPlan: state.reviewedPlan } : {}),
         snapshot: state.snapshot,
         state: state.state,
         provenance: "captured",

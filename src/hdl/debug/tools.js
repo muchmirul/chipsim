@@ -1,7 +1,8 @@
 import { homedir } from "node:os";
 import { resolve, isAbsolute } from "node:path";
-import { readBounded, readJSON } from "../../agent/io.js";
-import { digest } from "../io.js";
+import { stat } from "node:fs/promises";
+import { fileDigest } from "../../design/store.js";
+import { readJSON } from "../../agent/io.js";
 
 export const debugToolRoot = () =>
   resolve(
@@ -9,7 +10,7 @@ export const debugToolRoot = () =>
       resolve(homedir(), ".local/share/chipsim-debug-tools"),
   );
 
-export async function debugTools() {
+export async function debugTools({ fingerprints = false } = {}) {
   const root = debugToolRoot();
   try {
     const manifest = await readJSON(
@@ -27,7 +28,8 @@ export async function debugTools() {
       verilog: ["iverilog", "vvp", "compiler", "target"],
       vhdl: ["ghdl"],
     })) {
-      const commands = {};
+      const commands = {},
+        entries = [];
       try {
         for (const name of names) {
           const entry = manifest.backends?.[language]?.[name];
@@ -40,17 +42,22 @@ export async function debugTools() {
           )
             throw new Error("missing or invalid instrumented " + name);
           const path = resolve(root, entry.path);
-          if (digest(await readBounded(path, 128 * 1048576)) !== entry.sha256)
+          if (!(await stat(path)).isFile())
+            throw new Error("Expected a regular instrumented tool: " + name);
+          const digest = await fileDigest(path, 128 * 1048576);
+          if (digest.sha256 !== entry.sha256)
             throw new Error(
               "instrumented " +
                 name +
                 " fingerprint differs from the build manifest",
             );
           commands[name] = path;
+          entries.push({ language, name, path, ...digest });
         }
         results[language] = {
           available: true,
           commands,
+          ...(fingerprints ? { entries } : {}),
           instrumentation: manifest.instrumentation,
           source: manifest.source,
           capabilities: manifest.capabilities || [],

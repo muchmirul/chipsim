@@ -1,6 +1,6 @@
 import { receiveEvidence } from "./evidence-import.js";
 import { artifactReader } from "./artifact-transfer.js";
-import { workflowStatus } from "./workflow.js";
+import { workflowProgress, workflowStatus } from "./workflow.js";
 import { projectPreflight } from "./preflight.js";
 import {
   lifecycleResource,
@@ -15,6 +15,7 @@ import {
   loadDesign,
   planDesign,
   orderTasks,
+  runtimeIdentity,
   executable,
 } from "../design/project.js";
 import { Store, localPath, json } from "../design/store.js";
@@ -32,7 +33,11 @@ import {
   verifyEvidence,
   exportEvidence,
 } from "../design/evidence.js";
-import { checksForTarget, compareRuns } from "../design/service.js";
+import {
+  checksForTarget,
+  compareRuns,
+  projectAcceptance,
+} from "../design/service.js";
 import { adapters } from "../design/adapters.js";
 import { workbenchIdentity, workbenchTools, validate } from "./schema.js";
 import { agentDocumentation, agentGuideResources } from "../agent/discovery.js";
@@ -121,6 +126,9 @@ const planSummary = ({ plan, snapshot }) => ({
     task: t.task,
     fingerprint: t.fingerprint,
     needs: t.needs,
+    definition: t.definition,
+    profile: t.profile,
+    dependencies: t.dependencies,
     tools: t.tools,
     inputs: t.inputs.map(({ path, sha256, generated }) => ({
       path,
@@ -129,63 +137,77 @@ const planSummary = ({ plan, snapshot }) => ({
     })),
   })),
 });
-export async function createWorkbench(path) {
+export async function workbenchResult(operation) {
+  try {
+    const output = await operation();
+    if (Buffer.byteLength(JSON.stringify(output)) > 524288)
+      throw problem(
+        "RESPONSE_LIMIT",
+        "Response exceeds 512 KiB; use a narrower query or smaller page",
+      );
+    return envelope(output);
+  } catch (error) {
+    return {
+      format: "chipsim-workbench-result",
+      version: 1,
+      ok: false,
+      error: {
+        code:
+          typeof error.code === "string" && error.code
+            ? error.code
+            : "WORKBENCH_ERROR",
+        message: error.message,
+        ...(error.details ? { details: error.details } : {}),
+      },
+    };
+  }
+}
+export async function createWorkbench(path, options) {
   const root = await realpath(path);
   if (!(await lstat(root)).isDirectory())
     throw new Error("--project requires an existing project directory");
+  return bindWorkbench(root, options);
+}
+/** @param {string | null} root @param {{project?: string, identity?: typeof workbenchIdentity}} [options] */
+export function bindWorkbench(
+  root,
+  { project, identity = workbenchIdentity } = {},
+) {
   const readArtifact = artifactReader();
   const uri = (kind, id, candidate, benchmarkJob) => {
     const args = new URLSearchParams();
+    if (project) args.set("project", project);
     if (candidate) args.set("candidate", candidate);
     if (benchmarkJob) args.set("benchmarkJob", benchmarkJob);
     return `chipsim://project/${kind}/${encodeURIComponent(id)}${args.size ? "?" + args : ""}`;
   };
+  /** @param {string} name @param {Record<string, unknown>} args @param {{signal?: AbortSignal}} [options] */
   async function call(name, args = {}, { signal } = {}) {
-    try {
+    return workbenchResult(async () => {
       const tool = workbenchTools.find((t) => t.name === name);
       if (!tool)
         throw problem("UNKNOWN_TOOL", "Unknown workbench tool: " + name);
       try {
         validate(tool.inputSchema, args);
-      } catch (e) {
-        throw problem("INVALID_ARGUMENTS", e.message);
+      } catch (error) {
+        throw problem("INVALID_ARGUMENTS", error.message);
       }
-      let output;
-      if (name === "project_preflight") {
-        output = await projectPreflight(root, args);
-      } else {
-        let active = await candidateRoot(root, args.candidate);
-        if (args.benchmarkJob) {
-          const { benchmarkInspectionProject } =
-            await import("../benchmark/service.js");
-          args = { ...args };
-          active = await benchmarkInspectionProject(
-            new Store(active),
-            args.benchmarkJob,
-            name,
-            args,
-          );
-        }
-        output = await perform(name, args, active, new Store(active), signal);
-      }
-      if (Buffer.byteLength(JSON.stringify(output)) > 524288)
-        throw problem(
-          "RESPONSE_LIMIT",
-          "Response exceeds 512 KiB; use a narrower query or smaller page",
+      if (!root)
+        throw problem("PROJECT_REQUIRED", "Choose a workspace project");
+      if (name === "project_preflight") return projectPreflight(root, args);
+      let active = await candidateRoot(root, args.candidate);
+      if (args.benchmarkJob) {
+        const { benchmarkInspectionProject } =
+          await import("../benchmark/service.js");
+        active = await benchmarkInspectionProject(
+          new Store(active),
+          args.benchmarkJob,
+          name,
+          args,
         );
-      return envelope(output);
-    } catch (e) {
-      return {
-        format: "chipsim-workbench-result",
-        version: 1,
-        ok: false,
-        error: {
-          code: typeof e.code === "string" && e.code ? e.code : "WORKBENCH_ERROR",
-          message: e.message,
-          ...(e.details ? { details: e.details } : {}),
-        },
-      };
-    }
+      }
+      return perform(name, args, active, new Store(active), signal);
+    });
   }
   async function perform(name, a, active, store, signal) {
     if (name.startsWith("benchmark_")) {
@@ -269,6 +291,8 @@ export async function createWorkbench(path) {
       return result;
     }
     if (name === "artifact_read") return readArtifact(store, a);
+    if (name === "workflow_progress") return workflowProgress(active, a);
+    if (name === "project_acceptance") return projectAcceptance(active, a.run);
     if (name === "workflow_status") return workflowStatus(active, a);
     if (name === "workflow_plan") return workflowPlan(root, active, a);
     if (name === "resource_read") return resource(a.uri, a.candidate);
@@ -279,16 +303,24 @@ export async function createWorkbench(path) {
       } catch (e) {
         diagnostic = e.message;
       }
-      const current = await revision(active);
+      let current, revisionDiagnostic;
+      try {
+        current = await revision(active);
+      } catch (error) {
+        revisionDiagnostic = error.message;
+      }
       return {
-        ...workbenchIdentity,
+        ...identity,
+        runtime: await runtimeIdentity(),
         root: active,
+        ...(project ? { projectHandle: project } : {}),
         candidate: a.candidate || null,
         id: config?.id,
         name: config?.name,
         engineering: config?.engineering || null,
-        revision: current.id,
-        fileCount: current.inputs.length,
+        revision: current?.id ?? null,
+        fileCount: current?.inputs.length ?? null,
+        revisionDiagnostic,
         targets: config?.targets || {},
         diagnostic,
         capabilities: {
@@ -331,19 +363,38 @@ export async function createWorkbench(path) {
       return { revision: r.id, fileCount: r.inputs.length };
     }
     if (name === "validate" || name === "plan")
-      return withProjectLock(active, async () => ({
-        valid: true,
-        ...planSummary(
-          await planDesign(active, a.target, {
-            capture: name === "plan",
-            probe: name === "plan",
-          }),
-        ),
-      }));
+      return withProjectLock(active, async () => {
+        const captured = await planDesign(active, a.target, {
+          capture: name === "plan",
+          probe: name === "plan",
+        });
+        if (a.expectedFiles) {
+          const inputs = new Map(
+            captured.snapshot.inputs.map((input) => [input.path, input.sha256]),
+          );
+          const mismatches = a.expectedFiles.filter(
+            ({ path, sha256 }) => inputs.get(path) !== sha256,
+          );
+          if (mismatches.length)
+            throw problem(
+              "PLAN_INPUT_MISMATCH",
+              "Reviewed files are absent from the target or have changed",
+              {
+                files: mismatches.map(({ path, sha256 }) => ({
+                  path,
+                  expected: sha256,
+                  actual: inputs.get(path) ?? null,
+                })),
+              },
+            );
+        }
+        return { valid: true, ...planSummary(captured) };
+      });
     if (name === "job_start")
       return startJob(active, a.target, {
         requestId: a.requestId,
         reuse: a.reuse ?? true,
+        expectedPlan: a.expectedPlan,
       });
     if (name === "job_status") {
       if (!!a.job === !!a.requestId)
@@ -559,6 +610,7 @@ export async function createWorkbench(path) {
     }
     throw problem("UNKNOWN_TOOL", name);
   }
+  /** @param {string} value @param {string} [candidate] */
   async function resource(value, candidate) {
     const parsed = new URL(value);
     if (parsed.protocol !== "chipsim:")
@@ -643,10 +695,12 @@ export async function createWorkbench(path) {
       };
     if (parsed.host !== "project")
       throw new Error("Unknown resource authority");
+    if (!root) throw problem("PROJECT_REQUIRED", "Choose a workspace project");
     const [kind, ...parts] = parsed.pathname.slice(1).split("/");
     const id = decodeURIComponent(parts.join("/"));
     const args = {};
     for (const [key, val] of parsed.searchParams) {
+      if (key === "project" && val === project) continue;
       if (!["candidate", "offset", "limit", "benchmarkJob"].includes(key))
         throw new Error("Unknown resource parameter");
       args[key] = ["candidate", "benchmarkJob"].includes(key)

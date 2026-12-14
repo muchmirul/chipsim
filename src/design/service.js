@@ -190,6 +190,48 @@ export async function checksForTarget(path, target, runId, existingSummary) {
   };
 }
 
+export async function projectAcceptance(path, runId) {
+  const { config, store } = await loadDesign(path);
+  const target = config.acceptanceTarget ?? null;
+  if (!target)
+    return {
+      target,
+      ready: false,
+      status: "blocked",
+      blockers: ["Declare an acceptanceTarget in chipsim.design.json"],
+    };
+  const summary = await projectSummary(path, {
+    target,
+    runId,
+    latestOnly: !runId,
+    recoverJobs: false,
+  });
+  const checks = await checksForTarget(path, target, runId, summary);
+  const blockers = [];
+  if (!checks.ready)
+    blockers.push(checks.reason ?? "Current target checks are incomplete");
+  const run = checks.run && (await store.get(checks.run, "run"));
+  if (!run?.reviewedPlan || run.reviewedPlan !== run.plan)
+    blockers.push("Submit the reviewed execution plan with expectedPlan");
+  const coverage = summarizeRequirementEvidence(
+    config.engineering?.requirements ?? [],
+    checks.requirementResults ?? [],
+  );
+  if (coverage.status !== "covered")
+    blockers.push(
+      "Verified evidence is required for every declared requirement",
+    );
+  return {
+    target,
+    run: checks.run ?? null,
+    ready: !blockers.length,
+    status: blockers.length ? "blocked" : "accepted",
+    blockers,
+    coverage,
+    required: checks.required,
+  };
+}
+
 // Compact agent control-loop state, scoped to one target. In particular, no
 // version command is executed and no input snapshot is published by this query.
 export async function targetStatus(path, target) {

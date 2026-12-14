@@ -20,8 +20,8 @@ Open `chipsim_project({})` first. Confirm the returned `root` before editing or 
 
 ### Check your connection's version
 
-This guide describes ChipSim `0.3.0` with **42 MCP tools** and
-`toolInventorySha256` `5435d68345283d3c1f80d64c342011d729b3a07ce38991821fb3136e19a90eb0`.
+This guide describes ChipSim `0.3.0` with **44 MCP tools** and
+`toolInventorySha256` `1836a3f2d3eaebb0ab3becfb34eff7dcf47996a68a92bca2bdea27f694c10fc2`.
 Compare both `serverVersion` and `toolInventorySha256` in the `chipsim_project`
 result with current `agent help` → `connections.mcp.expectedIdentity` from the
 intended installation. Source checkouts can change their tools within the same
@@ -378,3 +378,55 @@ Use `candidate_create` with a stable `requestId` to recover the same candidate a
 ## Reviewed Lean evidence in a manufacturing run
 
 Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.
+
+## Connect to several projects
+
+Use `chipsim mcp --workspace /absolute/path/to/workspace.json` for one
+connection to several project directories. The host provides the workspace
+file. Entries resolve beside that file unless given as absolute paths.
+
+```json
+{
+  "format": "chipsim-workspace",
+  "version": 1,
+  "roots": ["/home/me/designs"],
+  "projects": {
+    "counter": "/home/me/designs/counter",
+    "fifo": "/home/me/designs/fifo"
+  }
+}
+```
+
+Call `chipsim_workspace_projects` for the handles and connection identity.
+Pass `project` on each project operation. For example, call
+`chipsim_project({"project":"fifo"})` and confirm the resulting root and
+runtime fingerprint. Project resource URIs carry `?project=fifo`. Job IDs,
+request IDs, candidate IDs and artifact IDs resolve inside the selected
+project. Workspace directories must exist within the approved roots, use
+canonical paths without symlinks, and be disjoint. Start the server again
+after editing its workspace file. Use `chipsim workbench tools --workspace`
+to compare the workspace inventory digest. Use
+`chipsim workbench TOOL --workspace FILE --input JSON` for the same operations
+from a shell. Single-project mode continues to use `--project DIRECTORY`.
+
+## Review a target and check project acceptance
+
+1. Call `plan` for the desired target. Include any reviewed source pins in
+   `expectedFiles`. Each pin must appear in the captured task graph with the
+   expected digest. A matching file elsewhere in the directory is insufficient.
+2. Review the captured task definitions, inputs, tool identities and
+   dependencies. Send its plan ID as `expectedPlan` in `job_start`. ChipSim
+   captures the current plan under the project lock and rejects a mismatch
+   before accepting the job. Replay an accepted request with the same
+   arguments to recover it.
+3. Poll `workflow_progress` for saved job state. This query skips freshness
+   checks. Use `checks` for the chosen target or `project_acceptance` for the
+   current design's configured `acceptanceTarget`. The latter requires a
+   reviewed plan, a currently passing run and evidence for every declared
+   requirement. For quick development, `job_start` also accepts requests
+   without a reviewed plan. A passing quick target is reported as
+   `target-passed` in `workflow_status`.
+
+The programmable example has separate quick simulation and two-program
+acceptance targets. Acceptance uses the same RTL and testbench for ADD and
+XOR, with one required simulation result from each program.

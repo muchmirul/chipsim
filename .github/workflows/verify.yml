@@ -14,6 +14,7 @@ jobs:
           sudo apt-get install -y poppler-utils iverilog ghdl yosys \
             build-essential gnat autoconf gperf flex bison curl python3
       - run: npm ci && npm ci --prefix extensions/mcp
+      - run: npm run typecheck
       - run: npm run verify
       - name: Build pinned HDL debug tools
         env:

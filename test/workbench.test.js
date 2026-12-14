@@ -987,3 +987,69 @@ test("captured source revisions export and import with their complete payload in
     "module top; endmodule\n",
   );
 });
+
+test("reviewed plan binds actual task inputs and rejects drift before launch", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "chipsim-review-plan-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const wb = await createWorkbench(root);
+  const put = (path, text, expectedHash = null) =>
+    wb.call("file_write", { path, text, expectedHash }).then(good);
+  await put("omitted.sv", "module unrelated; endmodule\n");
+  const source = await put("included.txt", "before");
+  await put(
+    "chipsim.lock.json",
+    JSON.stringify({ format: "chipsim-lock", version: 1 }),
+  );
+  await put(
+    "chipsim.design.json",
+    JSON.stringify({
+      format: "chipsim-design",
+      version: 1,
+      id: "review-plan",
+      tasks: {
+        capture: {
+          adapter: "command",
+          inputs: ["included.txt"],
+          options: {
+            command: process.execPath,
+            args: ["-e", "process.exit(0)"],
+          },
+        },
+      },
+      targets: {
+        check: { tasks: ["capture"], requiredChecks: ["capture:execution"] },
+      },
+    }),
+  );
+  const omitted = await wb.call("plan", {
+    target: "check",
+    expectedFiles: [
+      { path: "omitted.sv", sha256: hash("module unrelated; endmodule\n") },
+    ],
+  });
+  assert.equal(omitted.error.code, "PLAN_INPUT_MISMATCH");
+  const expectedPlan = good(
+    await wb.call("plan", {
+      target: "check",
+      expectedFiles: [{ path: "included.txt", sha256: source.sha256 }],
+    }),
+  ).plan;
+  const updated = await put("included.txt", "changed", source.sha256);
+  const args = { target: "check", requestId: "reviewed", expectedPlan };
+  assert.equal(
+    (await wb.call("job_start", args)).error.code,
+    "REVIEWED_PLAN_MISMATCH",
+  );
+  assert.equal(
+    good(await wb.call("job_status", { requestId: "reviewed" })).state,
+    "unknown",
+  );
+  await put("included.txt", "before", updated.sha256);
+  const job = good(await wb.call("job_start", args));
+  const result = await waitJob(new Store(root), job.id, { timeoutMs: 20000 });
+  assert.equal(result.state, "completed");
+  await put("included.txt", "changed again", source.sha256);
+  const replay = good(await wb.call("job_start", args));
+  assert.equal(replay.id, job.id);
+  assert.equal(replay.deduplicated, true);
+});

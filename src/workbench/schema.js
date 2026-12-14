@@ -47,6 +47,7 @@ export const resultSchema = {
   required: ["format", "version", "ok"],
   additionalProperties: false,
 };
+/** @type {[string, string, Record<string, object>, string[], boolean][]} */
 const definitions = [
   [
     "workflow_plan",
@@ -94,9 +95,23 @@ const definitions = [
     true,
   ],
   [
+    "workflow_progress",
+    "Poll saved job progress without computing current acceptance or release readiness.",
+    { ...paging },
+    [],
+    true,
+  ],
+  [
     "workflow_status",
     "Inspect persisted jobs, bootstrap recovery and release blockers. Use workflow_plan to choose and assess a requested deliverable.",
     { run: id, ...paging },
+    [],
+    true,
+  ],
+  [
+    "project_acceptance",
+    "Check the explicit acceptance target, its reviewed plan and all declared requirement evidence.",
+    { run: id },
     [],
     true,
   ],
@@ -314,18 +329,19 @@ const definitions = [
   ],
   [
     "plan",
-    "Capture target inputs, lock identities and probe tool versions; returns an immutable execution plan.",
-    { target: string(128) },
+    "Capture target inputs, lock identities and probe tool versions; returns an immutable execution plan. Optional expectedFiles must be in the actual task inputs.",
+    { target: string(128), expectedFiles: projectExpectations.expectedFiles },
     ["target"],
     false,
   ],
   [
     "job_start",
-    "Start a durable managed target. Reusing requestId returns the same accepted job, including after reconnect. Job acceptance is not simulation/check success.",
+    "Start a durable managed target. Reusing requestId returns the same accepted job, including after reconnect. Set expectedPlan to enforce the exact reviewed execution plan.",
     {
       target: string(128),
       requestId: { ...string(128), minLength: 1 },
       reuse: { type: "boolean" },
+      expectedPlan: id,
     },
     ["target", "requestId"],
     false,
@@ -573,11 +589,22 @@ const results = {
     evidence: object,
     stages: object,
   }),
+  workflow_progress: payload({
+    jobs: array(),
+    total: count,
+    nextOffset: nullable(count),
+  }),
   workflow_status: payload({
     stage: text,
     prepared: boolean,
     nextActions: array(),
     jobs: array(),
+  }),
+  project_acceptance: payload({
+    ready: boolean,
+    status: text,
+    target: nullable(text),
+    blockers: array(text),
   }),
   manufacturing_profiles: payload({ profiles: array() }),
   environment_setup: jobResult,
@@ -624,7 +651,7 @@ const results = {
   project: payload(
     {
       root: text,
-      revision: id,
+      revision: nullable(id),
       capabilities: object,
       targets: object,
       serverVersion: text,
@@ -747,12 +774,15 @@ export const workbenchTools = definitions.map(
     },
   }),
 );
-export const workbenchIdentity = Object.freeze({
-  serverVersion: metadata.version,
-  toolInventorySha256: createHash("sha256")
-    .update(JSON.stringify(workbenchTools))
-    .digest("hex"),
-});
+export const inventoryIdentity = (tools) =>
+  Object.freeze({
+    serverVersion: metadata.version,
+    toolInventorySha256: createHash("sha256")
+      .update(JSON.stringify(tools))
+      .digest("hex"),
+  });
+
+export const workbenchIdentity = inventoryIdentity(workbenchTools);
 
 // The transport and local services enforce the same bounded JSON contract.
 export function validate(schema, value, path = "arguments") {

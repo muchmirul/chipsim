@@ -72,7 +72,7 @@ export const adapters = {
           ],
   },
   hdl: {
-    tools: async (task, root) => {
+    tools: async (task, root, discoverObserver = debugTools) => {
       const p = await readProject(join(root, localPath(task.options?.project)));
       const names =
         p.language === "verilog"
@@ -82,7 +82,7 @@ export const adapters = {
             ]
           : [["ghdl", ["--version"]]];
       if (task.options.debug === false) return names;
-      const chain = (await debugTools())[p.language];
+      const chain = (await discoverObserver())[p.language];
       if (!chain.available) throw new Error(chain.reason);
       return names.map(([cmd, args]) => [chain.commands[cmd], args]);
     },
@@ -219,18 +219,20 @@ export async function adapterResources(task, root) {
     };
   });
 }
-export async function adapterIdentity(task) {
+export async function adapterIdentity(
+  task,
+  discoverObserver = () => debugTools({ fingerprints: true }),
+) {
   if (task.adapter === "circuit")
     return (await import("../circuit/files.js")).compilerIdentity();
   if (task.adapter !== "hdl" || task.options?.debug === false) return {};
-  const toolchain = await debugTools(),
-    entries = [];
-  for (const language of ["verilog", "vhdl"])
-    for (const [name, path] of Object.entries(
-      toolchain[language].commands || {},
-    ))
-      entries.push({ language, name, path, ...(await fileDigest(path)) });
-  return { instrumentation: "chipsim-1", entries };
+  const toolchain = await discoverObserver();
+  return {
+    instrumentation: "chipsim-1",
+    entries: ["verilog", "vhdl"].flatMap(
+      (language) => toolchain[language].entries ?? [],
+    ),
+  };
 }
 
 export async function adapterInputs(task, root) {

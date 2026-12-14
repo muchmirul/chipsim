@@ -7,20 +7,21 @@ import {
   readFile,
   writeFile,
   realpath,
+  cp,
 } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 const enabled = process.env.CHIPSIM_TEST_MCP === "1";
 const cli = new URL("../scripts/chipsim.mjs", import.meta.url).pathname;
-async function connect(root, t) {
+async function connect(root, t, mode = "--project") {
   const { Client } =
     await import("../extensions/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js");
   const { StdioClientTransport } =
     await import("../extensions/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js");
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [cli, "mcp", "--project", root],
+    args: [cli, "mcp", mode, root],
     stderr: "pipe",
     env: { ...process.env },
   });
@@ -144,7 +145,10 @@ test(
     const inventory = (await client.listResources()).resources;
     for (const [uri, section] of [
       ["chipsim://guide/evolution", /Score a candidate over MCP/],
-      ["chipsim://guide/evolution-objectives", /Persistent search and legacy runner/],
+      [
+        "chipsim://guide/evolution-objectives",
+        /Persistent search and legacy runner/,
+      ],
     ]) {
       assert.ok(inventory.some((r) => r.uri === uri));
       const { text } = await call("resource_read", { uri });
@@ -156,8 +160,8 @@ test(
     );
     assert.equal(resources.length, 10);
     assert.ok(resources.some((r) => r.name.endsWith("README.md")));
-    for (const resource of inventory.filter(
-      (r) => r.uri.startsWith("chipsim://docs/"),
+    for (const resource of inventory.filter((r) =>
+      r.uri.startsWith("chipsim://docs/"),
     ))
       assert.ok(
         (await client.readResource({ uri: resource.uri })).contents[0].text
@@ -637,5 +641,170 @@ test(
       (await call("benchmark_result", { job: job.id })).accepted,
       false, // The built-in counter is a deliberately failing starting candidate.
     );
+  },
+);
+
+test(
+  "official SDK: workspace selects each project and scopes resources and requests",
+  { skip: !enabled },
+  async (t) => {
+    const root = await realpath(
+      await mkdtemp(join(tmpdir(), "chipsim-mcp-workspace-")),
+    );
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const alpha = join(root, "alpha"),
+      beta = join(root, "beta");
+    const config = join(root, "workspace.json");
+    const fixture = new URL(
+      "../examples/workbench/programmable/",
+      import.meta.url,
+    );
+    await Promise.all([
+      cp(fixture, alpha, { recursive: true }),
+      cp(fixture, beta, { recursive: true }),
+    ]);
+    await writeFile(
+      config,
+      JSON.stringify({
+        format: "chipsim-workspace",
+        version: 1,
+        roots: ["."],
+        projects: { alpha: "alpha", beta: "beta" },
+      }),
+    );
+    const { client, raw, call } = await connect(config, t, "--workspace");
+    const workspace = await call("workspace_projects");
+    assert.deepEqual(workspace.projects, [
+      { project: "alpha", root: alpha },
+      { project: "beta", root: beta },
+    ]);
+    assert.equal((await raw("project")).ok, false);
+    assert.equal((await raw("project", { project: "../beta" })).ok, false);
+    assert.equal(
+      (await call("project", { project: "alpha" })).toolInventorySha256,
+      workspace.toolInventorySha256,
+    );
+    assert.equal((await call("project", { project: "beta" })).root, beta);
+    const before = await call("file_read", {
+      project: "alpha",
+      path: "program.json",
+    });
+    await call("file_write", {
+      project: "alpha",
+      path: "program.json",
+      expectedHash: before.sha256,
+      text: before.text + "\n",
+    });
+    const res = await client.readResource({ uri: before.resource });
+    assert.equal(
+      JSON.parse(res.contents[0].text).result.text,
+      before.text + "\n",
+    );
+    assert.equal(
+      (await call("file_read", { project: "beta", path: "program.json" }))
+        .sha256,
+      before.sha256,
+    );
+    assert.equal(
+      (await raw("resource_read", { project: "beta", uri: before.resource }))
+        .error.code,
+      "PROJECT_CONFLICT",
+    );
+    for (const project of ["alpha", "beta"]) {
+      const manifest = await call("file_read", {
+        project,
+        path: "chipsim.design.json",
+      });
+      const design = JSON.parse(manifest.text);
+      design.targets.image = {
+        tasks: ["image"],
+        requiredChecks: ["image:program-validation"],
+      };
+      await call("file_write", {
+        project,
+        path: "chipsim.design.json",
+        expectedHash: manifest.sha256,
+        text: JSON.stringify(design),
+      });
+    }
+    const start = (project) =>
+      call("job_start", { project, target: "image", requestId: "shared-id" });
+    const first = await start("alpha"),
+      second = await start("beta");
+    assert.notEqual(first.id, second.id);
+    for (const [project, job] of [
+      ["alpha", first],
+      ["beta", second],
+    ]) {
+      const finished = await finish(
+        (tool, args) => call(tool, { project, ...args }),
+        job.id,
+      );
+      assert.equal(finished.state, "completed");
+      const replay = await call("job_status", {
+        project,
+        requestId: "shared-id",
+      });
+      assert.equal(replay.id, job.id);
+      const progress = await call("workflow_progress", { project });
+      assert.equal(progress.freshness, "not-evaluated");
+      assert.deepEqual(
+        progress.jobs.map(({ id }) => id),
+        [job.id],
+      );
+    }
+  },
+);
+
+test(
+  "official SDK: acceptance requires both programs on the reviewed hardware",
+  {
+    skip: !enabled,
+    timeout: 60000,
+  },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), "chipsim-mcp-xor-"));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    await cp(
+      new URL("../examples/workbench/programmable/", import.meta.url),
+      root,
+      { recursive: true },
+    );
+    const { call } = await connect(root, t);
+    const engine = await call("file_read", { path: "engine.sv" });
+    const update = (text, expectedHash) =>
+      call("file_write", { path: "engine.sv", text, expectedHash });
+    const broken = await update(
+      engine.text.replace("value ^ instruction[3:0]", "value"),
+      engine.sha256,
+    );
+    const run = async (target, requestId, reviewed = false) => {
+      const plan = reviewed && (await call("plan", { target }));
+      const job = await call("job_start", {
+        target,
+        requestId,
+        ...(plan ? { expectedPlan: plan.plan } : {}),
+      });
+      return finish(call, job.id);
+    };
+    assert.equal((await run("simulation", "quick-add")).ready, true);
+    assert.equal((await call("project_acceptance")).ready, false);
+    const failed = await run("acceptance", "broken-xor", true);
+    assert.equal(failed.state, "failed");
+    assert.equal(
+      (await call("project_acceptance", { run: failed.run })).ready,
+      false,
+    );
+    await update(engine.text, broken.sha256);
+    const unreviewed = await run("acceptance", "quick-both");
+    assert.equal(unreviewed.ready, true);
+    assert.equal(
+      (await call("project_acceptance", { run: unreviewed.run })).ready,
+      false,
+    );
+    const accepted = await run("acceptance", "reviewed-both", true);
+    const status = await call("project_acceptance", { run: accepted.run });
+    assert.equal(status.ready, true, JSON.stringify(status));
+    assert.deepEqual(status.coverage.covered, ["FIXED-HARDWARE-TWO-PROGRAMS"]);
   },
 );

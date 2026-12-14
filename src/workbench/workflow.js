@@ -13,7 +13,7 @@ const action = (tool, args = {}, needs = []) => ({
   arguments: args,
   ...(needs.length ? { needs } : {}),
 });
-export async function workflowStatus(root, args) {
+async function recordedJobs(root) {
   const store = new Store(root);
   let names = [];
   try {
@@ -23,7 +23,13 @@ export async function workflowStatus(root, args) {
   }
   const jobs = [];
   for (const id of names.filter((n) => /^[a-f0-9-]{36}$/.test(n))) {
-    const s = await json(join(store.root, "jobs", id, "state.json"));
+    let s;
+    try {
+      s = await json(join(store.root, "jobs", id, "state.json"));
+    } catch (error) {
+      if (error.code === "ENOENT") continue;
+      throw error;
+    }
     jobs.push({
       id,
       target: s.target,
@@ -37,6 +43,25 @@ export async function workflowStatus(root, args) {
   jobs.sort(
     (a, b) => b.updated.localeCompare(a.updated) || b.id.localeCompare(a.id),
   );
+  return jobs;
+}
+function pageJobs(jobs, { offset = 0, limit = 20 } = {}) {
+  return {
+    jobs: jobs.slice(offset, offset + limit),
+    total: jobs.length,
+    nextOffset: offset + limit < jobs.length ? offset + limit : null,
+  };
+}
+export async function workflowProgress(root, args) {
+  return {
+    basis: "saved-job-state",
+    freshness: "not-evaluated",
+    ...pageJobs(await recordedJobs(root), args),
+  };
+}
+export async function workflowStatus(root, args) {
+  const store = new Store(root);
+  const jobs = await recordedJobs(root);
   let design = null,
     diagnostic = null;
   let diagnosticPath = "chipsim.design.json";
@@ -198,13 +223,13 @@ export async function workflowStatus(root, args) {
       stage = simulation?.ready
         ? design.config.targets.release
           ? "release"
-          : "verified"
+          : "target-passed"
         : "implement-and-verify";
       const runTarget =
         simulation?.ready && design.config.targets.release ? "release" : target;
       nextActions =
-        stage === "verified"
-          ? []
+        stage === "target-passed"
+          ? [action("project_acceptance")]
           : [
               action("validate", { target: runTarget }),
               action("job_start", { target: runTarget, reuse: false }, [
@@ -228,8 +253,6 @@ export async function workflowStatus(root, args) {
       ),
     ];
   }
-  const offset = args.offset || 0,
-    limit = args.limit || 20;
   return {
     root,
     candidate: args.candidate || null,
@@ -238,9 +261,7 @@ export async function workflowStatus(root, args) {
     stage,
     diagnostic,
     release,
-    jobs: jobs.slice(offset, offset + limit),
-    total: jobs.length,
-    nextOffset: offset + limit < jobs.length ? offset + limit : null,
+    ...pageJobs(jobs, args),
     nextActions: nextActions.map((a) =>
       args.candidate
         ? { ...a, arguments: { ...a.arguments, candidate: args.candidate } }

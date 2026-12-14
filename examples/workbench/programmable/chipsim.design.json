@@ -4,7 +4,11 @@
   "id": "programmable-fixture",
   "name": "Four-word programmable control fixture",
   "engineering": {
-    "requirements": [{ "id": "FIXED-HARDWARE-TWO-PROGRAMS" }],
+    "requirements": [
+      {
+        "id": "FIXED-HARDWARE-TWO-PROGRAMS"
+      }
+    ],
     "roles": {
       "hardware": ["engine.sv"],
       "program": ["program.json"],
@@ -15,16 +19,35 @@
   "tasks": {
     "image": {
       "adapter": "program-image",
-      "options": { "contract": "contract.json", "program": "program.json" },
-      "outputs": [{ "path": "out/program.hex", "kind": "memory-image" }]
+      "options": {
+        "contract": "contract.json",
+        "program": "program.json"
+      },
+      "outputs": [
+        {
+          "path": "out/program.hex",
+          "kind": "memory-image"
+        }
+      ]
     },
     "simulate": {
       "adapter": "hdl",
-      "options": { "project": "sim.project.json" },
+      "options": {
+        "project": "sim.project.json"
+      },
       "bindings": [
-        { "task": "image", "output": "out/program.hex", "path": "program.hex" }
+        {
+          "task": "image",
+          "output": "out/program.hex",
+          "path": "program.hex"
+        }
       ],
-      "outputs": [{ "path": "out/debug.json", "kind": "hdl-debug" }]
+      "outputs": [
+        {
+          "path": "out/debug.json",
+          "kind": "hdl-debug"
+        }
+      ]
     },
     "synthesize": {
       "adapter": "command",
@@ -34,7 +57,44 @@
         "versionArgs": ["-V"],
         "args": ["-s", "synthesis.ys"]
       },
-      "outputs": [{ "path": "netlist.json", "kind": "netlist" }]
+      "outputs": [
+        {
+          "path": "netlist.json",
+          "kind": "netlist"
+        }
+      ]
+    },
+    "image-xor": {
+      "adapter": "program-image",
+      "options": {
+        "contract": "contract.json",
+        "program": "second-program.json"
+      },
+      "outputs": [
+        {
+          "path": "out/program.hex",
+          "kind": "memory-image"
+        }
+      ]
+    },
+    "simulate-xor": {
+      "adapter": "hdl",
+      "options": {
+        "project": "sim.project.json"
+      },
+      "bindings": [
+        {
+          "task": "image-xor",
+          "output": "out/program.hex",
+          "path": "program.hex"
+        }
+      ],
+      "outputs": [
+        {
+          "path": "out/debug.json",
+          "kind": "hdl-debug"
+        }
+      ]
     }
   },
   "targets": {
@@ -49,6 +109,30 @@
     "synthesis": {
       "tasks": ["synthesize"],
       "requiredChecks": ["synthesize:execution", "synthesize:outputs"]
+    },
+    "acceptance": {
+      "tasks": ["simulate", "simulate-xor"],
+      "requiredChecks": [
+        "image:program-validation",
+        "simulate:simulation",
+        "simulate:outputs",
+        "image-xor:program-validation",
+        "simulate-xor:simulation",
+        "simulate-xor:outputs"
+      ],
+      "evidencePolicy": [
+        {
+          "id": "FIXED-HARDWARE-TWO-PROGRAMS",
+          "kind": "hdl-simulation",
+          "task": "simulate"
+        },
+        {
+          "id": "FIXED-HARDWARE-TWO-PROGRAMS",
+          "kind": "hdl-simulation",
+          "task": "simulate-xor"
+        }
+      ]
     }
-  }
+  },
+  "acceptanceTarget": "acceptance"
 }
