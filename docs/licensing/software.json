@@ -12,7 +12,9 @@
       "locations": ["scripts/leanhardware.py", "src/leanhardware"],
       "adapters": ["leanhardware"],
       "evidence": [
-        { "url": "https://github.com/hkust-zhiyao/LeanHardware/tree/e739e2a03e9419e4d57427552532abb40f151d06" }
+        {
+          "url": "https://github.com/hkust-zhiyao/LeanHardware/tree/e739e2a03e9419e4d57427552532abb40f151d06"
+        }
       ],
       "reviewed_on": "2026-12-05",
       "notes": "ChipSim invokes separately obtained LeanSpec and v2lean from this exact commit. The pinned repository has no top-level license file."
@@ -557,7 +559,58 @@
         }
       ],
       "reviewed_on": "2026-10-14",
-      "notes": "James Long and contributors. Locked 3.9.9, sole npm dependency, development only; installed package includes additional third-party notices."
+      "notes": "James Long and contributors. Locked 3.9.9, development only; installed package includes additional third-party notices."
+    },
+    {
+      "id": "@types/node",
+      "name": "Node.js TypeScript declarations",
+      "license": "MIT",
+      "relationship": "development-dependency",
+      "bundled_upstream_code": false,
+      "locations": ["package-lock.json"],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://registry.npmjs.org/@types/node/-/node-22.20.8.tgz",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ],
+      "reviewed_on": "2026-12-14",
+      "notes": "Evidence digest covers the LICENSE file in the locked npm tarball. Development-only type checking; no package code is distributed with ChipSim."
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "license": "Apache-2.0",
+      "relationship": "development-dependency",
+      "bundled_upstream_code": false,
+      "locations": ["package-lock.json"],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+          "sha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
+        }
+      ],
+      "reviewed_on": "2026-12-14",
+      "notes": "Evidence digest covers the LICENSE file in the locked npm tarball. Development-only type checking; no package code is distributed with ChipSim."
+    },
+    {
+      "id": "undici-types",
+      "name": "Undici TypeScript declarations",
+      "license": "MIT",
+      "relationship": "development-dependency",
+      "bundled_upstream_code": false,
+      "locations": ["package-lock.json"],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz",
+          "sha256": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27"
+        }
+      ],
+      "reviewed_on": "2026-12-14",
+      "notes": "Evidence digest covers the LICENSE file in the locked npm tarball. Development-only type checking; no package code is distributed with ChipSim."
     },
     {
       "id": "pillow",
