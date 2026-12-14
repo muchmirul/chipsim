@@ -135,3 +135,9 @@ Supported kinds are `rtl`, `gate`, `bmc`, `prove`, `cover`, `equivalence`, `lean
 ## Optional Lean proof gate
 
 Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.
+
+For repeated job polling use `job_status` or `workflow_progress`.
+Full planning, freshness and packaging checks read the pinned PDK,
+toolchain and evidence. Allow several minutes per full check on a large
+project. Configure the MCP client's request timeout for those operations,
+or call the equivalent `chipsim workbench` command from a shell.
