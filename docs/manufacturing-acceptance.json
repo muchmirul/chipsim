@@ -3,112 +3,475 @@
   "version": 1,
   "profiles": {
     "tinytapeout-ihp-v1": {
-      "sourceRun": "3e6f9db30b19c63cd4bba4cd4c3a7d4ef8623875a082c4d946eeef91e55e92b2",
-      "packageRun": "e982a2e9dab91dfeabcba8143aecbdcb6fcf71963848a8fbcb561baca03cc383",
-      "requiredChecks": [
-        {
-          "name": "rtl:tests",
-          "verdict": "pass",
-          "check": "0aa0bf026bfe83d4e50d65d7e5fd35ef1c72ccc6b0dbd5a01d71e7d335576522"
-        },
-        {
-          "name": "rtl:outputs",
-          "verdict": "pass",
-          "check": "92a491cb845eeb2fda88f701f242dfab6f8d8e1167a683a45f8395f11d62b2dc"
-        },
-        {
-          "name": "synthesis:synthesis",
-          "verdict": "pass",
-          "check": "41db9c92452ee0d7b3ee0318510048f4d3f23d3ad89d1da82eaf8417b8f76ffc"
-        },
-        {
-          "name": "synthesis:outputs",
-          "verdict": "pass",
-          "check": "360d3f4d351f1aa91db93981c7b39246e9e6de00f107ceb87be0cd618b61a729"
-        },
-        {
-          "name": "physical:outputs",
-          "verdict": "pass",
-          "check": "c8bec606c06761ee4a497569f3e0e2537aba326b8be6cbfe941f6290c2754bbf"
-        },
-        {
-          "name": "physical:timing",
-          "verdict": "pass",
-          "check": "a8476524d9abcfc97fa61577a6a4971fb467ffaba9288994fea8c33ca3456c98"
-        },
-        {
-          "name": "physical:drc",
-          "verdict": "pass",
-          "check": "480c76f5bcc4edd4aca4ee26b56dc62757ae5c3fded9fed1b4c9a094566129ce"
-        },
-        {
-          "name": "physical:lvs",
-          "verdict": "pass",
-          "check": "b30fa45abfc02d3a317ffdb1c0c1adf1847bba1318d06d4cb6dc5985a2816d55"
-        },
-        {
-          "name": "physical:precheck",
-          "verdict": "pass",
-          "check": "c158af13a17a75bc296ef8bd636a689ab09bf15292260b5dada475aa855bcdcd"
-        },
-        {
-          "name": "gate:tests",
-          "verdict": "pass",
-          "check": "e2d22526ee0587b8bb20df020be216afb06001a1fab704de1019db402eb54c33"
-        },
-        {
-          "name": "gate:outputs",
-          "verdict": "pass",
-          "check": "0b5188c84277f7119bd7ebcb5bb8962b18ae22a15494bd247a77980980154a53"
-        }
-      ],
-      "archive": {
-        "artifact": "c1bbdc30a36074052e36939dbf80cce82d0184e15792e0a1cf314252765b626b",
-        "sha256": "b3deceb377b35130adceaab8d8e04391ab824f6d95a97fafe32b68d2132ea23e",
-        "bytes": 147798
-      },
-      "evidenceArchive": {
-        "artifact": "618764ebcc176d40b4ae1b94fffd9a097de6f20b35eded48c6445f776bfd00ea",
-        "sha256": "36e4451f3f538ca665bc1a7ce458e2489321715a70699938f1791c4a6dc3e530",
-        "bytes": 19998909
-      },
-      "archivePrecheck": {
-        "artifact": "b6147239cd077b9860fc95a0371852f3b4e55f7e28d2aa6ef0a73b28b969392b",
-        "sha256": "668fadd1fcdc880215f068ee97bf65d6201af65b4c45bc14649239112ebbfaaf",
-        "bytes": 629,
-        "verdict": "pass",
-        "cases": 10
-      },
       "digest": "0bb747d594079d6c104c8407a8fc3c4624d527e6e3b76267959cf11c688b991e",
       "nativeAcceptance": true,
-      "validatedAt": "2026-11-19T07:27:48+00:00",
-      "command": "npm run test:manufacturing:matrix",
-      "scope": "Local Tiny Tapeout IHP digital handoff on Linux x86-64. Empty ChipSim cache with the pinned image already installed, four corrected designs, four rejected controls, packaging races, bootstrap recovery, SDK delivery and verified import into a second project.",
+      "validatedAt": "2026-12-14T04:53:38.752Z",
       "runtime": {
-        "sha256": "1d68064e60719e5271153ea5b0aed1c6c529ec68793da75a75616e15a47f793e",
+        "sha256": "7c3ab908d3eed7423547e358987a9ca449475c8da100150d7538932740b8971a",
         "node": "22.23.2",
         "platform": "linux",
         "arch": "x64"
       },
-      "fixture": "test/fixtures/manufacturing.mjs",
-      "fixtureSha256": "66701b7f3fc493e1889a6e39705be6372aec16e11053a6ac98a05799f6adc859",
-      "testLogSha256": "11ad51420e35d26d09880b7cef65e51ebb5788ff30b251f0332000479e844bd7",
-      "matrixRecord": "docs/manufacturing-reliability-acceptance.json",
+      "scope": "Local digital Tiny Tapeout IHP archives on Linux x86-64. Reviewed counter/XOR, power controller, FIFO and UART runs, corresponding rejected controls, packaging races, native cancellation, bootstrap recovery and independent SDK evidence transfer. Verified pinned dependency caches.",
+      "fixtures": [
+        {
+          "fixture": "counter",
+          "releaseRun": "7ea036db6468aaf868ed0906e694f1ac72dfa3b36b8f19b6553f9de38156f100",
+          "packageRun": "7bd74169596757f0153dd001f2f73fc1dc64ad65e85bc0f46afda900bfefafa6",
+          "reviewedPlan": "669e592e6bed5fb1160e5aaa2978c116bc29a3757023ae66d4fea3f1c128b709",
+          "archive": {
+            "artifact": "d7fb6d2db97335ffbdc38ca7d292f2e7ec3a7bf89f2e4e70d9e9f61e811e112d",
+            "sha256": "b725ea2f377c9c1f2bda96bc84c7b5101fd5a2f2de35d5ce33869f1a8068924c",
+            "bytes": 147743
+          },
+          "requiredChecks": [
+            {
+              "name": "rtl:tests",
+              "verdict": "pass",
+              "check": "aa64e1982e947dc65dec17653cdda6117418ae20eb6efb5439341a9402a3b128"
+            },
+            {
+              "name": "rtl:outputs",
+              "verdict": "pass",
+              "check": "d0cc74304f4d784f2907d7c1d9350d465da19341d059c9f3052b4f2e57dfb53c"
+            },
+            {
+              "name": "synthesis:synthesis",
+              "verdict": "pass",
+              "check": "a67408a820e61c73007846498089529e439fee7929be819bed75352469bf0326"
+            },
+            {
+              "name": "synthesis:outputs",
+              "verdict": "pass",
+              "check": "894d874c627752befe49f73e13dd2d048f51a0d66fdcd0e0c0b910cfa446aaf5"
+            },
+            {
+              "name": "physical:outputs",
+              "verdict": "pass",
+              "check": "9e5bf4b1f34231133751e43f8963b498d97ad1aa100a05b73104f3828c334ad0"
+            },
+            {
+              "name": "physical:timing",
+              "verdict": "pass",
+              "check": "3ab13caccef436371c114704cba5b34cb01a5ae6f2523773d9e92a79f2082866"
+            },
+            {
+              "name": "physical:drc",
+              "verdict": "pass",
+              "check": "08f6aeddc6b488dba9dce4d37c7bc5fca16d40c8ab347609d3dec859b431f317"
+            },
+            {
+              "name": "physical:lvs",
+              "verdict": "pass",
+              "check": "798fee516abb72dc4c2191770156f745b8afe61687ecdc071fceebdd15a55927"
+            },
+            {
+              "name": "physical:precheck",
+              "verdict": "pass",
+              "check": "c48257a03bc25f330711cb62e1ac1f43d8bca844d11d46b605a06c606e658a45"
+            },
+            {
+              "name": "gate:tests",
+              "verdict": "pass",
+              "check": "5d124421751f7e86a325875fb5ea630c6bd58237aa8d13a1af57cb8155dd85d1"
+            },
+            {
+              "name": "gate:outputs",
+              "verdict": "pass",
+              "check": "6b8ed0df1bb513d417c8beafb278a0c10c9da8439dff13aa3d08e3d4cde3f0e7"
+            }
+          ]
+        },
+        {
+          "fixture": "power",
+          "releaseRun": "19be2028f3f607a575617b6f477b16ec184d96a631c34e0a07f9406aa6ea540b",
+          "packageRun": "3264029f3b471932c5f81f9f608df6e84186004cf62b2a1c0bc8d5b68ab004aa",
+          "reviewedPlan": "83c1d53233cd447bbf56f7dcc275641fb4f5bd7dc6d44802a669fec77d1280e4",
+          "archive": {
+            "artifact": "1ec0d88eab8e3180a28f3b4969ea201f77343834e94cd459fe70f80c5f081704",
+            "sha256": "ab5ed9ac13050361ba420cddcbdf4b7d048288685da53863aa8da35a14e920a5",
+            "bytes": 227980
+          },
+          "requiredChecks": [
+            {
+              "name": "rtl:tests",
+              "verdict": "pass",
+              "check": "30f5452e11e8fae361ba734036bad0209dca2653426b82a5b31025b0c6548bf6"
+            },
+            {
+              "name": "rtl:outputs",
+              "verdict": "pass",
+              "check": "cc43e5c6e9949bc1873fee090da09d5dca90dea893e0340b21c7351375b90fd4"
+            },
+            {
+              "name": "synthesis:synthesis",
+              "verdict": "pass",
+              "check": "e1e7edd65e563b8e86e9ba0bf462807f23de5126ab04422624d6f0d2bed004c6"
+            },
+            {
+              "name": "synthesis:outputs",
+              "verdict": "pass",
+              "check": "0f566e7a05f1656797a01e20aee4515bdeebb00d3d7b7a8d1c39b24b3df703e4"
+            },
+            {
+              "name": "physical:outputs",
+              "verdict": "pass",
+              "check": "dfb52ecd20f13e7b26c04616095d5df2e90bf0c84f37a9fed69f388ea3b3d96f"
+            },
+            {
+              "name": "physical:timing",
+              "verdict": "pass",
+              "check": "30edc5ce7b5ba7c4a6f7529002ab55372dc3b844ae86dbd5b7712398b854a631"
+            },
+            {
+              "name": "physical:drc",
+              "verdict": "pass",
+              "check": "f48eba91011b3da9728c5cbefca79c08fede1edd65a810c78abeb9e786fc96c7"
+            },
+            {
+              "name": "physical:lvs",
+              "verdict": "pass",
+              "check": "a0d107caf9b6830f01be87d15537077a2c8af09bed3c67d7628ea9ed2b1dd8be"
+            },
+            {
+              "name": "physical:precheck",
+              "verdict": "pass",
+              "check": "2979da27a73350c50e776f82cd424eafb0d5342c5d66774ba8bbfc1f632e9a92"
+            },
+            {
+              "name": "gate:tests",
+              "verdict": "pass",
+              "check": "029bd000f81cffce66e6914a10c3ca02ea2371f1cfbd8e7b0e7e97a9bb511a21"
+            },
+            {
+              "name": "gate:outputs",
+              "verdict": "pass",
+              "check": "3cc8bb92101adb1767cc104e6583585778af7cf0e5aee0749a14e5e9335681fe"
+            }
+          ]
+        },
+        {
+          "fixture": "fifo",
+          "releaseRun": "d44cd8f81fe8b46474a28ca390a44acd5ea8e1c52f8fa7c89998a9dd8a7ae54e",
+          "packageRun": "8056ab229b8baca2d0c94e30347ac44b81cb926430a6b53466f9da32030fa23f",
+          "reviewedPlan": "b6aedd0a80df60d379411f291800438b1347529e15d4c59f82f8268d84a7588b",
+          "archive": {
+            "artifact": "520af17935c7761897b608595b09599f6ab83b9aee768d0d29613a42e60d1e70",
+            "sha256": "0943680a0980d0f69a863ab292fe0cb1df2151ceaf53919d1bb3d189415c29ff",
+            "bytes": 218524
+          },
+          "requiredChecks": [
+            {
+              "name": "rtl:tests",
+              "verdict": "pass",
+              "check": "b7498a1aabac9f0a3707541d4ed7d3f2caa73511cdaa7646bbfb2b47c83e79a7"
+            },
+            {
+              "name": "rtl:outputs",
+              "verdict": "pass",
+              "check": "340e9fe56874756dba15479af1d62a6858064ff8417b9d2653b7cf2343a0c394"
+            },
+            {
+              "name": "synthesis:synthesis",
+              "verdict": "pass",
+              "check": "d465a49a89eca4584844928b1a10f81730478a265972a302bff835b3c3ed97f8"
+            },
+            {
+              "name": "synthesis:outputs",
+              "verdict": "pass",
+              "check": "2339f551a2e5e08f5c30a2c00872065a4af611344f730b5f61965127fdfa3171"
+            },
+            {
+              "name": "physical:outputs",
+              "verdict": "pass",
+              "check": "01725d57ea7abda835ded20f78c09188a8349df9e540e7ab27ab0b143ab9cdc3"
+            },
+            {
+              "name": "physical:timing",
+              "verdict": "pass",
+              "check": "2b7abcf394b4fef1ab8cd05b264f67405568b22eae8c85f85a15cbe08356b1a9"
+            },
+            {
+              "name": "physical:drc",
+              "verdict": "pass",
+              "check": "578054c6c38e457a8843141c46ee9d4342ca4c597a922affef65d07f0a270a59"
+            },
+            {
+              "name": "physical:lvs",
+              "verdict": "pass",
+              "check": "4daee0d4d89d591253b14db69aaecc631bb3d9bc2ae158d337f5b94eb9b682b0"
+            },
+            {
+              "name": "physical:precheck",
+              "verdict": "pass",
+              "check": "ef8e5a5b18faca70f4064b8599f0f6895bad28b39def119bf1c87386d0a30e97"
+            },
+            {
+              "name": "gate:tests",
+              "verdict": "pass",
+              "check": "6736039cb54f37d3907ac7d6c5d3e61354d6b7ff77772fc9835f483c2154809e"
+            },
+            {
+              "name": "gate:outputs",
+              "verdict": "pass",
+              "check": "02b24168c1cb96ba7bbb567acf09f7c35654bf7bfe320f7288b2fd6cdf155c68"
+            }
+          ]
+        },
+        {
+          "fixture": "uart",
+          "releaseRun": "3876ef88690ac2c4fbd2e8071d6efc6fd9e261c5e4a0cf12176a1c66ca371ebb",
+          "packageRun": "2408cdd05d095b635e5bb56baee9976223f783e14e6d3ba729dae87f892e0aa0",
+          "reviewedPlan": "885ecaf805d76f69964ffc22319e5c6924f61de97627c6930fda33724b63d93d",
+          "archive": {
+            "artifact": "af1d0109bd7f0ef2924286ef7b4c6430e9b13b0774258ab5bfdaab575e1d51ba",
+            "sha256": "a5c49e0dded156b35641ec3d2c46e7bf7a56145006a71e8f126e8cb7b6e7b080",
+            "bytes": 186779
+          },
+          "requiredChecks": [
+            {
+              "name": "rtl:tests",
+              "verdict": "pass",
+              "check": "91a8ddf6c605512c6696a56854e3f8ec7ae746d5dd18942b2b08783ae6d3ed1b"
+            },
+            {
+              "name": "rtl:outputs",
+              "verdict": "pass",
+              "check": "c28f64ff5ac0e49886a081cadf3b63d9fdf3e9830cbfa15973345ce551ac8e8e"
+            },
+            {
+              "name": "synthesis:synthesis",
+              "verdict": "pass",
+              "check": "52dd8bfcee23e93f76f4c7845a9bd19ba545716be5f33aabf182c44b53a569a0"
+            },
+            {
+              "name": "synthesis:outputs",
+              "verdict": "pass",
+              "check": "cc83bafd414404ba01aa401b77b487f16f5c7914837a5807c4819dcd3b957dcd"
+            },
+            {
+              "name": "physical:outputs",
+              "verdict": "pass",
+              "check": "01bae109bdccde4169f24d51c05f9a8f6cd811867706619882f2b316c135f4b9"
+            },
+            {
+              "name": "physical:timing",
+              "verdict": "pass",
+              "check": "f8006aed79835e4b7306c82cb5d58125f536ed4566b5eb58d44ee8b6e8fdf498"
+            },
+            {
+              "name": "physical:drc",
+              "verdict": "pass",
+              "check": "675d60828009daecff2057ffae215135ac58ed59193a6e8bf0a03f33068a7874"
+            },
+            {
+              "name": "physical:lvs",
+              "verdict": "pass",
+              "check": "3059a8aecc141024caacdc84a40ce610427ea1a5dae113c3e0d840e3459b25ed"
+            },
+            {
+              "name": "physical:precheck",
+              "verdict": "pass",
+              "check": "adddc1f296e80afe684f3102a93ee936e0cf9fe3ff5646582b9b3932c47dd509"
+            },
+            {
+              "name": "gate:tests",
+              "verdict": "pass",
+              "check": "9ee38724385e1de80450591a481c3bac6e776c94941f527a8fd11b5411c14d75"
+            },
+            {
+              "name": "gate:outputs",
+              "verdict": "pass",
+              "check": "a379d4d264ca3d1783a6c51488b96572e2d9cb8ecbd20a9cca51183aa425bb37"
+            }
+          ]
+        }
+      ],
+      "sourceRun": "7ea036db6468aaf868ed0906e694f1ac72dfa3b36b8f19b6553f9de38156f100",
+      "packageRun": "7bd74169596757f0153dd001f2f73fc1dc64ad65e85bc0f46afda900bfefafa6",
+      "requiredChecks": [
+        {
+          "name": "rtl:tests",
+          "verdict": "pass",
+          "check": "aa64e1982e947dc65dec17653cdda6117418ae20eb6efb5439341a9402a3b128"
+        },
+        {
+          "name": "rtl:outputs",
+          "verdict": "pass",
+          "check": "d0cc74304f4d784f2907d7c1d9350d465da19341d059c9f3052b4f2e57dfb53c"
+        },
+        {
+          "name": "synthesis:synthesis",
+          "verdict": "pass",
+          "check": "a67408a820e61c73007846498089529e439fee7929be819bed75352469bf0326"
+        },
+        {
+          "name": "synthesis:outputs",
+          "verdict": "pass",
+          "check": "894d874c627752befe49f73e13dd2d048f51a0d66fdcd0e0c0b910cfa446aaf5"
+        },
+        {
+          "name": "physical:outputs",
+          "verdict": "pass",
+          "check": "9e5bf4b1f34231133751e43f8963b498d97ad1aa100a05b73104f3828c334ad0"
+        },
+        {
+          "name": "physical:timing",
+          "verdict": "pass",
+          "check": "3ab13caccef436371c114704cba5b34cb01a5ae6f2523773d9e92a79f2082866"
+        },
+        {
+          "name": "physical:drc",
+          "verdict": "pass",
+          "check": "08f6aeddc6b488dba9dce4d37c7bc5fca16d40c8ab347609d3dec859b431f317"
+        },
+        {
+          "name": "physical:lvs",
+          "verdict": "pass",
+          "check": "798fee516abb72dc4c2191770156f745b8afe61687ecdc071fceebdd15a55927"
+        },
+        {
+          "name": "physical:precheck",
+          "verdict": "pass",
+          "check": "c48257a03bc25f330711cb62e1ac1f43d8bca844d11d46b605a06c606e658a45"
+        },
+        {
+          "name": "gate:tests",
+          "verdict": "pass",
+          "check": "5d124421751f7e86a325875fb5ea630c6bd58237aa8d13a1af57cb8155dd85d1"
+        },
+        {
+          "name": "gate:outputs",
+          "verdict": "pass",
+          "check": "6b8ed0df1bb513d417c8beafb278a0c10c9da8439dff13aa3d08e3d4cde3f0e7"
+        }
+      ],
+      "archive": {
+        "artifact": "d7fb6d2db97335ffbdc38ca7d292f2e7ec3a7bf89f2e4e70d9e9f61e811e112d",
+        "sha256": "b725ea2f377c9c1f2bda96bc84c7b5101fd5a2f2de35d5ce33869f1a8068924c",
+        "bytes": 147743
+      },
+      "testLogSha256": "576f4d243fbbdb5b2767c3edc15ccd3f094ba43ac4876d29cab01404516ceaef",
       "scenarios": [
         "source",
         "policy",
         "dependency",
         "late-source",
         "cancel",
-        "native-owned-container-cancellation",
-        "changed-release-graph",
-        "mandatory-profile-check-removal",
-        "resumable-cross-project-evidence-import",
-        "policy-only-repack",
-        "missing-clock-domain",
-        "partial-bootstrap-server-death",
-        "completed-bootstrap-lost-reply"
+        "native-owned-container-cancellation"
       ]
     }
+  },
+  "history": {
+    "tinytapeout-ihp-v1": [
+      {
+        "sourceRun": "3e6f9db30b19c63cd4bba4cd4c3a7d4ef8623875a082c4d946eeef91e55e92b2",
+        "packageRun": "e982a2e9dab91dfeabcba8143aecbdcb6fcf71963848a8fbcb561baca03cc383",
+        "requiredChecks": [
+          {
+            "name": "rtl:tests",
+            "verdict": "pass",
+            "check": "0aa0bf026bfe83d4e50d65d7e5fd35ef1c72ccc6b0dbd5a01d71e7d335576522"
+          },
+          {
+            "name": "rtl:outputs",
+            "verdict": "pass",
+            "check": "92a491cb845eeb2fda88f701f242dfab6f8d8e1167a683a45f8395f11d62b2dc"
+          },
+          {
+            "name": "synthesis:synthesis",
+            "verdict": "pass",
+            "check": "41db9c92452ee0d7b3ee0318510048f4d3f23d3ad89d1da82eaf8417b8f76ffc"
+          },
+          {
+            "name": "synthesis:outputs",
+            "verdict": "pass",
+            "check": "360d3f4d351f1aa91db93981c7b39246e9e6de00f107ceb87be0cd618b61a729"
+          },
+          {
+            "name": "physical:outputs",
+            "verdict": "pass",
+            "check": "c8bec606c06761ee4a497569f3e0e2537aba326b8be6cbfe941f6290c2754bbf"
+          },
+          {
+            "name": "physical:timing",
+            "verdict": "pass",
+            "check": "a8476524d9abcfc97fa61577a6a4971fb467ffaba9288994fea8c33ca3456c98"
+          },
+          {
+            "name": "physical:drc",
+            "verdict": "pass",
+            "check": "480c76f5bcc4edd4aca4ee26b56dc62757ae5c3fded9fed1b4c9a094566129ce"
+          },
+          {
+            "name": "physical:lvs",
+            "verdict": "pass",
+            "check": "b30fa45abfc02d3a317ffdb1c0c1adf1847bba1318d06d4cb6dc5985a2816d55"
+          },
+          {
+            "name": "physical:precheck",
+            "verdict": "pass",
+            "check": "c158af13a17a75bc296ef8bd636a689ab09bf15292260b5dada475aa855bcdcd"
+          },
+          {
+            "name": "gate:tests",
+            "verdict": "pass",
+            "check": "e2d22526ee0587b8bb20df020be216afb06001a1fab704de1019db402eb54c33"
+          },
+          {
+            "name": "gate:outputs",
+            "verdict": "pass",
+            "check": "0b5188c84277f7119bd7ebcb5bb8962b18ae22a15494bd247a77980980154a53"
+          }
+        ],
+        "archive": {
+          "artifact": "c1bbdc30a36074052e36939dbf80cce82d0184e15792e0a1cf314252765b626b",
+          "sha256": "b3deceb377b35130adceaab8d8e04391ab824f6d95a97fafe32b68d2132ea23e",
+          "bytes": 147798
+        },
+        "evidenceArchive": {
+          "artifact": "618764ebcc176d40b4ae1b94fffd9a097de6f20b35eded48c6445f776bfd00ea",
+          "sha256": "36e4451f3f538ca665bc1a7ce458e2489321715a70699938f1791c4a6dc3e530",
+          "bytes": 19998909
+        },
+        "archivePrecheck": {
+          "artifact": "b6147239cd077b9860fc95a0371852f3b4e55f7e28d2aa6ef0a73b28b969392b",
+          "sha256": "668fadd1fcdc880215f068ee97bf65d6201af65b4c45bc14649239112ebbfaaf",
+          "bytes": 629,
+          "verdict": "pass",
+          "cases": 10
+        },
+        "digest": "0bb747d594079d6c104c8407a8fc3c4624d527e6e3b76267959cf11c688b991e",
+        "nativeAcceptance": true,
+        "validatedAt": "2026-11-19T07:27:48+00:00",
+        "command": "npm run test:manufacturing:matrix",
+        "scope": "Local Tiny Tapeout IHP digital handoff on Linux x86-64. Empty ChipSim cache with the pinned image already installed, four corrected designs, four rejected controls, packaging races, bootstrap recovery, SDK delivery and verified import into a second project.",
+        "runtime": {
+          "sha256": "1d68064e60719e5271153ea5b0aed1c6c529ec68793da75a75616e15a47f793e",
+          "node": "22.23.2",
+          "platform": "linux",
+          "arch": "x64"
+        },
+        "fixture": "test/fixtures/manufacturing.mjs",
+        "fixtureSha256": "66701b7f3fc493e1889a6e39705be6372aec16e11053a6ac98a05799f6adc859",
+        "testLogSha256": "11ad51420e35d26d09880b7cef65e51ebb5788ff30b251f0332000479e844bd7",
+        "matrixRecord": "docs/manufacturing-reliability-acceptance.json",
+        "scenarios": [
+          "source",
+          "policy",
+          "dependency",
+          "late-source",
+          "cancel",
+          "native-owned-container-cancellation",
+          "changed-release-graph",
+          "mandatory-profile-check-removal",
+          "resumable-cross-project-evidence-import",
+          "policy-only-repack",
+          "missing-clock-domain",
+          "partial-bootstrap-server-death",
+          "completed-bootstrap-lost-reply"
+        ]
+      }
+    ]
   }
 }
