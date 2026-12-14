@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, cp, readFile } from "node:fs/promises";
+import { mkdtemp, writeFile, cp, readFile, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -27,7 +27,14 @@ test(
   "official SDK: empty project and managed setup through native manufacturing archive retrieval",
   { skip: !enabled, timeout: 14400000 },
   async (t) => {
-    const root = await mkdtemp(join(tmpdir(), "chipsim-manufacturing-mcp-"));
+    const resume = process.env.CHIPSIM_TEST_MANUFACTURING_RESUME;
+    const root = resume
+      ? await realpath(resume)
+      : await mkdtemp(join(tmpdir(), "chipsim-manufacturing-mcp-"));
+    if (resume) {
+      assert.equal(dirname(root), await realpath(tmpdir()));
+      assert.match(basename(root), /^chipsim-manufacturing-mcp-[A-Za-z0-9]+$/);
+    }
     const cache =
       process.env.CHIPSIM_MANUFACTURING_CACHE ||
       (await mkdtemp(join(tmpdir(), "chipsim-manufacturing-cache-")));
@@ -56,7 +63,13 @@ test(
     let client = await connect();
     const call = async (name, args = {}, target = client) => {
       const r = (
-        await target.callTool({ name: "chipsim_" + name, arguments: args })
+        await target
+          .callTool({ name: "chipsim_" + name, arguments: args }, undefined, {
+            timeout: 300000,
+          })
+          .catch((error) => {
+            throw Error(name + ": " + error.message, { cause: error });
+          })
       ).structuredContent;
       assert.equal(r.ok, true, JSON.stringify(r));
       return r.result;
@@ -83,164 +96,204 @@ test(
     };
     const profiles = await call("manufacturing_profiles");
     const profile = profiles.profiles[0].id;
-    const initial = await call("workflow_plan", { goal: "tapeout", profile });
-    assert.ok(
-      initial.nextActions.some(
-        (action) => action.tool === "chipsim_environment_setup",
-      ),
-    );
-    const setup = await call("environment_setup", {
-      profile,
-      requestId: "setup",
-    });
-    const otherRoot = await mkdtemp(
-      join(tmpdir(), "chipsim-manufacturing-concurrent-"),
-    );
-    const otherClient = await connect(otherRoot);
-    const waitingSetup = await call(
-      "environment_setup",
-      { profile, requestId: "parallel-setup" },
-      otherClient,
-    );
-    await call(
-      "job_status",
-      { job: waitingSetup.id, waitMs: 1000 },
-      otherClient,
-    );
-    await call("job_cancel", { job: waitingSetup.id }, otherClient);
-    const cancelledSetup = await finish(waitingSetup, otherClient);
-    if (cancelledSetup.state === "failed") {
-      const log = await call("job_logs", { job: waitingSetup.id }, otherClient);
-      assert.fail("Concurrent setup failed before cancellation: " + log.text);
-    }
-    assert.equal(cancelledSetup.state, "cancelled");
-    await client.close();
-    client = await connect();
-    assert.equal(
-      (await call("environment_setup", { profile, requestId: "setup" })).id,
-      setup.id,
-    );
-    const environment = await finish(setup);
-    assert.equal(environment.state, "completed", JSON.stringify(environment));
-    await call("project_bootstrap", {
-      profile,
-      environment: environment.run,
-      metadata: manufacturingMetadata,
-    });
     const update = async (path, text) => {
       const old = await call("file_read", { path });
       return call("file_write", { path, text, expectedHash: old.sha256 });
     };
-    let raceDependency;
-    if (
-      process.env.CHIPSIM_TEST_MANUFACTURING_RACES === "1" &&
-      fixtureName === "counter"
-    ) {
-      const { dependencyIdentity } = await import("../src/design/project.js");
-      raceDependency = await mkdtemp(
-        join(tmpdir(), "chipsim-native-race-dependency-"),
+    let raceDependency, failure, released;
+    if (resume) {
+      failure = await call("job_status", { requestId: "broken" });
+      released = await finish(
+        await call("job_status", { requestId: "release" }),
       );
-      await writeFile(join(raceDependency, "data"), "original");
-      const lock = JSON.parse(
-        (await call("file_read", { path: "chipsim.lock.json" })).text,
-      );
-      lock.dependencies.push({
-        path: raceDependency,
-        sha256: await dependencyIdentity(raceDependency),
-      });
-      await update("chipsim.lock.json", JSON.stringify(lock));
-    }
-    await update("acceptance.json", JSON.stringify({ cases }));
-    await update("test/tb.sv", counterTestbench);
-    await update("src/project.v", counterRTL.replace(...mutation));
-    const failure = await finish(
-      await call("job_start", { target: "simulation", requestId: "broken" }),
-    );
-    assert.equal(failure.state, "failed");
-    assert.equal((await call("checks", { target: "simulation" })).ready, false);
-    const logs = await call("job_logs", { job: failure.id });
-    assert.match(
-      logs.text,
-      new RegExp(fixture.failurePattern || "counter/wrap failed"),
-    );
-    assert.ok(failure.diagnostics.some((d) => d.category === "assertion"));
-    if (process.env.CHIPSIM_TEST_LEANHARDWARE === "1") {
-      const { attachLeanProfile } =
-        await import("../src/leanhardware/profile.js");
-      const directory = "formal/lean";
-      await cp(
-        new URL(
-          "../examples/leanhardware/" + fixtureName + "/",
-          import.meta.url,
+      assert.equal(failure.state, "failed");
+      assert.ok(failure.diagnostics.some((d) => d.category === "assertion"));
+      assert.equal(released.reviewedPlan, released.plan);
+      assert.ok(released.reviewedPlan);
+      const snapshot = (await call("evidence", { id: released.snapshot }))
+        .record;
+      const identity = (await call("project")).runtime;
+      assert.deepEqual(snapshot.runtime, identity);
+      for (const [path, expected] of [
+        ["src/project.v", counterRTL],
+        ["test/tb.sv", counterTestbench],
+      ]) {
+        assert.equal(
+          snapshot.inputs.find((file) => file.path === path)?.sha256,
+          createHash("sha256").update(expected).digest("hex"),
+        );
+      }
+      assert.deepEqual(
+        JSON.parse(
+          (await call("file_read", { path: "chipsim.design.json" })).text,
         ),
-        join(root, directory),
-        { recursive: true },
+        snapshot.config,
       );
-      const requirements = JSON.parse(
-        await readFile(join(root, directory, "requirements.json")),
+      raceDependency = snapshot.lock.dependencies.find(({ path }) =>
+        basename(path).startsWith("chipsim-native-race-dependency-"),
+      )?.path;
+    } else {
+      const initial = await call("workflow_plan", { goal: "tapeout", profile });
+      assert.ok(
+        initial.nextActions.some(
+          (action) => action.tool === "chipsim_environment_setup",
+        ),
       );
-      const design = JSON.parse(
-        (await call("file_read", { path: "chipsim.design.json" })).text,
+      const setup = await call("environment_setup", {
+        profile,
+        requestId: "setup",
+      });
+      const otherRoot = await mkdtemp(
+        join(tmpdir(), "chipsim-manufacturing-concurrent-"),
       );
-      const acceptance = structuredClone(pilotAcceptance);
-      attachLeanProfile(design, acceptance, { ...requirements, directory });
-      await update("chipsim.design.json", JSON.stringify(design));
-      await update("acceptance.json", JSON.stringify(acceptance));
-      const negative = await finish(
-        await call("job_start", {
+      const otherClient = await connect(otherRoot);
+      const waitingSetup = await call(
+        "environment_setup",
+        { profile, requestId: "parallel-setup" },
+        otherClient,
+      );
+      await call(
+        "job_status",
+        { job: waitingSetup.id, waitMs: 1000 },
+        otherClient,
+      );
+      await call("job_cancel", { job: waitingSetup.id }, otherClient);
+      const cancelledSetup = await finish(waitingSetup, otherClient);
+      if (cancelledSetup.state === "failed") {
+        const log = await call(
+          "job_logs",
+          { job: waitingSetup.id },
+          otherClient,
+        );
+        assert.fail("Concurrent setup failed before cancellation: " + log.text);
+      }
+      assert.equal(cancelledSetup.state, "cancelled");
+      await client.close();
+      client = await connect();
+      assert.equal(
+        (await call("environment_setup", { profile, requestId: "setup" })).id,
+        setup.id,
+      );
+      const environment = await finish(setup);
+      assert.equal(environment.state, "completed", JSON.stringify(environment));
+      await call("project_bootstrap", {
+        profile,
+        environment: environment.run,
+        metadata: manufacturingMetadata,
+      });
+      if (
+        process.env.CHIPSIM_TEST_MANUFACTURING_RACES === "1" &&
+        fixtureName === "counter"
+      ) {
+        const { dependencyIdentity } = await import("../src/design/project.js");
+        raceDependency = await mkdtemp(
+          join(tmpdir(), "chipsim-native-race-dependency-"),
+        );
+        await writeFile(join(raceDependency, "data"), "original");
+        const lock = JSON.parse(
+          (await call("file_read", { path: "chipsim.lock.json" })).text,
+        );
+        lock.dependencies.push({
+          path: raceDependency,
+          sha256: await dependencyIdentity(raceDependency),
+        });
+        await update("chipsim.lock.json", JSON.stringify(lock));
+      }
+      await update("acceptance.json", JSON.stringify({ cases }));
+      await update("test/tb.sv", counterTestbench);
+      await update("src/project.v", counterRTL.replace(...mutation));
+      failure = await finish(
+        await call("job_start", { target: "simulation", requestId: "broken" }),
+      );
+      assert.equal(failure.state, "failed");
+      assert.equal(
+        (await call("checks", { target: "simulation" })).ready,
+        false,
+      );
+      const logs = await call("job_logs", { job: failure.id });
+      assert.match(
+        logs.text,
+        new RegExp(fixture.failurePattern || "counter/wrap failed"),
+      );
+      assert.ok(failure.diagnostics.some((d) => d.category === "assertion"));
+      if (process.env.CHIPSIM_TEST_LEANHARDWARE === "1") {
+        const { attachLeanProfile } =
+          await import("../src/leanhardware/profile.js");
+        const directory = "formal/lean";
+        await cp(
+          new URL(
+            "../examples/leanhardware/" + fixtureName + "/",
+            import.meta.url,
+          ),
+          join(root, directory),
+          { recursive: true },
+        );
+        const requirements = JSON.parse(
+          await readFile(join(root, directory, "requirements.json")),
+        );
+        const design = JSON.parse(
+          (await call("file_read", { path: "chipsim.design.json" })).text,
+        );
+        const acceptance = structuredClone(pilotAcceptance);
+        attachLeanProfile(design, acceptance, { ...requirements, directory });
+        await update("chipsim.design.json", JSON.stringify(design));
+        await update("acceptance.json", JSON.stringify(acceptance));
+        const negative = await finish(
+          await call("job_start", {
+            target: "proof",
+            requestId: "defective-proof",
+          }),
+        );
+        assert.equal(negative.state, "failed");
+        const checks = await call("checks", {
           target: "proof",
-          requestId: "defective-proof",
+          run: negative.run,
+        });
+        assert.ok(
+          checks.checks.some(
+            (c) =>
+              c.name === "lean-refinement" &&
+              c.context?.status === "unproved" &&
+              c.context?.phase === "Proof",
+          ),
+          "The defect must fail a proof on imported RTL: " +
+            JSON.stringify(checks),
+        );
+      }
+      await update("src/project.v", counterRTL);
+      if (
+        process.env.CHIPSIM_TEST_LEANHARDWARE === "1" &&
+        fixtureName === "counter"
+      ) {
+        const proof = await finish(
+          await call("job_start", {
+            target: "proof",
+            requestId: "approved-proof",
+          }),
+        );
+        assert.equal(proof.state, "completed");
+        assert.equal(proof.ready, true);
+        const proofPlan = await call("workflow_plan", {
+          goal: "formal",
+          run: proof.run,
+        });
+        assert.equal(proofPlan.status, "complete");
+        assert.equal(proofPlan.profile, null);
+        assert.ok(
+          proofPlan.stages[0].evidence.checks.some(
+            (check) => check.name === "lean-refinement",
+          ),
+        );
+      }
+      const reviewed = await call("plan", { target: "release" });
+      released = await finish(
+        await call("job_start", {
+          target: "release",
+          requestId: "release",
+          expectedPlan: reviewed.plan,
         }),
       );
-      assert.equal(negative.state, "failed");
-      const checks = await call("checks", {
-        target: "proof",
-        run: negative.run,
-      });
-      assert.ok(
-        checks.checks.some(
-          (c) =>
-            c.name === "lean-refinement" &&
-            c.context?.status === "unproved" &&
-            c.context?.phase === "Proof",
-        ),
-        "The defect must fail a proof on imported RTL: " +
-          JSON.stringify(checks),
-      );
     }
-    await update("src/project.v", counterRTL);
-    if (
-      process.env.CHIPSIM_TEST_LEANHARDWARE === "1" &&
-      fixtureName === "counter"
-    ) {
-      const proof = await finish(
-        await call("job_start", {
-          target: "proof",
-          requestId: "approved-proof",
-        }),
-      );
-      assert.equal(proof.state, "completed");
-      assert.equal(proof.ready, true);
-      const proofPlan = await call("workflow_plan", {
-        goal: "formal",
-        run: proof.run,
-      });
-      assert.equal(proofPlan.status, "complete");
-      assert.equal(proofPlan.profile, null);
-      assert.ok(
-        proofPlan.stages[0].evidence.checks.some(
-          (check) => check.name === "lean-refinement",
-        ),
-      );
-    }
-    const reviewed = await call("plan", { target: "release" });
-    const released = await finish(
-      await call("job_start", {
-        target: "release",
-        requestId: "release",
-        expectedPlan: reviewed.plan,
-      }),
-    );
     assert.equal(released.state, "completed", JSON.stringify(released));
     const status = await call("release_status", { run: released.run });
     assert.equal(status.ready, true, JSON.stringify(status.blockers));
@@ -478,7 +531,7 @@ test(
         .update(counterTestbench)
         .digest("hex"),
       failure,
-      reviewedPlan: reviewed.plan,
+      reviewedPlan: released.reviewedPlan,
       release: released,
       package: packaged,
       archive: { artifact: archive.id, sha256 },
