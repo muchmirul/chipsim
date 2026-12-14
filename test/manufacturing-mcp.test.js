@@ -100,7 +100,7 @@ test(
       const old = await call("file_read", { path });
       return call("file_write", { path, text, expectedHash: old.sha256 });
     };
-    let raceDependency, failure, released;
+    let raceDependency, failure, released, otherClient;
     if (resume) {
       failure = await call("job_status", { requestId: "broken" });
       released = await finish(
@@ -146,7 +146,7 @@ test(
       const otherRoot = await mkdtemp(
         join(tmpdir(), "chipsim-manufacturing-concurrent-"),
       );
-      const otherClient = await connect(otherRoot);
+      otherClient = await connect(otherRoot);
       const waitingSetup = await call(
         "environment_setup",
         { profile, requestId: "parallel-setup" },
@@ -319,89 +319,166 @@ test(
         );
       }
     }
-    const originalConfig = await call("file_read", {
-      path: "chipsim.design.json",
-    });
-    const expanded = JSON.parse(originalConfig.text);
-    expanded.tasks.review = {
-      adapter: "command",
-      options: { command: process.execPath, args: ["-e", "process.exit(1)"] },
-    };
-    expanded.targets.release.tasks.push("review");
-    await update("chipsim.design.json", JSON.stringify(expanded));
-    assert.equal(
-      (await call("release_status", { run: released.run })).ready,
-      false,
-    );
-    const stale = await call("workflow_plan", {
-      goal: "tapeout",
-      run: released.run,
-    });
-    assert.equal(stale.stages[0].status, "stale");
-    assert.ok(
-      stale.nextActions.every(
-        (action) => action.tool !== "chipsim_release_package",
-      ),
-    );
-    const blocked = await finish(
-      await call("release_package", {
-        run: released.run,
-        requestId: "stale-graph",
-      }),
-    );
-    assert.equal(blocked.state, "failed");
-    await update("chipsim.design.json", originalConfig.text);
-    const beforePackaging = await call("workflow_plan", {
-      goal: "tapeout",
-      run: released.run,
-    });
-    assert.ok(
-      beforePackaging.nextActions.some(
-        (action) => action.tool === "chipsim_release_package",
-      ),
-    );
-    const weakened = JSON.parse(originalConfig.text);
-    weakened.targets.release.requiredChecks = ["physical:outputs"];
-    await update("chipsim.design.json", JSON.stringify(weakened));
-    const policyBlocked = await call("release_status", { run: released.run });
-    assert.equal(policyBlocked.ready, false);
-    assert.ok(
-      policyBlocked.blockers.some((b) =>
-        b.includes("Mandatory profile check removed"),
-      ),
-    );
-    const addedProof = JSON.parse(originalConfig.text);
-    addedProof.tasks.requiredProof = {
-      adapter: "sby",
-      options: { config: "required.sby" },
-    };
-    await update("chipsim.design.json", JSON.stringify(addedProof));
-    const proofBlocked = await call("release_status", { run: released.run });
-    assert.equal(proofBlocked.ready, false);
-    assert.ok(
-      proofBlocked.blockers.some((b) => b.includes("Declared proof must pass")),
-    );
-    await update("chipsim.design.json", originalConfig.text);
     let raceScenarios = [];
-    if (
-      process.env.CHIPSIM_TEST_MANUFACTURING_RACES === "1" &&
-      fixtureName === "counter"
-    ) {
-      const { packagingRaces } =
-        await import("./fixtures/manufacturing-races.mjs");
-      raceScenarios = await packagingRaces(root, released.run, raceDependency);
-      const { nativeCancellation } =
-        await import("./fixtures/native-cancellation.mjs");
-      raceScenarios.push(
-        await nativeCancellation(call, root, profiles.profiles[0].pins.image),
+    let packaged = resume
+      ? await call("job_status", { requestId: "package" })
+      : null;
+    if (packaged?.state === "completed") {
+      assert.equal(packaged.ready, true);
+      if (
+        process.env.CHIPSIM_TEST_MANUFACTURING_RACES === "1" &&
+        fixtureName === "counter"
+      ) {
+        for (const scenario of [
+          "source",
+          "policy",
+          "dependency",
+          "late-source",
+          "cancel",
+        ]) {
+          const state = await call("job_status", {
+            requestId: "race-" + scenario,
+          });
+          assert.equal(
+            state.state,
+            scenario === "cancel" ? "cancelled" : "failed",
+          );
+          assert.equal(state.ready, false);
+          if (state.run) {
+            const run = (await call("evidence", { id: state.run })).record;
+            assert.equal(run.readiness.ready, false);
+            for (const artifact of run.artifacts) {
+              const record = (await call("evidence", { id: artifact }))
+                .artifact;
+              assert.ok(
+                !["submission.zip", "evidence.zip"].includes(record.path),
+              );
+            }
+          }
+          raceScenarios.push({
+            scenario,
+            state: state.state,
+            job: state.id,
+            run: state.run ?? null,
+            ready: false,
+          });
+        }
+        const candidates = await call("candidate_list");
+        const candidate = candidates.items.find(
+          ({ label }) => label === "native-cancellation",
+        );
+        assert.ok(candidate);
+        const cancelled = await call("job_status", {
+          candidate: candidate.id,
+          requestId: "cancel-native-container",
+        });
+        assert.equal(cancelled.state, "cancelled");
+        const live = await promisify(execFile)("docker", [
+          "ps",
+          "-aq",
+          "--filter",
+          "label=chipsim.job=" + cancelled.token,
+        ]);
+        assert.equal(live.stdout.trim(), "");
+        raceScenarios.push({
+          scenario: "native-owned-container-cancellation",
+          job: cancelled.id,
+          run: cancelled.run,
+          state: cancelled.state,
+          ready: false,
+          ownedContainersRemoved: true,
+        });
+      }
+    } else {
+      const originalConfig = await call("file_read", {
+        path: "chipsim.design.json",
+      });
+      const expanded = JSON.parse(originalConfig.text);
+      expanded.tasks.review = {
+        adapter: "command",
+        options: { command: process.execPath, args: ["-e", "process.exit(1)"] },
+      };
+      expanded.targets.release.tasks.push("review");
+      await update("chipsim.design.json", JSON.stringify(expanded));
+      assert.equal(
+        (await call("release_status", { run: released.run })).ready,
+        false,
+      );
+      const stale = await call("workflow_plan", {
+        goal: "tapeout",
+        run: released.run,
+      });
+      assert.equal(stale.stages[0].status, "stale");
+      assert.ok(
+        stale.nextActions.every(
+          (action) => action.tool !== "chipsim_release_package",
+        ),
+      );
+      const blocked = await finish(
+        await call("release_package", {
+          run: released.run,
+          requestId: "stale-graph",
+        }),
+      );
+      assert.equal(blocked.state, "failed");
+      await update("chipsim.design.json", originalConfig.text);
+      const beforePackaging = await call("workflow_plan", {
+        goal: "tapeout",
+        run: released.run,
+      });
+      assert.ok(
+        beforePackaging.nextActions.some(
+          (action) => action.tool === "chipsim_release_package",
+        ),
+      );
+      const weakened = JSON.parse(originalConfig.text);
+      weakened.targets.release.requiredChecks = ["physical:outputs"];
+      await update("chipsim.design.json", JSON.stringify(weakened));
+      const policyBlocked = await call("release_status", { run: released.run });
+      assert.equal(policyBlocked.ready, false);
+      assert.ok(
+        policyBlocked.blockers.some((b) =>
+          b.includes("Mandatory profile check removed"),
+        ),
+      );
+      const addedProof = JSON.parse(originalConfig.text);
+      addedProof.tasks.requiredProof = {
+        adapter: "sby",
+        options: { config: "required.sby" },
+      };
+      await update("chipsim.design.json", JSON.stringify(addedProof));
+      const proofBlocked = await call("release_status", { run: released.run });
+      assert.equal(proofBlocked.ready, false);
+      assert.ok(
+        proofBlocked.blockers.some((b) =>
+          b.includes("Declared proof must pass"),
+        ),
+      );
+      await update("chipsim.design.json", originalConfig.text);
+      if (
+        process.env.CHIPSIM_TEST_MANUFACTURING_RACES === "1" &&
+        fixtureName === "counter"
+      ) {
+        const { packagingRaces } =
+          await import("./fixtures/manufacturing-races.mjs");
+        raceScenarios = await packagingRaces(
+          root,
+          released.run,
+          raceDependency,
+        );
+        const { nativeCancellation } =
+          await import("./fixtures/native-cancellation.mjs");
+        raceScenarios.push(
+          await nativeCancellation(call, root, profiles.profiles[0].pins.image),
+        );
+      }
+      packaged = await finish(
+        await call("release_package", {
+          run: released.run,
+          requestId: "package",
+        }),
       );
     }
-    const packaged = await finish(
-      await call("release_package", {
-        run: released.run,
-        requestId: "package",
-      }),
-    );
     assert.equal(packaged.state, "completed", JSON.stringify(packaged));
     const deliveryPlan = await call("workflow_plan", {
       goal: "tapeout",
@@ -444,7 +521,11 @@ test(
       const bundle = artifacts.find((a) => a.path === "evidence.zip");
       assert.ok(bundle);
       let offset = 0,
-        receiver = otherClient;
+        receiver =
+          otherClient ||
+          (await connect(
+            await mkdtemp(join(tmpdir(), "chipsim-manufacturing-receiver-")),
+          ));
       let receipt;
       do {
         const chunk = await call("artifact_read", {
