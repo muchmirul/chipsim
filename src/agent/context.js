@@ -402,6 +402,7 @@ export function programmingContextMarkdown(context) {
     "",
     "## Agent control and live progress",
     "",
+    `ChipSim workflow guide — ${context.documentation["AGENT_GUIDE.md"]}. A prepared project also carries docs/AGENT_GUIDE.md.`,
     `Connection guide: ${context.documentation["AGENT_CONNECTIONS.md"]}. Native extension: ${context.documentation["AGENT_EXTENSIONS.md"]}. Workbench/MCP: ${context.documentation["WORKBENCH_MCP.md"]}. Physical flow: ${context.documentation["TINYTAPEOUT.md"]}.`,
     "The connections object in programming-context.json discovers CLI, native tools and MCP setup without probing or installing them. This model context remains limited to .chip experiments. For arbitrary RTL/design directories use workbench project or design status; for finite control images use design guide programmable, and for the pinned physical flow use design guide tinytapeout.",
     `Read the installed agent-control guide: ${context.documentation["AGENT_CONTROL.md"]}. Prepared projects also carry docs/AGENT_CONTROL.md and docs/AGENT_WORK.md.`,

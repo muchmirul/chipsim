@@ -125,6 +125,7 @@ export async function publishAttempt(
     checks: recordedChecks.map((c) => c.id),
     complete: !missing.length && execution.ok,
     reusable:
+      task.definition.adapter !== "leanhardware" &&
       !missing.length &&
       execution.ok &&
       recordedChecks.every((c) => c.verdict === "pass"),

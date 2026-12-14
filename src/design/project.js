@@ -125,6 +125,7 @@ export async function loadDesign(path) {
       "correspondence",
       "mcp",
       "program-validation",
+      "lean-refinement",
     ]);
     for (const check of task.checks || []) {
       name(check.name);
@@ -323,7 +324,7 @@ export async function runtimeIdentity() {
     "docs/references/catalog.json",
   ]))
     if (
-      /\.(?:js|mjs|ts|py|json|lock|sh|cc|c|h|adb|ads|inc)$/.test(path) &&
+      /\.(?:js|mjs|ts|py|lean|json|lock|sh|cc|c|h|adb|ads|inc)$/.test(path) &&
       !path.startsWith("scripts/test-") &&
       !path.startsWith("scripts/verify") &&
       !path.split("/").includes("__pycache__")

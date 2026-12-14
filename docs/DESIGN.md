@@ -206,6 +206,13 @@ Pinned tool executable hashes and reported versions are captured automatically.
 | `renode`        | `script` `.resc`, declared `.repl`, firmware, compiled HDL bridge                                                                              | Captured logs and outputs explicitly enabled by the script                                                                      |
 | `openroad-mcp`  | Finite `requests` array of `{name,arguments}` tool calls                                                                                       | `mcp-session.jsonl`, `mcp-results.json` and generated native files; `mcp`                                                       |
 
+The optional `leanhardware` adapter captures the RTL source and approved
+contract inputs. It regenerates the LeanSpec relation, imports the RTL and
+replays the fixed proof, emitting `lean-evidence/replay.json` and a
+`lean-refinement` check. Run `chipsim design guide leanhardware` for the
+configured inputs and [LeanHardware workflow](LEANHARDWARE.md) for the proof
+scope and native release policy.
+
 The `program-image` adapter is separate from `.chip` and native firmware;
 `design guide programmable` discovers its fixed-hardware starter. The
 `tinytapeout` adapter has its own prerequisites and explicit check policy in

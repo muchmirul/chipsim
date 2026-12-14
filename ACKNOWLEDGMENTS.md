@@ -32,6 +32,14 @@ Asankhaya Sharma and contributors, provides the optional external evolutionary
 optimizer for the [counter evaluation example](examples/evolutionary-example/README.md).
 It is separately installed under Apache-2.0; no upstream code is copied here.
 
+We thank Wenji Fang, Ziyi Yang, Peichen Xie, Xian Zhang, Ruize Tang, Tianyu Chen,
+Fan Yang, Jing Wang, Yao Lu, Mengming Li, Wenkai Li, Zhiyuan Yan, Hongce Zhang,
+and Zhiyao Xie for making LeanHardware available. ChipSim's optional proof
+workflow uses LeanSpec to diagnose specifications and the LeanRTL importer to
+translate Verilog into the model checked against the reviewed pin contract.
+[LeanHardware paper](https://arxiv.org/abs/2612.05355) ·
+[Pinned source](https://github.com/hkust-zhiyao/LeanHardware/tree/e739e2a03e9419e4d57427552532abb40f151d06)
+
 Raspberry Pi, Arm, Synopsys, Texas Instruments, Nexperia, Renesas Electronics,
 Cypress / Infineon, Freescale / NXP, Espressif and XMOS provide the hardware
 documentation used for source verification and bounded behavioral models.

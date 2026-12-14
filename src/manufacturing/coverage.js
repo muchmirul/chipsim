@@ -5,6 +5,7 @@ const kinds = new Set([
   "prove",
   "cover",
   "equivalence",
+  "lean-refinement",
   "timing",
 ]);
 
@@ -35,7 +36,9 @@ export function evaluateRequirements(policy, coverage, checks) {
           rule.minDepth < 1)) ||
       (rule.kind === "timing" && !rule.clock) ||
       (rule.clock !== undefined && rule.kind !== "timing") ||
-      (["bmc", "prove", "cover", "equivalence"].includes(rule.kind) &&
+      (["bmc", "prove", "cover", "equivalence", "lean-refinement"].includes(
+        rule.kind,
+      ) &&
         !rule.task) ||
       (rule.property !== undefined &&
         !["bmc", "prove", "cover"].includes(rule.kind)) ||
@@ -77,6 +80,14 @@ export function evaluateRequirements(policy, coverage, checks) {
           )
         );
       if (!rule.task) return false;
+      if (rule.kind === "lean-refinement")
+        return (
+          c.name === rule.kind &&
+          c.context?.adapter === "leanhardware" &&
+          c.context?.requirements?.includes(rule.id) &&
+          Object.hasOwn(c.context?.requirementTheorems || {}, rule.id) &&
+          c.context.requirementTheorems[rule.id] === "Release.admitted"
+        );
       if (rule.kind === "equivalence") return c.name === "equivalence";
       return (
         c.name === "formal" &&
@@ -98,6 +109,9 @@ export function evaluateRequirements(policy, coverage, checks) {
       ...rule,
       verdict: match ? "pass" : "missing",
       check: match?.id || null,
+      ...(match && rule.kind === "lean-refinement"
+        ? { theorem: match.context.requirementTheorems[rule.id] }
+        : {}),
       cases: coverage.mapping[rule.id] || [],
     };
   });

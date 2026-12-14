@@ -1,5 +1,25 @@
 # ChipSim behavior changes
 
+## 2026-12-09 — Provision HDL debug tools for GitHub CI
+
+The source and MCP workflow uses `scripts/build-hdl-debug.sh` to build the pinned simulator observers before `npm run test:mcp`. This gives the clean Ubuntu runner the debug toolchain that the SDK tests need to inspect simulation failures and check nested HDL source freshness. See [qualification lanes](DEVELOPMENT.md#qualification-lanes).
+
+## 2026-12-07 — Replay and traceability for LeanHardware releases
+
+- `chipsim leanhardware doctor` and `chipsim design doctor --target proof` check the pinned upstream commit and the Lean, Lake, Python, PyYAML and Yosys toolchain. Replay uses the same version checks and records executable hashes.
+- LeanSpec's authoring brief includes open questions. `author --stage review` runs diagnosis through witness generation and returns concrete traces and competing pin observations for designer review. The FIFO regression checks the empty simultaneous push/pop question against the recorded approval. The MUX regression now generates its decided relation in a fresh LeanSpec run.
+- New Lean jobs replay from captured sources. The evidence bundle includes the exact workflow and audit modules compiled by Lean. Both manufacturing pilots gate release on each requirement's mapped RTL and gate cases as well as its checked Lean theorem. The MCP regression checks these links and exercises both proof and simulation failure on deliberate RTL defects. See [the LeanHardware guide](LEANHARDWARE.md).
+
+## 2026-12-07 — Discover and run ChipSim workflows from any agent entry point
+
+- The [ChipSim agent guide](AGENT_GUIDE.md) maps supported project types, workflows, prerequisites and evidence checks. Open it from repository and prepared-project instructions, `agent help` through `connections.startHere`, or MCP through `chipsim://guide/agent`. Agents can compare live capabilities before using optional workflows.
+- Installed `agent help` exposes the LeanHardware pilot paths. MCP resolves its guide aliases from the shared discovery inventory and publishes the LeanHardware guide. The discovery and install tests check the same docs and examples across help, prepared projects and the MCP resource handler.
+
+## 2026-12-05 — Reviewed Lean proofs in manufacturing releases
+
+- The optional LeanHardware profile replays upstream LeanSpec diagnosis from reviewed requirements, imports the same RTL used for manufacturing and requires a proof over all finite post-reset pin traces. The counter/XOR and FIFO pilots include designer approvals, independent testbenches, and intentional RTL defects.
+- The release service checks the proof top, sources, requirement evidence and supported elaboration before packaging. Failed imports, unresolved review and unproved obligations have separate diagnostics. See the [workflow and reproduction commands](LEANHARDWARE.md).
+
 ## 2026-11-19 — Inspect benchmark failures and requirement coverage
 
 - `benchmark_result` separates the job state, a usable measurement and design acceptance. A failed job with a verifiable diagnostic report exposes the outer report and native proof artifacts without a rankable score. EQY traces from an unknown outcome do not by themselves establish a counterexample. A pending result and a wrong proposal digest now have distinct error codes; replay with the same request ID is unchanged.

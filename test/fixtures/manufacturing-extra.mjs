@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
-import { manufacturingMetadata as base } from "./manufacturing.mjs";
+import {
+  manufacturingMetadata as base,
+  pilotHardware,
+} from "./manufacturing.mjs";
 const wrapper = (top, body) =>
   `module ${top}(input wire [7:0] ui_in, output wire [7:0] uo_out, input wire [7:0] uio_in, output wire [7:0] uio_out,uio_oe,input wire ena,clk,rst_n); ${body} endmodule`;
 const bench = (top, body) => `\`timescale 1ns/1ps
@@ -28,6 +31,12 @@ export function extraFixture(kind) {
       failurePattern: "Expected latched FAULT",
     };
   }
+  if (kind === "fifo")
+    return {
+      ...pilotHardware("fifo"),
+      mutation: ["wr <= wr + 1", "wr <= wr + 2"],
+      failurePattern: "FIFO",
+    };
   const top = "tt_um_chipsim_" + kind;
   const manufacturingMetadata = {
     ...base,
@@ -35,76 +44,22 @@ export function extraFixture(kind) {
     title: "ChipSim " + kind,
     top,
     description:
-      kind === "fifo"
-        ? "Four-entry eight-bit synchronous FIFO; full write rejected, empty read rejected, simultaneous accepted operations preserve occupancy; no empty bypass."
-        : "Synchronous 8N1 UART transmitter, four clocks per bit; start while busy ignored and data latched at acceptance.",
+      "Synchronous 8N1 UART transmitter, four clocks per bit; start while busy ignored and data latched at acceptance.",
     pinout: {
       ui: Array.from({ length: 8 }, (_, i) => "data_" + i),
-      uo: Array.from({ length: 8 }, (_, i) =>
-        kind === "fifo" ? "head_" + i : ["tx", "busy"][i] || "zero",
-      ),
-      uio:
-        kind === "fifo"
-          ? ["push", "pop", "empty", "full", "zero", "zero", "zero", "zero"]
-          : [
-              "start",
-              "unused",
-              "unused",
-              "unused",
-              "unused",
-              "unused",
-              "unused",
-              "unused",
-            ],
+      uo: Array.from({ length: 8 }, (_, i) => ["tx", "busy"][i] || "zero"),
+      uio: [
+        "start",
+        "unused",
+        "unused",
+        "unused",
+        "unused",
+        "unused",
+        "unused",
+        "unused",
+      ],
     },
   };
-  if (kind === "fifo")
-    return {
-      manufacturingMetadata,
-      cases: ["public-pin-contract"],
-      mutation: ["wr <= wr + 1", "wr <= wr + 2"],
-      failurePattern: "FIFO",
-      counterRTL: wrapper(
-        top,
-        `
-reg [7:0] mem[0:3]; reg [1:0] rd,wr; reg [2:0] count;
-wire pop=ena && uio_in[1] && count!=0;
-wire push=ena && uio_in[0] && (count!=4 || pop);
-assign uo_out=count==0 ? 0 : mem[rd]; assign uio_out={4'b0,count==4,count==0,2'b0}; assign uio_oe=8'h0c;
-always @(posedge clk) if(!rst_n) begin rd<=0;wr<=0;count<=0;end else begin
-if(push) begin mem[wr]<=ui_in;wr <= wr + 1;end
-if(pop) rd<=rd+1;
-case({push,pop}) 2'b10:count<=count+1;2'b01:count<=count-1;default:count<=count;endcase end
-`,
-      ),
-      counterTestbench: bench(
-        top,
-        `
-if(uio_out[3:2]!==1 || uo_out!==0 || uio_oe!==12) $fatal(1,"FIFO reset");
-for(k=0;k<3;k=k+1) begin
- for(i=0;i<4;i=i+1) begin @(negedge clk); ui_in=k*16+i;uio_in=1;tick();end
- if(uio_out[3:2]!==2) $fatal(1,"FIFO full");
- @(negedge clk);ui_in=255;tick();
- for(i=0;i<4;i=i+1) begin
-  expected=k*16+i;if(uo_out!==expected[7:0]) $fatal(1,"FIFO ordering");
-  @(negedge clk);uio_in=2;tick();
- end
- tick();if(uio_out[3:2]!==1) $fatal(1,"FIFO empty read");
-end
-for(i=0;i<4;i=i+1) begin @(negedge clk);uio_in=1;ui_in=60+i;tick();end
-@(negedge clk);uio_in=3;ui_in=99;tick();
-if(uio_out[3:2]!==2 || uo_out!==61) $fatal(1,"FIFO full simultaneous");
-for(i=0;i<4;i=i+1) begin
- expected=(i==3?99:61+i);if(uo_out!==expected[7:0]) $fatal(1,"FIFO replacement ordering");
- @(negedge clk);uio_in=2;tick();
-end
-@(negedge clk);uio_in=3;ui_in=42;tick();if(uo_out!==42) $fatal(1,"FIFO empty simultaneous");
-@(negedge clk);ui_in=77;tick();if(uo_out!==77 || uio_out[3:2]!==0) $fatal(1,"FIFO simultaneous");
-@(negedge clk);ena=0;ui_in=99;tick();if(uo_out!==77) $fatal(1,"FIFO disabled");
-@(negedge clk);rst_n=0;tick();if(uio_out[3:2]!==1) $fatal(1,"FIFO active reset");
-`,
-      ),
-    };
   if (kind !== "uart") throw Error("Unknown fixture");
   return {
     manufacturingMetadata,

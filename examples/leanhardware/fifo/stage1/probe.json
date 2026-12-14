@@ -1,0 +1,20 @@
+{
+  "clock": "clk",
+  "reset": {
+    "name": "rst_n",
+    "active": 0,
+    "cycles": 1
+  },
+  "inputs": [
+    "ui_in",
+    "uio_in",
+    "ena",
+    "rst_n"
+  ],
+  "outputs": [
+    "uo_out",
+    "uio_out",
+    "uio_oe"
+  ],
+  "sample": "after_edge"
+}

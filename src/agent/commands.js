@@ -259,6 +259,12 @@ export async function agentCommand(args) {
         },
         documentation: documentationPaths(),
         examples: {
+          leanHardware: {
+            guide: join(packageRoot, "docs/LEANHARDWARE.md"),
+            counter: join(packageRoot, "examples/leanhardware/counter"),
+            fifo: join(packageRoot, "examples/leanhardware/fifo"),
+            targets: ["proof", "release"],
+          },
           programmable: {
             directory: join(packageRoot, "examples/workbench/programmable"),
             guide: join(

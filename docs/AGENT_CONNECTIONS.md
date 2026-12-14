@@ -30,7 +30,7 @@ chipsim workbench tools
 chipsim design commands
 ```
 
-`agent help` returns `connections`, absolute `documentation` paths and installed
+`agent help` returns `connections.startHere` for the [ChipSim agent guide](AGENT_GUIDE.md), absolute `documentation` paths and installed
 `examples` paths. `connections` describes commands, native workbench tool names,
 snapshot source fields and MCP setup; it does not probe availability or mutate
 client settings. In an uninstalled checkout use
@@ -217,6 +217,11 @@ status under `chipsim://project/status`, and programmable starter files under
 Use the live `tools/list` workbench schema for exact arguments, including the `chipsim_benchmark_*` operations. The general `chipsim_command`, PDF commands and Activity journal writers belong to the CLI or native extension. MCP workbench calls use the bound project and take `candidate` when operating in an editable copy.
 This is a trusted local development service: declared task commands execute with
 the user's permissions; file-path checks do not sandbox arbitrary tool execution.
+
+When connecting to an installation with the LeanHardware recipe, use the shell
+for `chipsim leanhardware author` and `chipsim leanhardware profile`. Once the
+manifests and proof inputs are in the project, use the usual managed `proof` and
+`release` targets through CLI, native tools or MCP. [LeanHardware](LEANHARDWARE.md)
 
 ## Choose the right context and finish the loop
 
