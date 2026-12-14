@@ -11,7 +11,9 @@ remains external.
 
 ## Agent workflow
 
-Read `chipsim_project` to verify the bound root and use `chipsim_workflow_status` to see outstanding evidence and its suggested action. Operation names below take a `chipsim_` prefix over MCP. Use the live schemas for arguments. When listed, `chipsim_environment_check` inspects the available tools and cache. Setup is a separate explicit action.
+Confirm the intended root and tool inventory with `chipsim_project` and the live tool list. Call `chipsim_workflow_plan({goal:"tapeout"})` for a local submission archive or select `lifecycle` to include fabrication, packaging, and silicon-validation handoffs. Read `chipsim://guide/lifecycle` through `chipsim_resource_read`, or find the installed guide under `chipsim agent help` → `connections.lifecycle.documentation`. Those routes also work from a manufacturing project that carries a copy of this guide.
+
+Use `workflow_status` for persisted jobs, recovery, and release state. Operation names below take a `chipsim_` prefix over MCP. Use `environment_check` to inspect tools and the profile cache. Setup is a separate explicit action. If the planner reports `bootstrapRecovery`, replay the original bootstrap parameters and request ID from the journal. [Digital chip lifecycle](CHIP_LIFECYCLE.md)
 
 1. Read `manufacturing_profiles` and the selected profile's prerequisites.
    `environment_setup({profile, requestId})` explicitly downloads its pinned
@@ -51,6 +53,8 @@ remain external actions. Native physical files can be viewed with KLayout;
 ChipSim's interactive frontend remains the terminal.
 
 ## Verification and implementation
+
+Run `npm run test:mcp:installed -- --native` to install a tarball, run OpenSTA on a mapped netlist through the installed MCP server, and run the complete native IHP acceptance test through that same installation. Set `CHIPSIM_TEST_LEANHARDWARE=1` and configure the [pinned LeanHardware toolchain](LEANHARDWARE.md) to exercise failed proof, fresh release replay, and per-requirement theorem and RTL/gate case evidence. The suite prints the installed server and retains the native acceptance record and retrieved archive in its temporary test project.
 
 `npm run test:manufacturing` uses the official MCP client to start from an empty
 project and, by default, an empty managed cache. It installs real pinned

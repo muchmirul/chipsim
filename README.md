@@ -11,7 +11,9 @@ Text-first chip engineering is available through the [shared workbench and optio
 
 Start with Verilog/VHDL, a supplied architecture experiment, a supported datasheet or an explicitly authored model. Inspect source, hardware, signals and verification results together, then save the experiment and its provenance for review.
 
-For hardware evaluation from any local MCP harness, register `chipsim mcp --project /absolute/project`. Agents start with `chipsim_project` and read the installed `chipsim://guide/workbench` via resources or `chipsim_resource_read`. For single-file scoring read `chipsim://guide/evolution`. The optional `pi-durable-mcp` connection runs explicitly requested persistent goals, including evolution. [Connection guide](docs/AGENT_CONNECTIONS.md#two-direct-connections-from-any-local-mcp-client)
+For hardware evaluation from any local MCP harness, register `chipsim mcp --project /absolute/project`. Agents start with `chipsim_project`, use `chipsim_project_preflight` for a known root or frozen source set, and read the installed `chipsim://guide/workbench` via resources or `chipsim_resource_read`. For single-file scoring read `chipsim://guide/evolution`. The optional `pi-durable-mcp` connection runs explicitly requested persistent goals, including evolution. [Connection guide](docs/AGENT_CONNECTIONS.md#two-direct-connections-from-any-local-mcp-client)
+
+Use `chipsim_workflow_plan` over MCP or `chipsim workbench workflow_plan --project PATH` in a shell for partial digital chip development or the full lifecycle. `chipsim agent help` exposes the planner under `connections.lifecycle` and gives the version and tool fingerprint to check against a running MCP server. Read `chipsim://guide/lifecycle` for stage playbooks, evidence criteria, and applicable standards. [Digital chip lifecycle](docs/CHIP_LIFECYCLE.md) · [Connection and reload checks](docs/AGENT_CONNECTIONS.md#check-the-running-mcp-server)
 
 ## Import CSV register maps and stimulus
 

@@ -1,5 +1,13 @@
 import { join } from "node:path";
-import { readFile, mkdir, cp, rename, rm, lstat } from "node:fs/promises";
+import {
+  readFile,
+  readdir,
+  mkdir,
+  cp,
+  rename,
+  rm,
+  lstat,
+} from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import {
   Store,
@@ -12,7 +20,34 @@ import {
 import { verifyDependencies, name } from "../design/project.js";
 import { verifyEvidence } from "../design/evidence.js";
 import { withProjectLock } from "../workbench/files.js";
+import { lifecycleUri } from "../workbench/lifecycle-catalog.js";
 import { manufacturingProfile } from "./profiles.js";
+
+export async function pendingBootstrapReceipts(root) {
+  const directory = join(root, ".chipsim/bootstrap-requests");
+  const files = await readdir(directory).catch((error) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  const pending = [];
+  for (const file of files
+    .filter((name) => /^[a-f0-9]{64}\.json$/.test(name))
+    .sort()) {
+    const receipt = await json(join(directory, file));
+    if (receipt.complete) continue;
+    const { profile, environment } = receipt.result || {};
+    pending.push({
+      receipt: file.slice(0, -5),
+      ...(typeof profile === "string" && profile.length <= 128
+        ? { profile }
+        : {}),
+      ...(typeof environment === "string" && /^[a-f0-9]{64}$/.test(environment)
+        ? { environment }
+        : {}),
+    });
+  }
+  return pending;
+}
 
 export async function environmentFromRun(root, id, profile) {
   const store = new Store(root),
@@ -218,7 +253,8 @@ export async function bootstrapProject(
         environment: run,
         targets: Object.keys(config.targets),
         files: Object.keys(content),
-        next: "Implement requirements, RTL and independent acceptance tests; then run the release target.",
+        lifecycle: lifecycleUri,
+        next: 'Call workflow_plan with goal "tapeout" for the current project. Implement requirements, RTL and independent acceptance tests before running the release target.',
       };
       const inventory = await Promise.all(
         (await files(stage)).map(async (path) => ({

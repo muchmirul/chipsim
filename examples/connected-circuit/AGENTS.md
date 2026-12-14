@@ -6,6 +6,10 @@ with `chipsim agent help`; read `documentation["AGENT_CIRCUITS.md"]` and
 after copying this directory; do not assume repository-relative docs exist in
 the copied project. Follow any instructions in the user's parent project.
 
+For broader digital chip work, discover `connections.lifecycle` in `agent help`.
+Select the requested goal on the intended project. Use managed `analyze` and
+`verify` targets for the circuit checks below.
+
 - Inspect the source and manifests before editing. `counter-capture.json` is
   authoritative for the managed targets. Its expected behavior is illustrative:
   modulo-4 increment when enabled, capture of old Count or explicitly selected

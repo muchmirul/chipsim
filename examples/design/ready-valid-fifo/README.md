@@ -6,6 +6,11 @@ and EQY equivalence. They use existing adapters, bindings and required-check
 policies. `design guide rtl` returns `recipe.verificationExample`; `agent help`
 returns `examples.rtlVerification`. No PDF, PDK or provider is needed.
 
+For MCP agents, call `chipsim_workflow_plan({goal:"verification",target:"regression"})`
+for the RTL cases or `chipsim_workflow_plan({goal:"equivalence",target:"equivalence"})`
+for the RTL-to-netlist proof. Read `chipsim://guide/lifecycle` for stage playbooks
+and inspect the selected run's checks and assumptions before reporting its result.
+
 ## Contract and independent checks
 
 The FIFO has an active-high synchronous reset, which masks handshakes and clears

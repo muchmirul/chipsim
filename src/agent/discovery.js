@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
-import { workbenchTools } from "../workbench/schema.js";
+import { workbenchIdentity, workbenchTools } from "../workbench/schema.js";
+import { lifecycleUri } from "../workbench/lifecycle-catalog.js";
 
 const installed = (path) =>
   fileURLToPath(new URL("../../" + path, import.meta.url));
@@ -8,6 +9,7 @@ const installed = (path) =>
 // on the same documentation inventory. Discovery does not probe or configure hosts.
 export const agentDocumentation = [
   "AGENT_GUIDE.md",
+  "CHIP_LIFECYCLE.md",
   "AGENT_CONNECTIONS.md",
   "AGENT_CONTROL.md",
   "AGENT_WORKFLOW.md",
@@ -70,12 +72,21 @@ export const agentGuideResources = {
   circuit: "CONNECTED_CIRCUITS.md",
 };
 
+export const lifecycleDiscovery = () => ({
+  documentation: installed("docs/CHIP_LIFECYCLE.md"),
+  catalog: lifecycleUri,
+  cli: ["workbench", "workflow_plan", "--project", "PROJECT"],
+  native: "chipsim_workbench_workflow_plan",
+  mcp: "chipsim_workflow_plan",
+});
+
 export function agentConnections() {
   return {
     availability:
       "Discovery only; does not probe installed hosts/tools, install dependencies or configure clients.",
     startHere: installed("docs/AGENT_GUIDE.md"),
     guide: installed("docs/AGENT_CONNECTIONS.md"),
+    lifecycle: lifecycleDiscovery(),
     cli: {
       script: installed("scripts/chipsim.mjs"),
       discovery: [
@@ -116,6 +127,11 @@ export function agentConnections() {
     mcp: {
       command: "chipsim",
       args: ["mcp", "--project", "PROJECT"],
+      explicitLaunch: {
+        command: process.execPath,
+        args: [installed("scripts/chipsim.mjs"), "mcp", "--project", "PROJECT"],
+      },
+      expectedIdentity: workbenchIdentity,
       dependencyInstall: {
         command: "npm",
         args: ["ci", "--prefix", installed("extensions/mcp")],
@@ -132,13 +148,14 @@ export function agentConnections() {
           ]),
         ),
         workflow: "chipsim://guide/workbench",
+        lifecycle: lifecycleUri,
         objectives: "chipsim://guide/evolution-objectives",
         recipes: "chipsim://guide/recipes",
         schemas: "chipsim://schema/tools",
         project: "chipsim://project/status",
       },
       scope:
-        "One bound project and the live workbench schema. This includes design, manufacturing, evidence and single-candidate benchmark tools. A separate Pi Durable connection runs persistent goals when explicitly requested. Accepted jobs survive disconnect; cancel explicitly.",
+        "One bound project and the live workbench schema. Confirm the root and compare the running server's identity before using the lifecycle planner. A separate Pi Durable connection runs persistent goals when explicitly requested. Accepted jobs survive disconnect; cancel explicitly.",
     },
   };
 }

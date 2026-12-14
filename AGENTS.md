@@ -15,6 +15,9 @@ guides cover the selected workflow in depth.
   context, prepared-project copies and MCP resources synchronized.
 - `docs/WORKBENCH_MCP.md`: project file edits/CAS, candidates, durable request
   IDs, verified hardware/source/trace inspection and bounded MCP resources.
+- `docs/CHIP_LIFECYCLE.md`: goal-scoped planning for partial work and the full
+  digital chip lifecycle. Use the live `workflow_plan` catalog and its stage
+  playbooks to choose evidence and next actions.
 - `docs/MANUFACTURING.md` covers explicit managed setup, profile-backed digital development, required release checks, validated submission archives and binary MCP retrieval.
 - `docs/LEANHARDWARE.md` covers pinned LeanSpec replay, approved contracts, all-trace RTL proofs, requirement evidence and the counter/XOR and FIFO manufacturing pilots.
 - `docs/TINYTAPEOUT.md`: the separate pinned local physical adapter and native
@@ -88,11 +91,18 @@ On MCP, confirm the bound root with `chipsim_project`. Use project preflight if
 the server advertises it for a known root or frozen sources. `workbench tools`
 discovers shared schemas. Native names use
 `chipsim_workbench_TOOL`, MCP names use `chipsim_TOOL` in one bound project.
+Compare the live MCP server's `serverVersion` and `toolInventorySha256` with
+`chipsim agent help` → `connections.mcp.expectedIdentity` for the intended
+installation. Use `connections.lifecycle` for the planner command, native tool,
+MCP tool and catalog URI. Reconnect to the same project to resume accepted jobs.
 The MCP tool list is not the complete CLI command list. Native tools invoke the
 packaged CLI through Node; do not run managed workers inside a host executable.
 
 - Identify the project, requested artifact, acceptance checks, allowed changes
   and resource limits. Inspect existing inputs before creating missing ones.
+  For digital chip development, select the requested goal with `workflow_plan`
+  and open its stage playbooks. If `bootstrapRecovery` is present, recover
+  using the original bootstrap journal and request parameters.
   `agent context` is for catalog chips/models or prepared PDF projects, not any
   arbitrary RTL directory. Use `design guide/status/plan` for design projects.
 - Track managed work with job status and log cursors. Open existing agent

@@ -10,11 +10,21 @@ Current `agent help` and `programming-context.json.connections` discover CLI,
 native extension and optional MCP setup; discovery installs nothing. Workbench
 file/candidate/job tools use the schemas from `workbench tools`. Native calls
 take `project`; MCP binds one existing project root and exposes the workbench
-family, not every CLI command. Read `docs/WORKBENCH_MCP.md` for CAS edits,
-request-ID recovery, candidate isolation and verified source/event/netlist queries.
+family, not every CLI command. Before using a known project or frozen source
+set, assert its identity with `project_preflight`. Read `docs/WORKBENCH_MCP.md`
+for preflight, CAS edits, request-ID recovery, candidate isolation and verified
+source/event/netlist queries.
 Use `design guide programmable` for finite control images and
 `design guide tinytapeout` / `docs/TINYTAPEOUT.md` for pinned physical inputs.
 Installed `examples.programmable` is discoverable through help, not copied here.
+
+For a separate digital chip design, verification, timing, or tapeout task, use
+the workbench planner listed under `agent help` → `connections.lifecycle`. Confirm
+the bound MCP root and compare its tool inventory with the intended installation.
+This project's programming context covers its source-backed model and `.chip`
+experiments. Use current installed help and current `agent context` when the
+copied guide or saved context is older than the active installation.
+[Lifecycle planner](docs/CHIP_LIFECYCLE.md) · [MCP connection checks](docs/AGENT_CONNECTIONS.md#check-the-running-mcp-server)
 
 Original hardware specifications can also use CSV register/stimulus inputs.
 See `docs/CSV_INPUTS.md` and `chipsim table help`. CSV register experiments need

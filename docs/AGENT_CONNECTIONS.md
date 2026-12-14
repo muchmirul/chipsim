@@ -35,6 +35,9 @@ chipsim design commands
 snapshot source fields and MCP setup; it does not probe availability or mutate
 client settings. In an uninstalled checkout use
 `node /absolute/chipsim/scripts/chipsim.mjs` in place of `chipsim`.
+`connections.lifecycle` identifies the goal planner for CLI, native tools and
+MCP, plus its guide. Use `connections.mcp.expectedIdentity` to check a running
+server against this installation.
 Arrays in `connections.cli` omit the executable; uppercase placeholders must be
 replaced. Paths containing spaces stay one literal argument. Preserve stdout,
 stderr and exit status separately.
@@ -66,6 +69,7 @@ workbench operation with an explicit `project`, for example:
 
 ```javascript
 chipsim_workbench_project({ project: "/absolute/project" });
+chipsim_workbench_workflow_plan({ project: "/absolute/project", goal: "verification" });
 chipsim_workbench_file_read({
   project: "/absolute/project",
   path: "engine.sv",
@@ -115,11 +119,15 @@ Supply this process descriptor in your client's supported MCP configuration:
 }
 ```
 
-The surrounding configuration key depends on the client. An uninstalled checkout
-can instead launch `node` with the CLI script path followed by those arguments.
+The surrounding configuration key depends on the client. To pin the installation
+and avoid a different `chipsim` on `PATH`, use the absolute Node and script paths
+returned by `agent help` → `connections.mcp.explicitLaunch`.
 Each server is bound to one existing directory, which may be empty. Its stdout
 is reserved for MCP stdio messages; setup errors go to stderr. No HTTP listener
 or shared selected-project state is created. Separate servers isolate roots.
+Use [project preflight](WORKBENCH_MCP.md#check-a-known-project-or-frozen-source-set)
+to assert the intended root or frozen hashes without writes. A root mismatch is
+not a rebinding request: use a separate client connection for the desired root.
 
 For ordinary Pi, Codex CLI and Rust prime-agent, register the stdio server with absolute
 paths (replace the three paths for your installation):
@@ -136,11 +144,20 @@ prime-agent mcp get chipsim
 The project directory must exist. These commands change each client's user MCP
 settings; use a different connection name for a different project. Restart the
 client/session after registration. No model provider configuration is needed.
-After a ChipSim update, compare the running server's `serverVersion` and
-`toolInventorySha256` from `chipsim_project` with the expected values in
-`chipsim://guide/workbench`. Reconnect and refresh discovery when the values
-differ or when the server was started before the update. The same project root
-lets you recover accepted jobs by their existing IDs.
+
+### Check the running MCP server
+
+1. Run `chipsim agent help` from the intended installation and read `connections.mcp.expectedIdentity`. `chipsim workbench tools` returns the same `serverVersion` and `toolInventorySha256` without a project.
+2. Call `chipsim_project({})` on the connection. Compare both identity fields and confirm the returned root. A server can keep the same package version across a tool inventory change. A guide read from that server can reflect files updated after startup.
+3. Refresh `tools/list` and confirm `chipsim_workflow_plan` is present. Read `chipsim://guide/lifecycle` to confirm the catalog is available. A version or fingerprint mismatch, missing planner, or unreadable catalog calls for a reload from the intended installation. If you need a different project root, register a connection for that root.
+4. After reconnecting, repeat the root and inventory checks. Recover accepted work using its original candidate, request ID or job ID. Use `chipsim_project_preflight` for independently supplied project identity or frozen source hashes.
+
+For interrupted bootstrap, retain the original journal and installation. Replay
+compares the new bootstrap inventory with the original receipt. If an update
+changed the template or copied guide, resume through the original installation.
+
+With an older connection, `chipsim_workflow_status` can inspect persisted jobs and manufacturing state when advertised. For goal planning with shell access, use the current CLI's `workbench workflow_plan --project PROJECT` on the verified intended project. The [lifecycle guide](CHIP_LIFECYCLE.md) shows the same planner on all three transports.
+
 Codex can inspect its connections with `/mcp`. In prime-agent's Python tool:
 
 ```python
@@ -150,6 +167,7 @@ guide = await mcp.call_tool("chipsim", "chipsim_resource_read", {
     "uri": "chipsim://guide/connections"
 })
 project = await mcp.call_tool("chipsim", "chipsim_project", {})
+catalog = await mcp.call_tool("chipsim", "chipsim_workflow_plan", {})
 ```
 
 Prime-agent's tools-only MCP API reads guides through `chipsim_resource_read`.
@@ -208,7 +226,7 @@ runner writes `acceptance.json` beside the temporary projects with the validatio
 time, runner checksum and job/run IDs. It leaves the registered project and
 settings untouched.
 
-Start with `chipsim_project` and `chipsim://guide/workbench`. Read `chipsim://guide/evolution` for benchmark scoring, `chipsim://guide/evolution-objectives` for weighted workflows, or `chipsim://guide/manufacturing` for physical preparation and release. List tools and resources. Tools are named `chipsim_TOOL`, installed agent guides are listed
+Start with `chipsim_project` and `chipsim://guide/agent`. Use `chipsim://guide/lifecycle` for digital chip stages, `chipsim://guide/workbench` for operating MCP, `chipsim://guide/evolution` for benchmark scoring, `chipsim://guide/evolution-objectives` for weighted workflows, or `chipsim://guide/manufacturing` for physical preparation and release. List tools and resources. Tools are named `chipsim_TOOL`, installed agent guides are listed
 under `chipsim://docs/NAME.md`, schemas under `chipsim://schema/tools`, project
 status under `chipsim://project/status`, and programmable starter files under
 `chipsim://examples/programmable/FILE`. Recipe discovery uses
@@ -225,17 +243,19 @@ manifests and proof inputs are in the project, use the usual managed `proof` and
 
 ## Choose the right context and finish the loop
 
-- For arbitrary RTL/design directories, use workbench `project` (works before a
-  manifest exists), input recipes and `design status/plan` once configured.
+- For RTL and design directories, use workbench `project` and `workflow_plan`
+  even before a manifest exists. Use input recipes to prepare files and
+  `design status/plan` for a configured target.
 - `agent context CHIP_OR_PREPARED_PROJECT` describes `.chip` behavioral model
   interfaces and source requirements. It is not arbitrary RTL discovery or a
   native CPU/firmware capability claim. See [PROGRAMMING.md](PROGRAMMING.md).
 - For finite control images, use `design guide programmable`; discover
   `examples.programmable` from installed help. `program-image` is separate from
   `.chip` and from a native assembler/compiler.
-- For physical work, choose the explicit flow: ORFS uses `design guide physical`;
-  pinned Tiny Tapeout/LibreLane uses `design guide tinytapeout` and
-  [TINYTAPEOUT.md](TINYTAPEOUT.md). External PDKs/tools are not installed implicitly.
+- For physical work, select the requested `physical`, `timing`, `signoff`, or
+  `tapeout` goal. Use `design guide physical` for ORFS inputs and
+  `design guide tinytapeout` for the pinned Tiny Tapeout/LibreLane flow. Follow
+  the project's PDK and release policy. [Digital chip lifecycle](CHIP_LIFECYCLE.md) · [Tiny Tapeout](TINYTAPEOUT.md)
 
 Read files, create an isolated candidate if useful, validate/plan, start a job
 with a stable `requestId`, poll status/log cursors, then inspect actual checks

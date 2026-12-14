@@ -331,4 +331,10 @@ versions must pin and test the entire compatible tool/PDK/submission contract.
 
 GitHub Actions runs the source suite, the official SDK lifecycle checks with `CHIPSIM_TEST_BENCHMARK=1 npm run test:mcp`, the install smoke test and `npm run test:mcp:installed`. Before the SDK tests, it builds the [pinned HDL debug tools](HDL_DEBUG.md#install-the-optional-capture-tools) and points `CHIPSIM_HDL_DEBUG_TOOLS` at the resulting install. The SDK tests use these tools to generate and inspect real HDL debug recordings. The installed test packages the working tree, installs the shipped SDK lock and retries a captured checkout job through the installed stdio server.
 
+When agent discovery changes, keep `agent help`, `workbench tools`, generated
+programming context, copied project guidance and the MCP catalog aligned. Verify
+the running `project` identity against the installed discovery result. Use
+`npm run test:mcp:installed -- --native` to add real OpenSTA and IHP acceptance on
+an equipped host. [Agent discovery](AGENT_GUIDE.md) · [MCP usage](WORKBENCH_MCP.md)
+
 For a release, use an equipped Linux x86-64 Docker host. Run `npm run test:hdl`, `npm run test:hdl-debug`, `npm run test:eda -- --digital`, `npm run test:physical -- --mcp` and `npm run test:manufacturing:matrix`. Use an empty ChipSim cache for initial setup and share it with the following fixtures. The counter harness transfers the final evidence bundle between two independent SDK clients. Run the installed Prime client acceptance harness and retain its result. Archive the exact runtime/profile digests, negative controls, check IDs, submission ZIPs, bootstrap recovery and import receipts before refreshing the profile acceptance record.

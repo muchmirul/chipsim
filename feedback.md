@@ -6,7 +6,17 @@ ChipSim 0.3.0 returned `programmable-fixture` from `chipsim_project` when the in
 
 **How to check:** call `chipsim_project`, then `chipsim_candidate_list`. Use `chipsim_file_list` and compare the `sha256` from `chipsim_file_read` against the intended source manifest, including the top. The comparison is recorded in the ASIC repo at `72ccfa0`, `evidence/G5/g503-cdc-2026-11-21/requirements-review/chipsim-source-check.json`.
 
-**Workaround:** connect a separate server registered with `chipsim mcp --project /absolute/project` for the intended workbench. Keep the existing fixture intact. **Suggestion:** let callers supply an expected project ID and revision or source manifest at preflight; report wrong or missing files before offering a verification run.
+**Resolution:** A separate read-only MCP server launched on the G4.06 C128
+physical source directory matched all seven `src/` file hashes, including the
+integrated top, against the owner-tagged G4.07 `baseline-hw-v0.1` freeze manifest
+(SHA-256 `ca9f768f07dd85534beb9587417f84092f8996d705b84d77f17b331c2bb89f82`).
+This confirmed source identity only. No B17 job ran, and the fixture was left
+unchanged.
+
+**Prevention:** Launch a separate `chipsim mcp --project /absolute/project` for
+an intended project and use [project preflight](docs/WORKBENCH_MCP.md#check-a-known-project-or-frozen-source-set)
+to check the bound root and the frozen file hashes before work. It reports
+mismatches without rebinding either connection.
 
 
 ## evidence_import error envelope hid diagnostics (fixed in working tree)

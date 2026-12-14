@@ -6,6 +6,12 @@ Wenji Fang and coauthors describe the two-stage method in the [LeanHardware pape
 
 ## Set up the proof tools
 
+For agent-guided proof work, confirm `leanhardware` in `chipsim_project` →
+`capabilities.adapters`, then use `chipsim_workflow_plan({goal:"formal",target:"proof"})`
+with the configured proof target. Use the `tapeout` goal when the proof gates a
+local release. Check the selected run's `lean-refinement` result, theorem links,
+scope and assumptions. [Lifecycle planner](CHIP_LIFECYCLE.md)
+
 The Linux x86-64 pilots use Python 3.12.3 with PyYAML 6.0.1, Git, Lean/Lake 4.29.0 with `leanchecker` from the same distribution, and Yosys build `4970ad5a1` from OSS CAD Suite 2025-10-15. Install the usual [manufacturing environment](MANUFACTURING.md) for physical delivery. The proof target can run without a PDK.
 
 | External dependency | Release or commit | SHA-256 of the Linux x86-64 archive |

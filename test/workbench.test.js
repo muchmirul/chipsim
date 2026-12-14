@@ -5,6 +5,7 @@ import {
   mkdir,
   rm,
   writeFile,
+  readdir,
   symlink,
   chmod,
   readFile,
@@ -15,6 +16,7 @@ import { createWorkbench } from "../src/workbench/service.js";
 import { compileImage } from "../src/design/program-image.js";
 import { Store, hash } from "../src/design/store.js";
 import { waitJob } from "../src/design/jobs.js";
+import { initDesign } from "../src/design/project.js";
 import { compareRuns } from "../src/design/service.js";
 import { debugFixture } from "./fixtures/hdl-debug.mjs";
 import { HDLRecording } from "../src/hdl/debug/recording.js";
@@ -75,6 +77,161 @@ test("resource tool shares allowlisted guides, schemas, starters and bounded pro
     "not a URI",
   ])
     assert.equal((await wb.call("resource_read", { uri })).ok, false, uri);
+});
+
+test("project preflight verifies the bound root and frozen sources without writing", async (t) => {
+  const { root, wb } = await setup(t);
+  const source = Buffer.from("module top; endmodule\r\n");
+  await writeFile(join(root, "top.sv"), source);
+  const expectedFiles = [{ path: "top.sv", sha256: hash(source) }];
+  const wrong = await wb.call("project_preflight", {
+    expectedRoot: join(wb.root, "not-the-project"),
+    candidate: "00000000-0000-0000-0000-000000000000",
+    expectedFiles,
+  });
+  assert.equal(wrong.error.code, "PROJECT_ROOT_MISMATCH");
+  assert.equal(wrong.error.details.actual, wb.root);
+
+  const matching = good(
+    await wb.call("project_preflight", {
+      expectedRoot: wb.root,
+      expectedFiles,
+    }),
+  );
+  assert.deepEqual(matching, {
+    root: wb.root,
+    activeRoot: wb.root,
+    candidate: null,
+    id: null,
+    revision: null,
+    files: [
+      {
+        path: "top.sv",
+        expectedSha256: hash(source),
+        sha256: hash(source),
+        status: "match",
+      },
+    ],
+  });
+  const drift = await wb.call("project_preflight", {
+    expectedFiles: [
+      { path: "top.sv", sha256: hash("old") },
+      { path: "rtl/deleted.sv", sha256: hash("deleted") },
+    ],
+  });
+  assert.equal(drift.error.code, "PROJECT_SOURCE_MISMATCH");
+  assert.deepEqual(
+    drift.error.details.files.map(({ path, sha256, status }) => [
+      path,
+      sha256,
+      status,
+    ]),
+    [
+      ["top.sv", hash(source), "changed"],
+      ["rtl/deleted.sv", null, "missing"],
+    ],
+  );
+  for (const args of [
+    {},
+    { expectedRoot: "." },
+    { expectedFiles: [] },
+    { expectedFiles: [...expectedFiles, ...expectedFiles] },
+    { expectedFiles: [{ path: "top.sv", sha256: "not-a-hash" }] },
+    {
+      expectedFiles: Array.from({ length: 65 }, (_, i) => ({
+        path: `file-${i}`,
+        sha256: hash(""),
+      })),
+    },
+    ...[
+      "../top.sv",
+      "/tmp/top.sv",
+      "node_modules/top.sv",
+      ".chipsim/design/x",
+    ].map((path) => ({ expectedFiles: [{ path, sha256: hash(source) }] })),
+  ])
+    assert.equal(
+      (await wb.call("project_preflight", args)).error.code,
+      "INVALID_ARGUMENTS",
+    );
+  assert.equal(
+    (await wb.call("project_preflight", { expectedId: "design" })).error.code,
+    "PROJECT_ID_UNAVAILABLE",
+  );
+  assert.deepEqual(await readdir(root), ["top.sv"]);
+  await symlink("top.sv", join(root, "alias.sv"));
+  assert.equal(
+    (
+      await wb.call("project_preflight", {
+        expectedFiles: [{ path: "alias.sv", sha256: hash(source) }],
+      })
+    ).error.code,
+    "UNSAFE_PATH",
+  );
+  assert.deepEqual((await readdir(root)).sort(), ["alias.sv", "top.sv"]);
+});
+
+test("project preflight checks ID and revision in the selected candidate only", async (t) => {
+  const { root, wb } = await setup(t);
+  await initDesign(root);
+  const base = good(await wb.call("project"));
+  assert.equal(
+    (await wb.call("project_preflight", { expectedId: "other" })).error.code,
+    "PROJECT_ID_MISMATCH",
+  );
+  assert.equal(
+    (await wb.call("project_preflight", { expectedRevision: hash("stale") }))
+      .error.code,
+    "PROJECT_REVISION_MISMATCH",
+  );
+  const expected = {
+    expectedRoot: wb.root,
+    expectedId: base.id,
+    expectedRevision: base.revision,
+  };
+  const verified = good(await wb.call("project_preflight", expected));
+  assert.equal(verified.id, base.id);
+  assert.equal(verified.revision, base.revision);
+  assert.deepEqual((await readdir(root)).sort(), [
+    "chipsim.design.json",
+    "chipsim.lock.json",
+  ]);
+
+  const candidate = good(await wb.call("candidate_create", { label: "draft" }));
+  const text = "module candidate; endmodule\n";
+  good(
+    await wb.call("file_write", {
+      candidate: candidate.id,
+      path: "top.sv",
+      text,
+      expectedHash: null,
+    }),
+  );
+  const expectedFiles = [{ path: "top.sv", sha256: hash(text) }];
+  const missing = await wb.call("project_preflight", {
+    ...expected,
+    expectedFiles,
+  });
+  assert.equal(missing.error.details.files[0].status, "missing");
+  const stale = await wb.call("project_preflight", {
+    ...expected,
+    candidate: candidate.id,
+    expectedFiles,
+  });
+  assert.equal(stale.error.code, "PROJECT_REVISION_MISMATCH");
+  const selected = good(await wb.call("project", { candidate: candidate.id }));
+  const result = good(
+    await wb.call("project_preflight", {
+      ...expected,
+      candidate: candidate.id,
+      expectedRevision: selected.revision,
+      expectedFiles,
+    }),
+  );
+  assert.equal(result.root, wb.root);
+  assert.equal(result.activeRoot, candidate.directory);
+  assert.equal(result.candidate, candidate.id);
+  assert.equal(result.files[0].sha256, hash(text));
 });
 
 test("root-bound text editing: CAS, concurrent writers, Unicode paging, paths, candidates and invalid drafts", async (t) => {

@@ -24,6 +24,14 @@ including an empty one; `agent context` remains for models/prepared PDFs.
 Read [WORKBENCH_MCP.md](WORKBENCH_MCP.md) for shared file/CAS/candidate/job/evidence
 schemas. MCP exposes that family, not all CLI commands or the work journal.
 
+For digital chip development, discover `connections.lifecycle` in current
+`agent help` and call the planner for the requested outcome. On MCP, confirm the
+bound root, version, and tool inventory first, and run preflight when the user
+provides frozen sources. Use the selected plan's stages, evidence and blockers
+to scope the work. Replay `bootstrapRecovery` with the original journal values.
+Use `workflow_status` or `job_status` to inspect persisted execution state.
+[Digital chip lifecycle](CHIP_LIFECYCLE.md) · [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
+
 For complete connected state/next-state modeling, use `circuit help` and
 [CONNECTED_CIRCUITS.md](CONNECTED_CIRCUITS.md), discoverable through `agent help`
 and `design guide circuit`. Keep static wiring, one-event probes, native

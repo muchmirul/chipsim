@@ -9,11 +9,13 @@ calls take `project`; MCP `chipsim_TOOL` calls use the server's bound root.
 Use `workbench tools` / MCP tool discovery for schemas, and workbench `project`
 for arbitrary RTL directories. `agent context` remains model/PDF-specific.
 
-For guided digital manufacturing, call `workflow_status` on the bound project
-and follow its explicit next actions. The official `extensions/mcp/workflow.mjs`
-helper provides preparation, run, delivery and resume commands with durable
-journals outside the project. See [manufacturing](MANUFACTURING.md) for the pinned
-profile and [reliability](MCP_RELIABILITY.md) for acceptance coverage.
+For partial digital chip work or the full lifecycle, use `workflow_plan` on the
+intended project. On MCP, confirm the root and tool inventory, then call
+`chipsim_workflow_plan({})` and read `chipsim://guide/lifecycle`. Choose a goal such
+as `verification`, `timing`, or `tapeout` and follow its scoped next actions.
+Use `workflow_status` for persisted job and manufacturing state. The official
+`extensions/mcp/workflow.mjs` helper provides preparation, run, delivery, and
+resume commands with durable journals outside the project. [Lifecycle](CHIP_LIFECYCLE.md) · [MCP connection check](AGENT_CONNECTIONS.md#check-the-running-mcp-server) · [Manufacturing](MANUFACTURING.md)
 
 For an MCP-only chip-development loop, read [WORKBENCH_MCP.md](WORKBENCH_MCP.md): create/read/edit project text, fork candidates, validate targets, start durable jobs, inspect real failures, repair and export evidence. The original programmable fixture separates fixed hardware from two control images.
 

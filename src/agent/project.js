@@ -128,6 +128,7 @@ export async function prepareProject(pdf, output) {
       diagnostics: analysis.diagnostics.length,
       analysis: join(root, "analysis.json"),
       instructions: join(root, "AGENTS.md"),
+      lifecycleGuide: join(root, "docs/CHIP_LIFECYCLE.md"),
       programmingContext: {
         json: join(root, "programming-context.json"),
         instructions: join(root, "PROGRAMMING_CONTEXT.md"),

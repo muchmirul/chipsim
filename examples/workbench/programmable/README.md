@@ -8,7 +8,11 @@ durations and finite ALU occupancy; `program-image` validates those declarations
 and emits `out/program.hex` plus `out/program-validation.json`.
 
 Copy this directory to a new project before editing. Use Node.js 22.13+, installed
-Icarus observer tools for default debug capture, and Yosys for synthesis:
+Icarus observer tools for default debug capture, and Yosys for synthesis.
+
+On MCP, confirm the bound root with `chipsim_project` and call
+`chipsim_workflow_plan({goal:"simulation",target:"simulation"})` to inspect the
+fixed-hardware simulation path. Read `chipsim://guide/lifecycle` for stage evidence.
 
 ```sh
 chipsim design doctor --project PROJECT --target simulation

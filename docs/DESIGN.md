@@ -17,6 +17,8 @@ payloads to JSON.
 
 ## Start a project
 
+For an agent choosing where to start, use `chipsim workbench workflow_plan --project PROJECT` or the equivalent MCP tool. Pick a goal and use the stage playbooks to decide which targets and evidence the deliverable needs. `design plan` captures the execution plan for a configured target. [Digital chip lifecycle](CHIP_LIFECYCLE.md)
+
 Use `chipsim design guide [TOPIC]` and [input preparation](DESIGN_INPUTS.md)
 when starting from an idea or partial files. The optional recipes cover minimum
 files, testbenches, missing-input preparation and installed starter paths. The

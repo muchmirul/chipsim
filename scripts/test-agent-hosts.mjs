@@ -83,7 +83,18 @@ try {
       assert.equal(reply.details.ok, true, JSON.stringify(reply.details));
       return reply.details.result;
     };
-    await wb("project");
+    const active = await wb("project");
+    assert.equal(
+      active.toolInventorySha256,
+      help.connections.mcp.expectedIdentity.toolInventorySha256,
+    );
+    const lifecycle = help.connections.lifecycle;
+    assert.equal(
+      (await call(lifecycle.native, { project: cwd })).details.result.status,
+      "catalog",
+    );
+    const { text } = await wb("resource_read", { uri: lifecycle.catalog });
+    assert.equal(JSON.parse(text).stages.length, 10);
     const sources = {
       "contract.json": {
         format: "chipsim-program-contract",

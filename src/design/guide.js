@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { lifecycleDiscovery } from "../agent/discovery.js";
 
 const installed = (path) =>
   fileURLToPath(new URL("../../" + path, import.meta.url));
@@ -507,6 +508,7 @@ export function designGuidance() {
     description:
       "Choose inputs by goal; inspect existing files, then create/find/prepare missing prerequisites before execution. This is advisory, not an enforced workflow.",
     documentation: installed("docs/DESIGN_INPUTS.md"),
+    lifecycle: lifecycleDiscovery(),
     topics: Object.keys(recipes),
   };
 }
