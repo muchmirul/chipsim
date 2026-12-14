@@ -15,6 +15,13 @@ For hardware evaluation from any local MCP harness, register `chipsim mcp --proj
 
 Use `chipsim_workflow_plan` over MCP or `chipsim workbench workflow_plan --project PATH` in a shell for partial digital chip development or the full lifecycle. `chipsim agent help` exposes the planner under `connections.lifecycle` and gives the version and tool fingerprint to check against a running MCP server. Read `chipsim://guide/lifecycle` for stage playbooks, evidence criteria, and applicable standards. [Digital chip lifecycle](docs/CHIP_LIFECYCLE.md) · [Connection and reload checks](docs/AGENT_CONNECTIONS.md#check-the-running-mcp-server)
 
+To work across multiple designs, launch `chipsim mcp --workspace FILE` and
+call `chipsim_workspace_projects` for project handles. The workbench also
+offers local repository discovery, pinned GitHub imports, text tool profiles,
+resumable workflows and project acceptance tied to reviewed inputs. See the
+[workbench guide](docs/WORKBENCH_MCP.md) and the
+[1.0 migration notes](docs/RELEASE-1.0.md).
+
 ## Import CSV register maps and stimulus
 
 For a register-map or stimulus spreadsheet, use the [CSV workflow](docs/CSV_INPUTS.md):

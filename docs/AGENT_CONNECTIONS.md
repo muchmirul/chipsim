@@ -17,6 +17,14 @@ Register `chipsim mcp --project /absolute/project` for hardware and evidence too
 
 For a single measurement, use ChipSim directly. For an explicitly requested persistent job, read Pi Durable's `helper_info({includeGuide: true})` and select regular or evolution for that job. When Pi Durable submits ChipSim work, its ChipSim registry entry must be bound to the same project as the job. A second client can use the Pi job ID for goal status and the linked ChipSim job ID for hardware evidence.
 
+## Share a connection across designs
+
+Launch `chipsim mcp --workspace FILE` with a host-approved workspace
+configuration. Call `chipsim_workspace_projects`, then include the chosen
+`project` handle in file, job and evidence calls. The installed
+`chipsim agent help` reports the workspace inventory identity separately.
+[Workspace setup](WORKBENCH_MCP.md#connect-to-several-projects)
+
 ## Discover the actual installation
 
 Use Node.js 22.13+. Install the CLI from a stable checkout or an offline npm

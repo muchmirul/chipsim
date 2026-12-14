@@ -36,7 +36,8 @@ Use `workflow_status` for persisted jobs, recovery, and release state. Operation
 4. Run `simulation`, inspect failures/logs/waveforms, and repair the design while
    preserving the independent tests and declared constraints. Add project SBY/EQY
    tasks for requested proofs; all declared proof tasks must gate release.
-5. Run `release` through `job_start`. Its captured task graph performs RTL tests,
+5. Capture the `release` target with `plan`, review its inputs and task graph,
+   then submit the ID as `expectedPlan` in `job_start`. The graph performs RTL tests,
    synthesis, physical hardening, native precheck and gate-level tests. The gate
    test uses the same testbench, the actual produced netlist and pinned PDK cell
    models. Native timing, DRC and LVS outcomes retain their limited scopes.
