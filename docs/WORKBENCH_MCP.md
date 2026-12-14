@@ -16,15 +16,15 @@ quickstart at `chipsim://guide/quickstart` and check its live inventory before
 using a recipe or tool. `chipsim://guide/recipes?topic=leanhardware` discovers the
 optional proof recipe on installations that support it.
 
-Open `chipsim_project({})` first. Confirm the returned `root` before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. For digital chip development, open `chipsim://guide/lifecycle` and call `chipsim_workflow_plan({})` to discover goals. For one-file scoring read `chipsim://guide/evolution`. Use the separately registered Pi Durable connection for persistent search and goal tracking when requested.
+On a workspace connection, call `chipsim_workspace_projects({})` first. Pass the selected handle as `project` to `chipsim_project` and subsequent project tools. On a single-project connection, call `chipsim_project({})`. Confirm the returned root before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. Read `chipsim://guide/lifecycle` for digital development and call `chipsim_workflow_plan` for the selected project. For one-file scoring read `chipsim://guide/evolution`. Use the separately registered Pi Durable connection for persistent search and goal tracking when requested.
 
 ### Check your connection's version
 
-This guide describes ChipSim `1.0.0` with **55 MCP tools** and
+This guide describes ChipSim `1.0.0` with **55 MCP tools** in single-project mode and
 `toolInventorySha256` `3d6d29931e9054a3e54733ba8df96d6884e2718d5c35944e5424652724bddb50`.
-Compare both `serverVersion` and `toolInventorySha256` in the `chipsim_project`
-result with current `agent help` → `connections.mcp.expectedIdentity` from the
-intended installation. Source checkouts can change their tools within the same
+Workspace mode includes two additional tools and its own fingerprint. Compare
+`serverVersion` and `toolInventorySha256` with the matching `expectedIdentity`
+in installed help under `connections.mcp` or `connections.mcp.workspace`. Source checkouts can change their tools within the same
 package version. A running stdio server keeps the tool definitions it loaded at
 startup, while a guide read can pick up newer files from disk.
 
@@ -68,9 +68,10 @@ chipsim mcp --project /absolute/project/directory
 
 Configure an MCP client to launch `chipsim` with arguments
 `["mcp", "--project", "/absolute/project/directory"]`. Standard output is reserved
-for the SDK's stdio protocol. Diagnostic errors use stderr. Each server is bound
-to one explicit local directory; separate server processes isolate projects.
-The root may initially be empty. This is a local trusted development service:
+for the SDK's stdio protocol. Diagnostic errors use stderr. Use
+`--project DIRECTORY` for one explicit root or `--workspace FILE` for multiple
+registered roots. A project directory may initially be empty. This is a local
+trusted development service:
 authored task commands execute with the user's permissions. Root-bound file tools
 are not a sandbox for HDL tools or arbitrary declared task commands.
 

@@ -9,8 +9,9 @@ For agents using only MCP, [WORKBENCH_MCP.md](WORKBENCH_MCP.md) describes frozen
 
 For a digital chip project, discover the planner under `connections.lifecycle`
 in `chipsim agent help`. Call `chipsim workbench workflow_plan --project PROJECT`
-in a shell or `chipsim_workflow_plan({})` on the verified MCP connection to list
-the outcomes. Select a goal, prepare its inputs and follow explicit managed
+in a shell or `chipsim_workflow_plan` on the verified MCP connection to list
+the outcomes. In workspace mode, select the project with
+`chipsim_workspace_projects` and pass its handle as `project` to the planner. Select a goal, prepare its inputs and follow explicit managed
 actions. Read the selected run's checks and artifacts before reporting the
 delivery. [Digital chip lifecycle](CHIP_LIFECYCLE.md) · [MCP connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
 

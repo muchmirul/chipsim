@@ -1,5 +1,13 @@
 # ChipSim behavior changes
 
+## Agent discovery on workspace connections
+
+The installed agent guides now start workspace discovery with
+`chipsim_workspace_projects`. They document how to select a handle, pass it
+to project tools, and compare the workspace inventory with installed help.
+The single-project connection keeps its own discovery sequence. See the
+[connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server).
+
 ## 2026-12-09 — Provision HDL debug tools for GitHub CI
 
 The source and MCP workflow uses `scripts/build-hdl-debug.sh` to build the pinned simulator observers before `npm run test:mcp`. This gives the clean Ubuntu runner the debug toolchain that the SDK tests need to inspect simulation failures and check nested HDL source freshness. See [qualification lanes](DEVELOPMENT.md#qualification-lanes).

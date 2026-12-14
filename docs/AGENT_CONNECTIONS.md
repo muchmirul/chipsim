@@ -44,8 +44,9 @@ snapshot source fields and MCP setup; it does not probe availability or mutate
 client settings. In an uninstalled checkout use
 `node /absolute/chipsim/scripts/chipsim.mjs` in place of `chipsim`.
 `connections.lifecycle` identifies the goal planner for CLI, native tools and
-MCP, plus its guide. Use `connections.mcp.expectedIdentity` to check a running
-server against this installation.
+MCP, plus its guide. Check the running server against
+`connections.mcp.workspace.expectedIdentity` in workspace mode or
+`connections.mcp.expectedIdentity` in single-project mode.
 Arrays in `connections.cli` omit the executable; uppercase placeholders must be
 replaced. Paths containing spaces stay one literal argument. Preserve stdout,
 stderr and exit status separately.
@@ -155,9 +156,9 @@ client/session after registration. No model provider configuration is needed.
 
 ### Check the running MCP server
 
-1. Run `chipsim agent help` from the intended installation and read `connections.mcp.expectedIdentity`. `chipsim workbench tools` returns the same `serverVersion` and `toolInventorySha256` without a project.
-2. Call `chipsim_project({})` on the connection. Compare both identity fields and confirm the returned root. A server can keep the same package version across a tool inventory change. A guide read from that server can reflect files updated after startup.
-3. Refresh `tools/list` and confirm `chipsim_workflow_plan` is present. Read `chipsim://guide/lifecycle` to confirm the catalog is available. A version or fingerprint mismatch, missing planner, or unreadable catalog calls for a reload from the intended installation. If you need a different project root, register a connection for that root.
+1. Run `chipsim agent help` from the intended installation. Match the connection mode when checking the identity. You can also run `chipsim workbench tools --workspace` for the workspace inventory or `chipsim workbench tools` for the single-project inventory.
+2. For a workspace, call `chipsim_workspace_projects({})` and select the intended project handle. Pass that handle to `chipsim_project`. For single-project mode, call `chipsim_project({})`. Compare `serverVersion` and `toolInventorySha256` and confirm the root.
+3. Refresh `tools/list` and confirm `chipsim_workflow_plan` is present. Read `chipsim://guide/lifecycle` to confirm the catalog is available. A version or fingerprint mismatch, missing planner, or unreadable catalog calls for a reload from the intended installation. Select another configured handle to switch projects in workspace mode.
 4. After reconnecting, repeat the root and inventory checks. Recover accepted work using its original candidate, request ID or job ID. Use `chipsim_project_preflight` for independently supplied project identity or frozen source hashes.
 
 For interrupted bootstrap, retain the original journal and installation. Replay
@@ -174,8 +175,11 @@ tools = await mcp.list_tools("chipsim")
 guide = await mcp.call_tool("chipsim", "chipsim_resource_read", {
     "uri": "chipsim://guide/connections"
 })
-project = await mcp.call_tool("chipsim", "chipsim_project", {})
-catalog = await mcp.call_tool("chipsim", "chipsim_workflow_plan", {})
+# Use {} for both calls on a single-project connection.
+workspace = await mcp.call_tool("chipsim", "chipsim_workspace_projects", {})
+selection = {"project": "PROJECT_HANDLE"}
+project = await mcp.call_tool("chipsim", "chipsim_project", selection)
+catalog = await mcp.call_tool("chipsim", "chipsim_workflow_plan", selection)
 ```
 
 Prime-agent's tools-only MCP API reads guides through `chipsim_resource_read`.
