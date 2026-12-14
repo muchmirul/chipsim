@@ -62,7 +62,9 @@ export async function startJob(
       ? { requestKey: identity({ expectedPlan }), expectedPlan }
       : {}),
     prepare: async () => {
-      const captured = await planDesign(path, target);
+      const captured = await planDesign(path, target, {
+        verifyCapabilities: !!expectedPlan,
+      });
       if (expectedPlan && captured.plan.id !== expectedPlan)
         throw problem(
           "REVIEWED_PLAN_MISMATCH",

@@ -317,7 +317,11 @@ export async function runWorkflow(operation, options) {
       }
     } else if (state.operation === "run") {
       if (!state.requests.run) await call("validate", { target: o.target });
-      await job("run", "job_start", { target: o.target, reuse: false });
+      await job("run", "job_start", {
+        target: o.target,
+        reuse: false,
+        ...(o["expected-plan"] ? { expectedPlan: o["expected-plan"] } : {}),
+      });
     } else {
       const ready = await call("release_status", { run: o.run });
       if (!ready.ready)
@@ -385,13 +389,13 @@ if (
     options = {};
   if (!operation || operation === "--help") {
     console.log(
-      "workflow.mjs prepare --project DIR --profile ID --metadata FILE --state JOURNAL\nworkflow.mjs run --project DIR --target TARGET --state JOURNAL\nworkflow.mjs deliver --project DIR --run RUN --out DIR --state JOURNAL\nworkflow.mjs resume --state JOURNAL\nUse a new journal per operation. Requires installed MCP SDK. Setup explicitly installs pinned tools.\nUse chipsim_workflow_plan or chipsim workbench workflow_plan --project DIR to choose a deliverable before execution. Keep the original journal and installation for bootstrap replay.",
+      "workflow.mjs prepare --project DIR --profile ID --metadata FILE --state JOURNAL\nworkflow.mjs run --project DIR --target TARGET [--expected-plan SHA256] --state JOURNAL\nworkflow.mjs deliver --project DIR --run RUN --out DIR --state JOURNAL\nworkflow.mjs resume --state JOURNAL\nUse a new journal per operation. Requires installed MCP SDK. Setup explicitly installs pinned tools.\nUse chipsim_workflow_plan or chipsim workbench workflow_plan --project DIR to choose a deliverable before execution. Keep the original journal and installation for bootstrap replay.",
     );
   } else {
     try {
       for (let i = 0; i < args.length; i += 2) {
         if (
-          !/^--(project|profile|metadata|state|target|run|out)$/.test(
+          !/^--(project|profile|metadata|state|target|run|out|expected-plan)$/.test(
             args[i],
           ) ||
           !args[i + 1]

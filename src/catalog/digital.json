@@ -1,0 +1,128 @@
+{
+  "repositories": [
+    {
+      "id": "tt-ihp-verilog",
+      "name": "Tiny Tapeout IHP Verilog template",
+      "repository": "TinyTapeout/ttihp-verilog-template",
+      "kind": "starter",
+      "tags": ["verilog", "ihp", "tapeout"]
+    },
+    {
+      "id": "pico-rv32",
+      "name": "PicoRV32",
+      "repository": "YosysHQ/picorv32",
+      "kind": "design",
+      "tags": ["verilog", "risc-v", "cpu"]
+    },
+    {
+      "id": "ibex",
+      "name": "Ibex",
+      "repository": "lowRISC/ibex",
+      "kind": "design",
+      "tags": ["systemverilog", "risc-v", "cpu"]
+    },
+    {
+      "id": "orfs",
+      "name": "OpenROAD Flow Scripts",
+      "repository": "The-OpenROAD-Project/OpenROAD-flow-scripts",
+      "kind": "flow",
+      "tags": ["asic", "physical", "signoff"]
+    }
+  ],
+  "starters": [
+    {
+      "id": "programmable",
+      "path": "examples/workbench/programmable",
+      "kind": "design",
+      "tags": ["systemverilog", "simulation", "acceptance"]
+    },
+    {
+      "id": "ready-valid-fifo",
+      "path": "examples/design/ready-valid-fifo",
+      "kind": "design",
+      "tags": ["systemverilog", "simulation", "synthesis", "equivalence"]
+    }
+  ],
+  "tools": [
+    {
+      "id": "iverilog",
+      "name": "Icarus Verilog",
+      "command": "iverilog",
+      "url": "https://github.com/steveicarus/iverilog",
+      "stages": ["simulation"],
+      "adapters": ["hdl"]
+    },
+    {
+      "id": "verilator",
+      "name": "Verilator",
+      "command": "verilator",
+      "url": "https://verilator.org/",
+      "stages": ["lint", "simulation"],
+      "adapters": ["command", "cocotb"]
+    },
+    {
+      "id": "ghdl",
+      "name": "GHDL",
+      "command": "ghdl",
+      "url": "https://github.com/ghdl/ghdl",
+      "stages": ["simulation"],
+      "adapters": ["hdl"]
+    },
+    {
+      "id": "yosys",
+      "name": "Yosys",
+      "command": "yosys",
+      "url": "https://yosyshq.net/yosys/",
+      "stages": ["synthesis", "formal"],
+      "adapters": ["yosys"]
+    },
+    {
+      "id": "sby",
+      "name": "SymbiYosys",
+      "command": "sby",
+      "url": "https://github.com/YosysHQ/sby",
+      "stages": ["formal"],
+      "adapters": ["sby"]
+    },
+    {
+      "id": "eqy",
+      "name": "EQY",
+      "command": "eqy",
+      "url": "https://github.com/YosysHQ/eqy",
+      "stages": ["equivalence"],
+      "adapters": ["eqy"]
+    },
+    {
+      "id": "openroad",
+      "name": "OpenROAD",
+      "command": "openroad",
+      "url": "https://theopenroadproject.org/",
+      "stages": ["physical", "timing"],
+      "adapters": ["orfs", "openroad-mcp"]
+    },
+    {
+      "id": "klayout",
+      "name": "KLayout",
+      "command": "klayout",
+      "url": "https://www.klayout.de/",
+      "stages": ["drc", "lvs", "layout"],
+      "adapters": ["tinytapeout", "command"]
+    },
+    {
+      "id": "magic",
+      "name": "Magic",
+      "command": "magic",
+      "url": "http://opencircuitdesign.com/magic/",
+      "stages": ["drc", "extraction", "layout"],
+      "adapters": ["command"]
+    },
+    {
+      "id": "opensta",
+      "name": "OpenSTA",
+      "command": "sta",
+      "url": "https://github.com/The-OpenROAD-Project/OpenSTA",
+      "stages": ["timing"],
+      "adapters": ["command"]
+    }
+  ]
+}

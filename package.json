@@ -1,6 +1,6 @@
 {
   "name": "chipsim",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -55,7 +55,8 @@
     "test:tinytapeout": "node scripts/test-tinytapeout.mjs",
     "test:manufacturing:matrix": "node scripts/test-manufacturing-matrix.mjs",
     "test:manufacturing": "node scripts/test-manufacturing.mjs",
-    "typecheck": "tsc --project tsconfig.json"
+    "typecheck": "tsc --project tsconfig.json",
+    "release:bundle": "node scripts/package-release.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

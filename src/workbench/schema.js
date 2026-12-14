@@ -50,6 +50,55 @@ export const resultSchema = {
 /** @type {[string, string, Record<string, object>, string[], boolean][]} */
 const definitions = [
   [
+    "repository_catalog",
+    "List known digital repositories and tools, bundled starters, adapter names and executable availability.",
+    { query: string(128) },
+    [],
+    true,
+  ],
+  [
+    "repository_scan",
+    "Discover repositories and digital manifests beneath the selected project directory without following symlinks.",
+    { depth: integer(6), limit: integer(80, 1) },
+    [],
+    true,
+  ],
+  [
+    "github_search",
+    "Explicitly search public GitHub repositories. The query is sent to GitHub.",
+    {
+      query: { ...string(256), minLength: 1 },
+      limit: integer(20, 1),
+      page: integer(50, 1),
+    },
+    ["query"],
+    true,
+  ],
+  [
+    "project_import",
+    "Fetch an exact public GitHub commit into an empty registered directory. Returns its provenance. Tool execution starts disabled.",
+    {
+      repository: string(140),
+      commit: { type: "string", pattern: "^[a-f0-9]{40}$" },
+    },
+    ["repository", "commit"],
+    false,
+  ],
+  [
+    "project_enable_imported_tools",
+    "Enable tool execution after the host user reviews the imported project. Confirm its exact commit.",
+    { commit: { type: "string", pattern: "^[a-f0-9]{40}$" } },
+    ["commit"],
+    false,
+  ],
+  [
+    "project_init",
+    "Create generic editable design and lock manifests without replacing existing files.",
+    {},
+    [],
+    false,
+  ],
+  [
     "workflow_plan",
     "Read-only plan for end-to-end or partial digital chip development. Omit goal for the catalog, or select a goal and use preflight for a known project or frozen inputs. Read chipsim://guide/lifecycle for stage playbooks. Use the original journal parameters when bootstrapRecovery is present.",
     {
@@ -95,6 +144,45 @@ const definitions = [
     true,
   ],
   [
+    "workflow_start",
+    "Capture the configured workflow stages and a durable request ID. Use workflow_resume to advance.",
+    { requestId: { ...string(128), minLength: 1 } },
+    ["requestId"],
+    false,
+  ],
+  [
+    "workflow_run_status",
+    "Read a persisted workflow run and its current stage.",
+    { workflow: id },
+    ["workflow"],
+    true,
+  ],
+  [
+    "workflow_resume",
+    "Advance a workflow. Call again after the stage job finishes, or supply the requested reviewed plan, setup approval or stage record.",
+    {
+      workflow: id,
+      expectedPlan: id,
+      setup: { type: "boolean" },
+      retry: { type: "boolean" },
+      record: {
+        type: "object",
+        properties: { path: string(1024), sha256: id },
+        required: ["path", "sha256"],
+        additionalProperties: false,
+      },
+    },
+    ["workflow"],
+    false,
+  ],
+  [
+    "workflow_cancel",
+    "Cancel the workflow and any active managed job it started.",
+    { workflow: id },
+    ["workflow"],
+    false,
+  ],
+  [
     "workflow_progress",
     "Poll saved job progress without computing current acceptance or release readiness.",
     { ...paging },
@@ -105,6 +193,13 @@ const definitions = [
     "workflow_status",
     "Inspect persisted jobs, bootstrap recovery and release blockers. Use workflow_plan to choose and assess a requested deliverable.",
     { run: id, ...paging },
+    [],
+    true,
+  ],
+  [
+    "standards_status",
+    "List optional industry templates and evaluate mapped requirement evidence for a selected project.",
+    { run: id },
     [],
     true,
   ],
@@ -537,6 +632,25 @@ const checksResult = payload(
   ["ready", "requirementCoverage"],
 );
 const results = {
+  repository_catalog: payload({
+    repositories: array(),
+    starters: array(),
+    tools: array(),
+    adapters: array(),
+  }),
+  repository_scan: payload({ items: array(), truncated: boolean }),
+  github_search: payload({ items: array(), total: count, incomplete: boolean }),
+  project_import: payload({
+    repository: text,
+    commit: text,
+    toolsEnabled: boolean,
+  }),
+  project_enable_imported_tools: payload({
+    repository: text,
+    commit: text,
+    toolsEnabled: boolean,
+  }),
+  project_init: payload({ project: text, manifest: text }),
   workflow_plan: payload(
     {
       version: { const: 1 },
@@ -589,6 +703,15 @@ const results = {
     evidence: object,
     stages: object,
   }),
+  workflow_start: payload({ id, status: text, cursor: count, steps: array() }),
+  workflow_run_status: payload({
+    id,
+    status: text,
+    cursor: count,
+    steps: array(),
+  }),
+  workflow_resume: payload({ id, status: text, cursor: count, steps: array() }),
+  workflow_cancel: payload({ id, status: text, cursor: count, steps: array() }),
   workflow_progress: payload({
     jobs: array(),
     total: count,
@@ -599,6 +722,11 @@ const results = {
     prepared: boolean,
     nextActions: array(),
     jobs: array(),
+  }),
+  standards_status: payload({
+    catalog: object,
+    assessments: array(),
+    blockers: array(text),
   }),
   project_acceptance: payload({
     ready: boolean,
@@ -758,12 +886,16 @@ export const workbenchTools = definitions.map(
         readOnly ||
         [
           "job_start",
+          "workflow_start",
+          "workflow_cancel",
           "environment_setup",
           "release_package",
           "benchmark_start",
           "benchmark_prepare",
         ].includes(name),
       openWorldHint: [
+        "github_search",
+        "project_import",
         "benchmark_start",
         "job_start",
         "plan",

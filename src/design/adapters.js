@@ -16,11 +16,11 @@ import { runAgentProgram } from "../agent/program.js";
 import { prepareProject } from "../agent/project.js";
 import { readWaveform, readComparisonTrace } from "../hdl/io.js";
 import { compareBehavior } from "../hdl/compare.js";
-import { files, json, localPath, fileDigest } from "./store.js";
+import { files, json, localPath } from "./store.js";
 import { execute } from "./process.js";
 import { parseXunit } from "./xunit.js";
 import { physicalChecks, physicalReportFile } from "./physical.js";
-import { mcpResult } from "./mcp-result.js";
+import { mcpResult, mcpTextResult } from "./mcp-result.js";
 import { referencePath } from "../documents/references.js";
 import { limits as storeLimits } from "./store.js";
 import { executeTinyTapeout, tinyTapeoutChecks } from "./tinytapeout.js";
@@ -38,6 +38,14 @@ const builtinModels = new Set(["pio", "pru", "flexio", "udb", "xmos", "etpu"]);
 const tool =
   (command, args = ["--version"]) =>
   async () => [[command, args]];
+export const requiredObserverFeatures = (project) =>
+  project.capture
+    ? [
+        "capture-scopes-v1",
+        ...(project.language === "verilog" ? ["capture-process-file-v1"] : []),
+      ]
+    : [];
+
 export const adapters = {
   leanhardware: {
     tools: async () => [
@@ -72,7 +80,12 @@ export const adapters = {
           ],
   },
   hdl: {
-    tools: async (task, root, discoverObserver = debugTools) => {
+    tools: async (
+      task,
+      root,
+      discoverObserver = debugTools,
+      verifyCapabilities = false,
+    ) => {
       const p = await readProject(join(root, localPath(task.options?.project)));
       const names =
         p.language === "verilog"
@@ -84,6 +97,17 @@ export const adapters = {
       if (task.options.debug === false) return names;
       const chain = (await discoverObserver())[p.language];
       if (!chain.available) throw new Error(chain.reason);
+      const required = requiredObserverFeatures(p);
+      const missing = required.filter(
+        (capability) => !chain.capabilities.includes(capability),
+      );
+      if (verifyCapabilities && missing.length)
+        throw new Error(
+          "Instrumented observer lacks " +
+            missing.join(", ") +
+            ". Install a compatible observer before reviewing this plan.",
+        );
+
       return names.map(([cmd, args]) => [chain.commands[cmd], args]);
     },
   },
@@ -168,6 +192,11 @@ export const adapters = {
     ],
   },
   renode: { tools: tool("renode") },
+  "mcp-stdio": {
+    tools: async () => {
+      throw Error("mcp-stdio requires a configured command");
+    },
+  },
   "openroad-mcp": {
     tools: async (task) => {
       const requests = task.options?.requests || [];
@@ -601,10 +630,9 @@ export async function normalizeChecks(
     result.push(...(await physicalChecks(task, workspace, execution, inputs)));
   if (adapter === "tinytapeout")
     result.push(...(await tinyTapeoutChecks(task, workspace, execution)));
-  if (adapter === "openroad-mcp") {
+  if (adapter === "openroad-mcp" || adapter === "mcp-stdio") {
     let verdict = "inconclusive",
-      detail =
-        "All declared OpenROAD-MCP calls returned complete successful responses; no hardware property is implied";
+      detail = "Complete successful responses to the declared MCP calls";
     try {
       const r = await json(join(workspace, "mcp-results.json"));
       if (
@@ -819,6 +847,12 @@ export async function executeAdapter(task, context) {
       owners,
     });
   };
+  if (adapter === "mcp-stdio") {
+    const command = task.tools[0]?.path;
+    if (!command)
+      throw Error("Configured MCP server executable is unavailable");
+    return mcpSession(command, task, context, mcpTextResult);
+  }
   if (adapter === "openroad-mcp")
     return mcpSession(
       task.profile.command ||
@@ -982,7 +1016,12 @@ export async function executeAdapter(task, context) {
   throw new Error("Configure options.command and args for this task");
 }
 
-async function mcpSession(command, task, { workspace, signal, log, owners }) {
+async function mcpSession(
+  command,
+  task,
+  { workspace, signal, log, owners },
+  normalize = mcpResult,
+) {
   // A finite JSON-RPC transcript gives interactive agent work an immutable
   // attempt boundary. Requests are explicit inputs; responses are evidence.
   const { spawn } = await import("node:child_process");
@@ -1015,24 +1054,23 @@ async function mcpSession(command, task, { workspace, signal, log, owners }) {
     )
   )
     throw new Error("MCP requests require a tool name and arguments object");
+  const args = expand(options.args || task.profile.args || []);
+  if (!Array.isArray(args) || args.some((arg) => typeof arg !== "string"))
+    throw Error("MCP server arguments must be a string array");
   await mkdir(join(workspace, "out"), { recursive: true });
   await mkdir(dirname(log), { recursive: true });
   const output = await open(log, "a");
   let writes = Promise.resolve();
-  const child = spawn(
-    command,
-    expand(options.args || task.profile.args || []),
-    {
-      cwd: workspace,
-      env: {
-        ...process.env,
-        ...expand({ ...task.profile.env, ...options.env }),
-      },
-      shell: false,
-      detached: process.platform !== "win32",
-      stdio: ["pipe", "pipe", "pipe"],
+  const child = spawn(command, args, {
+    cwd: workspace,
+    env: {
+      ...process.env,
+      ...expand({ ...task.profile.env, ...options.env }),
     },
-  );
+    shell: false,
+    detached: process.platform !== "win32",
+    stdio: ["pipe", "pipe", "pipe"],
+  });
   let buffer = "",
     transcript = "",
     bytes = 0,
@@ -1056,8 +1094,12 @@ async function mcpSession(command, task, { workspace, signal, log, owners }) {
     if (bytes > 8 * 1048576) throw new Error("MCP transcript limit");
     transcript += line;
   };
+  child.stdout.setEncoding("utf8");
   child.stdout.on("data", (b) => {
-    if (Buffer.byteLength(buffer) + b.length + bytes > 8 * 1048576) {
+    if (
+      Buffer.byteLength(buffer) + Buffer.byteLength(b) + bytes >
+      8 * 1048576
+    ) {
       fail(new Error("MCP response limit"));
       return;
     }
@@ -1098,7 +1140,10 @@ async function mcpSession(command, task, { workspace, signal, log, owners }) {
     fail(new Error("MCP cancelled"));
   };
   signal?.addEventListener("abort", stop, { once: true });
-  const timer = setTimeout(stop, task.definition.timeoutMs || 300000);
+  const timer = setTimeout(() => {
+    fail(new Error("MCP tool timeout"));
+    stop();
+  }, task.definition.timeoutMs || 300000);
   async function send(method, params) {
     if (fatal) throw fatal;
     const message = { jsonrpc: "2.0", id: ++seq, method, params };
@@ -1136,7 +1181,7 @@ async function mcpSession(command, task, { workspace, signal, log, owners }) {
     child.stdin.write(JSON.stringify(notification) + "\n");
     for (const request of requests) {
       const r = await send("tools/call", request);
-      const normalized = mcpResult(r);
+      const normalized = normalize(r);
       results.push({
         index: results.length,
         name: request.name,

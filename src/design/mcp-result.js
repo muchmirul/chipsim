@@ -39,3 +39,34 @@ export function mcpResult(response) {
     };
   return { verdict: "pass", payload };
 }
+
+export function mcpTextResult(response) {
+  const result = response.result;
+  if (response.error || result?.isError === true)
+    return {
+      verdict: "fail",
+      error: response.error?.message || "MCP tool returned isError",
+    };
+  if (
+    !result ||
+    typeof result !== "object" ||
+    Array.isArray(result) ||
+    (result.isError !== undefined && result.isError !== false) ||
+    !Array.isArray(result.content) ||
+    result.content.some(
+      (item) => item?.type !== "text" || typeof item.text !== "string",
+    ) ||
+    (result.structuredContent !== undefined &&
+      (!result.structuredContent ||
+        typeof result.structuredContent !== "object" ||
+        Array.isArray(result.structuredContent)))
+  )
+    return {
+      verdict: "inconclusive",
+      error: "Expected an MCP text or structured result",
+    };
+  return {
+    verdict: "pass",
+    ...(result.structuredContent ? { payload: result.structuredContent } : {}),
+  };
+}

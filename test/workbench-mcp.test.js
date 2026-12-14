@@ -678,6 +678,14 @@ test(
       { project: "alpha", root: alpha },
       { project: "beta", root: beta },
     ]);
+    const catalog = await call("repository_catalog", { query: "iverilog" });
+    assert.equal(catalog.tools[0].name, "Icarus Verilog");
+    assert.ok(catalog.adapters.includes("mcp-stdio"));
+    const scan = await call("workspace_scan", { root: 0 });
+    assert.deepEqual(
+      scan.items.map(({ root }) => root),
+      [alpha, beta],
+    );
     assert.equal((await raw("project")).ok, false);
     assert.equal((await raw("project", { project: "../beta" })).ok, false);
     assert.equal(
@@ -806,5 +814,44 @@ test(
     const status = await call("project_acceptance", { run: accepted.run });
     assert.equal(status.ready, true, JSON.stringify(status));
     assert.deepEqual(status.coverage.covered, ["FIXED-HARDWARE-TWO-PROGRAMS"]);
+    const research = (mode) =>
+      JSON.stringify({
+        format: "chipsim-standards",
+        version: 1,
+        profiles: [
+          {
+            id: "research",
+            mode,
+            requirements: {
+              "experiment-verification": ["FIXED-HARDWARE-TWO-PROGRAMS"],
+            },
+          },
+        ],
+      });
+    const standards = await call("file_write", {
+      path: "chipsim.standards.json",
+      text: research("advisory"),
+      expectedHash: null,
+    });
+    const advised = await run("acceptance", "advisory", true);
+    const advisory = await call("project_acceptance", { run: advised.run });
+    assert.equal(advisory.ready, true);
+    assert.equal(
+      advisory.standards.assessments[0].checks[0].status,
+      "unmapped",
+    );
+    await call("file_write", {
+      path: "chipsim.standards.json",
+      text: research("enforced"),
+      expectedHash: standards.sha256,
+    });
+    assert.equal(
+      (await call("project_acceptance", { run: advised.run })).ready,
+      false,
+    );
+    const enforced = await run("acceptance", "enforced", true);
+    const required = await call("project_acceptance", { run: enforced.run });
+    assert.equal(required.ready, false);
+    assert.deepEqual(required.standards.blockers, ["research/reproducibility"]);
   },
 );

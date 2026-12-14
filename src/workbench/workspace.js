@@ -9,6 +9,7 @@ import {
   workspaceIdentity,
   workspaceTools,
   workspaceHandle,
+  workspaceGlobalTools,
 } from "./workspace-schema.js";
 
 /** @typedef {{format: "chipsim-workspace", version: 1, roots: string[], projects: Record<string, string>}} WorkspaceConfig */
@@ -149,7 +150,15 @@ export async function createWorkspace(path) {
   }
   /** @param {string} name @param {unknown} raw @param {{signal?: AbortSignal}} [options] */
   async function call(name, raw = {}, options = {}) {
-    if (name !== "workspace_projects" && name !== "resource_read") {
+    if (workspaceGlobalTools.has(name))
+      return global.call(
+        name,
+        /** @type {Record<string, unknown>} */ (raw),
+        options,
+      );
+    if (
+      !["workspace_projects", "resource_read", "workspace_scan"].includes(name)
+    ) {
       try {
         const { project, ...args } = validatedArguments(name, raw);
         if (!project)
@@ -161,10 +170,21 @@ export async function createWorkspace(path) {
         });
       }
     }
-    return workbenchResult(() => {
+    return workbenchResult(async () => {
       const args = validatedArguments(name, raw);
       if (name === "resource_read")
         return resource(args.uri, args.project, args.candidate);
+      if (name === "workspace_scan") {
+        const root = roots[args.root];
+        if (!root)
+          throw problem(
+            "UNKNOWN_WORKSPACE_ROOT",
+            "Select an approved root index",
+          );
+        const { localRepositories } =
+          await import("../catalog/repositories.js");
+        return localRepositories(await checkDirectory(root), args);
+      }
       return { ...workspaceIdentity, roots, projects: [...bindings.values()] };
     });
   }
@@ -183,7 +203,7 @@ function validatedArguments(name, args) {
       error instanceof Error ? error.message : String(error),
     );
   }
-  return /** @type {{project?: string, uri: string, candidate?: string} & Record<string, unknown>} */ (
+  return /** @type {{project?: string, uri: string, candidate?: string, root: number, depth?: number, limit?: number} & Record<string, unknown>} */ (
     args
   );
 }

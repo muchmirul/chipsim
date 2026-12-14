@@ -1824,3 +1824,24 @@ available in prepared projects and the installed package.
   and verification share a single pass over the observer binaries.
 - `npm run typecheck` checks the workspace registry in CI using TypeScript
   and JSDoc. The compiler is a development dependency.
+
+## 1.0 development — Repositories, tool bridge and workflow execution
+
+- `repository_catalog`, `repository_scan`, `workspace_scan` and
+  `github_search` expose public tool references, installed executable paths
+  and local or remote repository choices. Import uses an exact GitHub commit
+  into an empty directory and returns provenance. `project_init` creates
+  generic manifests without overwriting an existing project.
+- The `mcp-stdio` adapter captures a finite sequence of local text MCP
+  calls. Its status describes tool calls. Verifying chip behavior still
+  requires declared engineering evidence. The adapter test runs a generic
+  text server and preserves the specialized OpenROAD behavior and failure logs.
+- `standards_status` reports advisory and enforced evidence gaps. A change
+  to a selected standards file changes the acceptance and release graph.
+  Enforced gaps block acceptance and packaging.
+- `workflow_start`, `workflow_run_status`, `workflow_resume` and
+  `workflow_cancel` persist configured target, setup, acceptance, package
+  and manual stages. Tests cover decision records, a reviewed job, reconnect
+  without duplicate work and resuming after a handoff record.
+- The shipped MCP lock resolves `cross-spawn` 7.1.2. Verify the lock with
+  `npm audit --prefix extensions/mcp --omit=dev`.

@@ -37,6 +37,7 @@ import {
   adapterIdentity,
   adapters,
 } from "./adapters.js";
+import { readStandards } from "../workbench/standards.js";
 import { debugTools } from "../hdl/debug/tools.js";
 import { validatePhysicalReports } from "./physical.js";
 import { validateEngineering } from "./engineering.js";
@@ -390,7 +391,12 @@ export async function verifyDependencies(dependencies, root) {
 export async function planDesign(
   path,
   target,
-  { capture = true, probe = true, generatedInputs = [] } = {},
+  {
+    capture = true,
+    probe = true,
+    generatedInputs = [],
+    verifyCapabilities = false,
+  } = {},
 ) {
   // Read-only validation may declare inputs supplied later by its caller.
   // Such placeholders must never enter a captured execution plan.
@@ -403,6 +409,10 @@ export async function planDesign(
     taskPlans = [],
     all = new Map();
   const runtime = await runtimeIdentity();
+  const standards =
+    target === config.acceptanceTarget || target === "release"
+      ? await readStandards(root)
+      : null;
   const toolCache = new Map();
   const verifiedDependencies = new Set();
   let observer;
@@ -464,7 +474,7 @@ export async function planDesign(
             profile.versionArgs || task.options?.versionArgs || ["--version"],
           ],
         ]
-      : await adapter.tools(task, root, discoverObserver);
+      : await adapter.tools(task, root, discoverObserver, verifyCapabilities);
     const tools = [];
     for (const [command, args] of commands) {
       const key = identity({ command, args });
@@ -495,6 +505,7 @@ export async function planDesign(
       tools,
       dependencies,
       runtime,
+      ...(standards?.sha256 ? { standardsSha256: standards.sha256 } : {}),
       backend: await adapterIdentity(task, discoverObserver),
     };
     taskPlans.push({

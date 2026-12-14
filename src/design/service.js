@@ -1,6 +1,7 @@
 import { loadDesign, planDesign } from "./project.js";
 import { listJobs, evaluateChecks } from "./jobs.js";
 import { verifyEvidence } from "./evidence.js";
+import { standardsReport } from "../workbench/standards.js";
 import { identity } from "./store.js";
 import { summarizeRequirementEvidence } from "../manufacturing/coverage.js";
 
@@ -221,6 +222,15 @@ export async function projectAcceptance(path, runId) {
     blockers.push(
       "Verified evidence is required for every declared requirement",
     );
+  const standards = await standardsReport(path, {
+    declared: (config.engineering?.requirements ?? []).map(({ id }) => id),
+    covered: coverage.covered,
+  });
+  blockers.push(
+    ...standards.blockers.map(
+      (name) => "Standards obligation lacks evidence: " + name,
+    ),
+  );
   return {
     target,
     run: checks.run ?? null,
@@ -228,6 +238,7 @@ export async function projectAcceptance(path, runId) {
     status: blockers.length ? "blocked" : "accepted",
     blockers,
     coverage,
+    standards,
     required: checks.required,
   };
 }

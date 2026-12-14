@@ -13,6 +13,7 @@ import { dirname, join, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   loadDesign,
+  initDesign,
   planDesign,
   orderTasks,
   runtimeIdentity,
@@ -192,9 +193,52 @@ export function bindWorkbench(
       } catch (error) {
         throw problem("INVALID_ARGUMENTS", error.message);
       }
+      if (name === "repository_catalog" || name === "github_search") {
+        const catalog = await import("../catalog/repositories.js");
+        return name === "repository_catalog"
+          ? catalog.toolCatalog(args.query)
+          : catalog.searchRepositories(args, signal);
+      }
       if (!root)
         throw problem("PROJECT_REQUIRED", "Choose a workspace project");
       if (name === "project_preflight") return projectPreflight(root, args);
+      if (
+        name === "project_import" ||
+        name === "project_enable_imported_tools"
+      ) {
+        if (args.candidate || args.benchmarkJob)
+          throw problem(
+            "INVALID_ARGUMENTS",
+            "Repository operations require the primary project",
+          );
+        const catalog = await import("../catalog/repositories.js");
+        return name === "project_import"
+          ? catalog.importRepository(root, args, signal)
+          : withProjectLock(root, () =>
+              catalog.enableImportedTools(root, args.commit),
+            );
+      }
+      if (
+        [
+          "plan",
+          "job_start",
+          "job_retry",
+          "benchmark_start",
+          "benchmark_prepare",
+          "environment_setup",
+          "release_package",
+          "workflow_resume",
+        ].includes(name)
+      ) {
+        const { importReceipt } = await import("../catalog/repositories.js");
+        const imported = await importReceipt(root);
+        if (imported && imported.toolsEnabled !== true)
+          throw problem(
+            "IMPORTED_TOOLS_DISABLED",
+            "Review the imported sources and tool profiles before enabling execution",
+            { commit: imported.commit },
+          );
+      }
       let active = await candidateRoot(root, args.candidate);
       if (args.benchmarkJob) {
         const { benchmarkInspectionProject } =
@@ -210,6 +254,13 @@ export function bindWorkbench(
     });
   }
   async function perform(name, a, active, store, signal) {
+    if (name === "repository_scan")
+      return (await import("../catalog/repositories.js")).localRepositories(
+        active,
+        a,
+      );
+    if (name === "project_init")
+      return withProjectLock(active, () => initDesign(active));
     if (name.startsWith("benchmark_")) {
       const { prepareBenchmark, startBenchmark, benchmarkResult } =
         await import("../benchmark/service.js");
@@ -291,7 +342,36 @@ export function bindWorkbench(
       return result;
     }
     if (name === "artifact_read") return readArtifact(store, a);
+    if (
+      [
+        "workflow_start",
+        "workflow_run_status",
+        "workflow_resume",
+        "workflow_cancel",
+      ].includes(name)
+    ) {
+      const run = await import("./workflow-run.js");
+      if (name === "workflow_start")
+        return run.workflowStart(active, a.requestId);
+      if (name === "workflow_run_status")
+        return run.workflowRunStatus(active, a.workflow);
+      if (name === "workflow_resume") return run.workflowResume(active, a);
+      return run.workflowCancel(active, a.workflow);
+    }
     if (name === "workflow_progress") return workflowProgress(active, a);
+    if (name === "standards_status") {
+      const { standardsReport } = await import("./standards.js");
+      const config = (await loadDesign(active).catch(() => null))?.config;
+      const requirements = config?.engineering?.requirements ?? [];
+      const acceptance =
+        config?.acceptanceTarget && (await projectAcceptance(active, a.run));
+      return (
+        acceptance?.standards ??
+        standardsReport(active, {
+          declared: requirements.map(({ id }) => id),
+        })
+      );
+    }
     if (name === "project_acceptance") return projectAcceptance(active, a.run);
     if (name === "workflow_status") return workflowStatus(active, a);
     if (name === "workflow_plan") return workflowPlan(root, active, a);
@@ -318,6 +398,9 @@ export function bindWorkbench(
         id: config?.id,
         name: config?.name,
         engineering: config?.engineering || null,
+        repositoryImport: await (
+          await import("../catalog/repositories.js")
+        ).importReceipt(root),
         revision: current?.id ?? null,
         fileCount: current?.inputs.length ?? null,
         revisionDiagnostic,
@@ -367,6 +450,7 @@ export function bindWorkbench(
         const captured = await planDesign(active, a.target, {
           capture: name === "plan",
           probe: name === "plan",
+          verifyCapabilities: name === "plan",
         });
         if (a.expectedFiles) {
           const inputs = new Map(

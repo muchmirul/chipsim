@@ -20,8 +20,8 @@ Open `chipsim_project({})` first. Confirm the returned `root` before editing or 
 
 ### Check your connection's version
 
-This guide describes ChipSim `0.3.0` with **44 MCP tools** and
-`toolInventorySha256` `1836a3f2d3eaebb0ab3becfb34eff7dcf47996a68a92bca2bdea27f694c10fc2`.
+This guide describes ChipSim `1.0.0` with **55 MCP tools** and
+`toolInventorySha256` `6b9e471f62ec730a70a15e33a3b299eb5f44bb7d6e9553b8d966b0f852dac013`.
 Compare both `serverVersion` and `toolInventorySha256` in the `chipsim_project`
 result with current `agent help` → `connections.mcp.expectedIdentity` from the
 intended installation. Source checkouts can change their tools within the same
@@ -430,3 +430,83 @@ from a shell. Single-project mode continues to use `--project DIRECTORY`.
 The programmable example has separate quick simulation and two-program
 acceptance targets. Acceptance uses the same RTL and testbench for ADD and
 XOR, with one required simulation result from each program.
+
+## Find designs and attach tools
+
+Use `repository_catalog` to search bundled starters, public repositories and
+tool profiles. Executable paths report availability. Use `workspace_scan`
+with a zero-based approved root index to find local repositories and known
+manifests. Use `repository_scan` for a selected project. `github_search`
+sends an explicit query to the GitHub repository search API.
+
+To import, select a registered empty project directory and pass an exact
+40-character commit and the GitHub `owner/repository` to `project_import`.
+The operation keeps the Git checkout and import receipt. Review the checked
+out source, build files and profiles, then explicitly enable execution using
+`project_enable_imported_tools` with the imported commit. Repositories with
+symlinks or submodules need a separate local preparation step. For generic
+RTL projects, `project_init` creates editable design and lock manifests. Use
+the local scan and input recipes to choose source order, top, constraints
+and independent tests before running.
+
+Use the existing `command` adapter for programs that take an argument
+array. Use `mcp-stdio` for a local server. Set the executable, argument array
+and any environment overrides in a tool profile. Declare the server inputs
+and the finite list of tool calls in the task options. The transcript and
+text or structured results are available as evidence. An `mcp` check
+means the specified text-protocol calls completed successfully. Engineering
+checks must interpret their outputs or use a specialized adapter.
+
+## Select industry evidence requirements
+
+A project may include `chipsim.standards.json`. For example, the following
+profile uses two project requirements as evidence for the research template.
+
+```json
+{
+  "format": "chipsim-standards",
+  "version": 1,
+  "profiles": [{
+    "id": "research",
+    "mode": "advisory",
+    "requirements": {
+      "reproducibility": ["REP-1"],
+      "experiment-verification": ["TEST-1"]
+    }
+  }]
+}
+```
+
+Use `standards_status` to list the built-in templates and inspect the mapping.
+Choose disabled, advisory or enforced per profile. Enforced gaps block project
+acceptance and manufacturing packaging. Define an array of obligation IDs for
+a custom profile. The templates organize evidence under user-selected
+engineering objectives. Refer to the applicable source standards and
+qualified reviewers for product-specific interpretations and signoff.
+
+## Run a configured sequence
+
+Define the sequence in `chipsim.workflow.json`.
+
+```json
+{
+  "format": "chipsim-workflow",
+  "version": 1,
+  "stages": [
+    {"id":"scope","kind":"decision","prompt":"Record the agreed test scope"},
+    {"id":"check","kind":"target","target":"acceptance"},
+    {"id":"review","kind":"acceptance"},
+    {"id":"handoff","kind":"handoff","prompt":"Record the delivery receipt"}
+  ]
+}
+```
+
+Call `workflow_start` with a stable request ID. Use `workflow_resume` with
+its `workflow` ID to advance. For target stages supply the reviewed
+`expectedPlan`. For a setup stage name its manufacturing `profile` and
+supply `setup: true` when ready to run it. A decision, edit or handoff stage
+needs a nonempty local record with its path and SHA-256. A package stage
+requires a preceding acceptance stage and completed release target. A
+workflow stores stage outcomes and job requests, so a new connection can
+call `workflow_run_status` and resume the same run. Inspect failed jobs
+before using `retry: true` with the required updated approval.

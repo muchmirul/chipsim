@@ -265,8 +265,10 @@ test("tools-only workflow names the invalid lock and stops after simulation pass
   } while (["accepted", "queued", "running"].includes(state.state));
   assert.equal(state.ready, true);
   const current = await call("workflow_status", {});
-  assert.equal(current.stage, "verified");
-  assert.deepEqual(current.nextActions, []);
+  assert.equal(current.stage, "target-passed");
+  assert.deepEqual(current.nextActions, [
+    { tool: "project_acceptance", arguments: {} },
+  ]);
 });
 
 test("environment check reports a missing executable and never executes a project version probe", async (t) => {

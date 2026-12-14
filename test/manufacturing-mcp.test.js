@@ -233,8 +233,13 @@ test(
         ),
       );
     }
+    const reviewed = await call("plan", { target: "release" });
     const released = await finish(
-      await call("job_start", { target: "release", requestId: "release" }),
+      await call("job_start", {
+        target: "release",
+        requestId: "release",
+        expectedPlan: reviewed.plan,
+      }),
     );
     assert.equal(released.state, "completed", JSON.stringify(released));
     const status = await call("release_status", { run: released.run });
@@ -473,6 +478,7 @@ test(
         .update(counterTestbench)
         .digest("hex"),
       failure,
+      reviewedPlan: reviewed.plan,
       release: released,
       package: packaged,
       archive: { artifact: archive.id, sha256 },
