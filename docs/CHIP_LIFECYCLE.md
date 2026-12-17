@@ -1,5 +1,7 @@
 # Plan digital chip development through MCP
 
+For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
+
 Use the lifecycle planner to choose a deliverable and inspect what the selected project already proves. Current `chipsim agent help` lists all three entry points under `connections.lifecycle`.
 
 | Connection | Discover outcomes | Plan a timing deliverable |

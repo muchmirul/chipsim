@@ -4,6 +4,78 @@
   "scope": "Direct integrations, known tool helpers, bundled code, runtime/development/documentation tools and explicitly researched simulators. External installations and configurable commands/solvers/cores/PDKs are not a transitive binary-distribution SBOM. Licenses were read from linked primary sources; hashes fingerprint retrieved evidence, not installed binaries. Unpinned main/master evidence describes the review date only.",
   "components": [
     {
+      "id": "dvsim",
+      "name": "dvsim 1.52.0",
+      "license": "Apache-2.0",
+      "relationship": "external-tool",
+      "bundled_upstream_code": false,
+      "locations": [
+        "extensions/opentitan"
+      ],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://pypi.org/project/dvsim/1.52.0/"
+        }
+      ],
+      "reviewed_on": "2026-12-17",
+      "notes": "Optional separately installed DVSim Testplan reader dependency."
+    },
+    {
+      "id": "hjson",
+      "name": "hjson 3.1.0",
+      "license": "MIT",
+      "relationship": "external-tool",
+      "bundled_upstream_code": false,
+      "locations": [
+        "extensions/opentitan"
+      ],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://pypi.org/project/hjson/3.1.0/"
+        }
+      ],
+      "reviewed_on": "2026-12-17",
+      "notes": "Optional separately installed DVSim Testplan reader dependency."
+    },
+    {
+      "id": "tabulate",
+      "name": "tabulate 0.10.0",
+      "license": "MIT",
+      "relationship": "external-tool",
+      "bundled_upstream_code": false,
+      "locations": [
+        "extensions/opentitan"
+      ],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://pypi.org/project/tabulate/0.10.0/"
+        }
+      ],
+      "reviewed_on": "2026-12-17",
+      "notes": "Optional separately installed DVSim Testplan reader dependency."
+    },
+    {
+      "id": "opentitan",
+      "name": "OpenTitan",
+      "license": "Apache-2.0",
+      "relationship": "external-source-checkout",
+      "bundled_upstream_code": false,
+      "locations": [
+        "examples/design/opentitan-onehot"
+      ],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://github.com/lowRISC/opentitan/blob/353152fa4db0e9d05103107ecc9884b5ed557747/LICENSE"
+        }
+      ],
+      "reviewed_on": "2026-12-17",
+      "notes": "User-supplied RTL and verification plans. The preparer copies the upstream license."
+    },
+    {
       "id": "leanhardware",
       "name": "HKUST LeanHardware",
       "license": "NOASSERTION",

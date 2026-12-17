@@ -1,5 +1,7 @@
 # Text-first engineering and MCP
 
+For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
+
 ChipSim keeps HDL, control programs, tests and constraints as project text. Its
 terminal and headless tools inspect captured execution and netlists. There is no
 browser UI and no second hardware language required. External decision systems
@@ -20,8 +22,8 @@ On a workspace connection, call `chipsim_workspace_projects({})` first. Pass the
 
 ### Check your connection's version
 
-This guide describes ChipSim `1.0.0` with **58 MCP tools** in single-project mode and
-`toolInventorySha256` `c92350b6067fc0e4023174f1b2939e505f9d62698fa259d150d6eea723baf3d1`.
+This guide describes ChipSim `1.0.0` with **61 MCP tools** in single-project mode and
+`toolInventorySha256` `1c4e02dbbf086881c2867bc5329c0e24ea757205d82a76886d8166fd477f1975`.
 Workspace mode includes two additional tools and its own fingerprint. Compare
 `serverVersion` and `toolInventorySha256` with the matching `expectedIdentity`
 in installed help under `connections.mcp` or `connections.mcp.workspace`. Source checkouts can change their tools within the same

@@ -1,0 +1,8 @@
+{
+  name: "onehot"
+  testpoints: [
+    {name: "disabled", stage: "V1", desc: "Disable suppresses all bits", tests: ["{name}_sweep"]}
+    {name: "first", stage: "V1", desc: "Address zero selects bit zero", tests: ["{name}_sweep"]}
+    {name: "last", stage: "V1", desc: "Last address selects highest bit", tests: ["{name}_sweep"]}
+  ]
+}

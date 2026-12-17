@@ -78,6 +78,7 @@ export const stages = Object.fromEntries(
         "Independent expected behavior and the appropriate harness or proof",
       ],
       [
+        "For OpenTitan testplans and seed campaigns read chipsim://guide/verification and inspect verification_status for missing witnesses.",
         "Run declared regressions and applicable formal or equivalence targets.",
         "Review failures, proof scope, assumptions, coverage gaps, and linked requirement results.",
       ],

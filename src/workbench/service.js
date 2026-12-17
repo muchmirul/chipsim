@@ -225,6 +225,7 @@ export function bindWorkbench(
       if (
         [
           "plan",
+          "verification_plan",
           "job_start",
           "job_retry",
           "benchmark_start",
@@ -473,6 +474,17 @@ export function bindWorkbench(
         revision(active, { capture: true }),
       );
       return { revision: r.id, fileCount: r.inputs.length };
+    }
+    if (name === "opentitan_testplan")
+      return (await import("./opentitan.js")).openTitanPlan(active, a, signal);
+    if (name === "verification_plan" || name === "verification_status") {
+      const { planCampaign, campaignStatus } =
+        await import("./verification.js");
+      return withProjectLock(active, () =>
+        name === "verification_plan"
+          ? planCampaign(active, store, a, signal)
+          : campaignStatus(active, store, a.campaign, signal),
+      );
     }
     if (name === "validate" || name === "plan")
       return withProjectLock(active, async () => {

@@ -1,5 +1,7 @@
 # ChipSim as a coding-agent tool
 
+For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
+
 Use the [ChipSim agent guide](AGENT_GUIDE.md) to choose a workflow and the [connection guide](AGENT_CONNECTIONS.md) to choose a transport.
 Installed help and generated model context expose `connections`; installed help,
 prepared-project copies and MCP guide resources share one documentation catalog.

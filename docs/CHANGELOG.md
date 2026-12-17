@@ -1,5 +1,11 @@
 # ChipSim behavior changes
 
+## OpenTitan testplans and verification campaigns
+
+- `opentitan_testplan` in `src/workbench/opentitan.js` stages an explicit Hjson import graph for pinned DVSim. It reports expanded test mappings and planned covergroups, with no execution. The parser tests reject traversal, missing imports, cycles and duplicate keys.
+- `verification_plan` in `src/workbench/verification.js` captures a bounded seed and parameter matrix plus optional proof targets. Review the returned starts. The [example SDK client](VERIFICATION.md) runs them serially under existing managed-job controls and reconnects by request ID.
+- `verification_status` verifies current inputs, tools and immutable results. It merges passing waveform witnesses by test and configuration. Failed or missing cells, unsupported coverage, unproven tasks and waivers stay visible. The SDK test in `test/verification.test.js` exercises reconnect, incomplete and complete matrices, optional SBY proof, source drift and corrupt evidence.
+
 ## Archived replay evidence and one-shot gate runs
 
 - `input_bind` links a captured producer artifact or a resumable historical upload to its independent size and digest. Bound inputs carry provenance into reviewed plans. `artifact_read` pages binding bytes and `evidence_bundle` returns a verified ZIP for transport. The bridge test checks corrupt chunks, conflicting retries and bundle round trips.
