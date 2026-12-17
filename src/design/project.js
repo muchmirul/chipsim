@@ -42,6 +42,11 @@ import { debugTools } from "../hdl/debug/tools.js";
 import { validatePhysicalReports } from "./physical.js";
 import { validateEngineering } from "./engineering.js";
 import { validateTinyTapeout, requireTinyTapeoutLock } from "./tinytapeout.js";
+import {
+  validateBridgeAdapter,
+  verifyBridgeInputs,
+} from "./bridge-adapters.js";
+import { validateReplay, verifyReplayInputs } from "./replay.js";
 import { validateVerification } from "../manufacturing/verify.js";
 
 export const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -84,6 +89,7 @@ export async function loadDesign(path) {
       "filesets",
       "needs",
       "bindings",
+      "inputBindings",
       "outputs",
       "checks",
     ])
@@ -98,6 +104,30 @@ export async function loadDesign(path) {
       localPath(binding.output);
       localPath(binding.path);
     }
+    for (const binding of task.inputBindings || []) {
+      localPath(binding.path);
+      if (
+        !/^[a-f0-9]{64}$/.test(binding.id) ||
+        !/^[a-f0-9]{64}$/.test(binding.sha256)
+      )
+        throw new Error(
+          "Bound input requires a record ID and independently pinned SHA-256",
+        );
+    }
+    const destinations = [
+      ...(task.bindings || []),
+      ...(task.inputBindings || []),
+    ].map((b) => b.path);
+    if (new Set(destinations).size !== destinations.length)
+      throw new Error("Duplicate binding destination");
+    if (
+      (task.outputs || []).some((output) =>
+        (task.inputBindings || []).some(
+          (binding) => binding.path === output.path,
+        ),
+      )
+    )
+      throw new Error("An output overwrites a read-only bound input");
     for (const output of task.outputs || []) {
       localPath(output.path);
       if (typeof output.kind !== "string")
@@ -108,11 +138,6 @@ export async function loadDesign(path) {
       (task.outputs || []).length
     )
       throw new Error("Duplicate output path");
-    if (
-      new Set((task.bindings || []).map((b) => b.path)).size !==
-      (task.bindings || []).length
-    )
-      throw new Error("Duplicate binding destination");
     const checkNames = new Set([
       "execution",
       "outputs",
@@ -128,6 +153,9 @@ export async function loadDesign(path) {
       "mcp",
       "program-validation",
       "lean-refinement",
+      "replay-assessment",
+      "image-assembly",
+      "wire-framing",
     ]);
     for (const check of task.checks || []) {
       name(check.name);
@@ -147,6 +175,8 @@ export async function loadDesign(path) {
     validatePhysicalReports(task);
     validateTinyTapeout(task);
     validateVerification(task);
+    validateReplay(task);
+    validateBridgeAdapter(task);
     if (
       task.timeoutMs !== undefined &&
       (!Number.isSafeInteger(task.timeoutMs) ||
@@ -158,6 +188,8 @@ export async function loadDesign(path) {
   for (const [id, target] of Object.entries(config.targets)) {
     name(id);
     object(target, "target");
+    if (target.approval !== undefined && target.approval !== "one-shot")
+      throw new Error("Target approval must be one-shot when declared");
     if (!Array.isArray(target.tasks) || !target.tasks.length)
       throw new Error("Target requires tasks");
     if (
@@ -435,11 +467,16 @@ export async function planDesign(
       paths.push(...config.filesets[set].map(localPath));
     }
     paths.push(...(await adapterInputs(task, root)));
+    const boundPaths = new Set(
+      (task.inputBindings || []).map((binding) => binding.path),
+    );
     const inputs = [];
     for (const path of await files(
       root,
       [...new Set(paths)].filter((path) => !generated.has(path)),
     )) {
+      if (all.get(path)?.binding || boundPaths.has(path))
+        throw new Error("Bound input conflicts with a project source " + path);
       if (!all.has(path))
         all.set(path, {
           path,
@@ -463,9 +500,34 @@ export async function planDesign(
         });
       inputs.push(all.get(resource.path));
     }
+    for (const binding of task.inputBindings || []) {
+      const { verifyEvidence } = await import("./evidence.js");
+      const record = await verifyEvidence(store, binding.id);
+      if (
+        record.format !== "chipsim-input-binding" ||
+        record.payload.sha256 !== binding.sha256
+      )
+        throw Object.assign(
+          new Error(
+            "Bound input differs from the declared digest: " + binding.path,
+          ),
+          { code: "INPUT_DIGEST_MISMATCH" },
+        );
+      if (all.has(binding.path) && all.get(binding.path).binding !== binding.id)
+        throw new Error("Conflicting captured input " + binding.path);
+      const input = {
+        path: binding.path,
+        binding: binding.id,
+        ...record.payload,
+      };
+      all.set(binding.path, input);
+      inputs.push(input);
+    }
     for (const binding of task.bindings || [])
       if (inputs.some((i) => i.path === binding.path))
         throw new Error("Binding overwrites source input " + binding.path);
+    await verifyReplayInputs(task, inputs, store);
+    verifyBridgeInputs(task, inputs);
     const commandOverride = profile.command || task.options?.command;
     const commands = commandOverride
       ? [

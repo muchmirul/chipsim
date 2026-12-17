@@ -20,8 +20,8 @@ On a workspace connection, call `chipsim_workspace_projects({})` first. Pass the
 
 ### Check your connection's version
 
-This guide describes ChipSim `1.0.0` with **55 MCP tools** in single-project mode and
-`toolInventorySha256` `3d6d29931e9054a3e54733ba8df96d6884e2718d5c35944e5424652724bddb50`.
+This guide describes ChipSim `1.0.0` with **58 MCP tools** in single-project mode and
+`toolInventorySha256` `c92350b6067fc0e4023174f1b2939e505f9d62698fa259d150d6eea723baf3d1`.
 Workspace mode includes two additional tools and its own fingerprint. Compare
 `serverVersion` and `toolInventorySha256` with the matching `expectedIdentity`
 in installed help under `connections.mcp` or `connections.mcp.workspace`. Source checkouts can change their tools within the same
@@ -511,3 +511,15 @@ requires a preceding acceptance stage and completed release target. A
 workflow stores stage outcomes and job requests, so a new connection can
 call `workflow_run_status` and resume the same run. Inspect failed jobs
 before using `retry: true` with the required updated approval.
+
+## Inspect archived evidence and replay mapped netlists
+
+Start with workspace discovery and preflight against independent root, revision and file pins. Use `inspect_recorded` when the evidence was collected by an earlier run.
+
+1. Call `input_bind` with a stable `requestId`, a logical relative `path`, `kind`, an independently pinned `sha256` and `bytes`. Supply `artifact` to bind a captured producer artifact in the selected project. Otherwise supply `original` identifying the originating run and file, then stream base64 `data` in chunks of at most 64 KiB with `offset` and optional `chunkSha256`. Omit data to query the durable offset and set `finish: true` when all bytes are present. For mapped Verilog also include `top`. ChipSim checks the module declaration in netlists up to 64 MiB. Other uploads support up to 2 GiB. The logical path is metadata.
+2. Pass the returned binding IDs to `inspect_recorded` as `netlist`, `log`, `reports` or `waveform`. For a VCD window set the fully qualified `scope` or `signals`, and decimal `start` and `end` in the captured timebase. The response includes recorded changes, preceding values when available, and the last recorded timestamp. Same-timestamp changes reflect the final dump values. X and Z stay distinct and unavailable signals stay null. For a log-only record, pass the documented `missingTraceReason`. FST stays downloadable and returns an unsupported-reader status. A VCD alone cannot certify capture completeness or identify simulator sample regions.
+3. Retrieve bindings and archives using `artifact_read`. Verify each `chunkSha256` and the overall digest. `evidence_bundle` packages the verified closure of a run or binding as an evidence ZIP, with a 256 MiB payload budget and Python 3. Use `evidence_import` to inspect it on another compatible installation. Uploaded inputs identify their original evidence and remain outside the managed run list.
+
+For a new approved functional replay, declare a `gate-replay` task with a pinned mapped-netlist `inputBindings` entry and a harness/cell source inventory. Review `plan` and then start with `expectedPlan`, the operator-granted `requestId` and `reuse: false`. Gate replay automatically requires a one-shot grant. Other scored targets can declare `approval: "one-shot"`. Use the target's approved case list and `replay-assessment` check. Inspect the actual case subset and waveform witnesses after a failure. [Design manifest and grant format](DESIGN.md#functional-gate-replay-and-recorded-witnesses)
+
+For program-image assembly, offline wire fixtures and edge measurements, use the [declared design adapters](DESIGN.md#image-and-wire-fixtures). A qualified project must provide independent protocol peers, decoder expectations and any sealed evaluator or timed-simulation backend.

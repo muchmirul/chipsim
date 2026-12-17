@@ -230,7 +230,7 @@ export class Store {
       await mkdir(dirname(path), { recursive: true });
       // Never hard-link an immutable blob into a mutable tool workspace.
       await copyFile(this.blobPath(entry.sha256), path);
-      await chmod(path, 0o644);
+      await chmod(path, entry.binding ? 0o444 : 0o644);
     }
   }
   async list(type) {

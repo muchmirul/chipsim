@@ -1,5 +1,14 @@
 # ChipSim behavior changes
 
+## Archived replay evidence and one-shot gate runs
+
+- `input_bind` links a captured producer artifact or a resumable historical upload to its independent size and digest. Bound inputs carry provenance into reviewed plans. `artifact_read` pages binding bytes and `evidence_bundle` returns a verified ZIP for transport. The bridge test checks corrupt chunks, conflicting retries and bundle round trips.
+- `inspect_recorded` opens archive evidence without simulation. It reports a log-only recording or returns the requested VCD scope and timestamp window with X, Z and unavailable values preserved. The bridge test checks duplicate timestamps, missing scope and missing trace.
+- The `gate-replay` adapter runs a functional Icarus fixture with pinned sources, and `replay-check` assesses exact case IDs and recorded witnesses offline. One-shot grants are consumed before launch, and accepted requests reconnect through the original request ID. The SDK regression covers missing grants, reviewed-plan mismatch, concurrent duplicate submission, reconnect and retry refusal. [Workbench](WORKBENCH_MCP.md#inspect-archived-evidence-and-replay-mapped-netlists) · [Design contract](DESIGN.md#functional-gate-replay-and-recorded-witnesses)
+
+- `image-assemble` verifies a project-owned assembler, its binary, listing and row map against reviewed source and image digests. `wire-check` checks a declared response layout and CRC-16/CCITT-FALSE on positive and malformed frames. MCP fixture tests reject a mismatched image digest and an obsolete length convention.
+- Recorded edge windows report signed deviations, peak absolute jitter and the useful-bit/time ratio for fully witnessed windows. Replay bundles carry a local Markdown case summary. Fixture tests cover a late edge, an unknown signal and a truncated recording.
+
 ## Agent discovery on workspace connections
 
 The installed agent guides now start workspace discovery with

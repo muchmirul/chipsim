@@ -1,5 +1,7 @@
 # ChipSim guide for coding agents
 
+For archived logs and waveforms, start with [recorded evidence inspection](WORKBENCH_MCP.md#inspect-archived-evidence-and-replay-mapped-netlists). Use the independent file pins and preserve the original run provenance.
+
 ChipSim is a local digital hardware workbench. It supports authoring and simulating behavioral models, running RTL and EDA tools, checking evidence and delivering validated local manufacturing archives. Its terminal UI is for interactive inspection. CLI, native Pi/prime-agent tools and MCP serve different headless entry points to the installed capabilities.
 
 ## Identify the installation and the task

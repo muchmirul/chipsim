@@ -25,6 +25,44 @@ export const integrationContracts = [
     "Project-authored digital verification; nonempty exact test inventory and actual simulator execution required. Gate simulation is not a formal equivalence proof.",
   ],
   [
+    "gate-replay",
+    [
+      "digest-bound mapped netlist",
+      "pinned HDL cells and harness",
+      "declared case IDs and VCD witnesses",
+    ],
+    ["functional VCD", "xUnit", "replay assessment"],
+    ["replay-assessment"],
+    "Four-state functional Icarus replay with a one-shot operator grant and no physical producer. SDF and simulator sample regions are unavailable.",
+  ],
+  [
+    "replay-check",
+    ["recorded VCD", "xUnit", "declared case IDs and VCD witnesses"],
+    ["replay assessment"],
+    ["replay-assessment"],
+    "Offline adjudication of exact recorded timestamps and explicit four-state values.",
+  ],
+  [
+    "image-assemble",
+    [
+      "pinned Python assembler and sources",
+      "row budget, byte order and independently pinned binary",
+    ],
+    ["image binary", "listing", "row map", "image assessment"],
+    ["image-assembly"],
+    "Runs the project's reviewed assemble subcommand and compares the binary and rows to the declared contract.",
+  ],
+  [
+    "wire-check",
+    [
+      "fixed response-frame layout and CRC byte order",
+      "known-good and deliberately malformed byte vectors",
+    ],
+    ["per-case framing and CRC observations"],
+    ["wire-framing"],
+    "Offline CRC-16/CCITT-FALSE and exact wire-length qualification. It does not simulate a DUT.",
+  ],
+  [
     "program-image",
     ["finite program JSON", "explicit capability contract"],
     ["memory hex", "typed validation report"],

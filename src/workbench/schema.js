@@ -11,6 +11,7 @@ const integer = (maximum, minimum = 0) => ({
 const enumOf = (...values) => ({ type: "string", enum: values });
 const id = { type: "string", pattern: "^[a-f0-9]{64}$" };
 const uuid = { type: "string", pattern: "^[a-f0-9-]{36}$" };
+const timestamp = { type: "string", pattern: "^(0|[1-9][0-9]{0,39})$" };
 const paging = { offset: integer(1000000), limit: integer(200, 1) };
 const textPaging = { offset: integer(100000000), limit: integer(32768, 1) };
 const artifact = { artifact: id };
@@ -381,6 +382,66 @@ const definitions = [
     false,
   ],
   [
+    "evidence_bundle",
+    "Package a verified run or input binding as a bounded evidence ZIP retrievable through artifact_read.",
+    { id },
+    ["id"],
+    false,
+  ],
+  [
+    "input_bind",
+    "Bind a digest-pinned producer artifact or resumable historical upload as a read-only project input. This does not grant execution.",
+    {
+      requestId: { ...string(128), minLength: 1 },
+      path: { ...string(1024), minLength: 1 },
+      kind: enumOf(
+        "mapped-netlist",
+        "vcd",
+        "fst",
+        "log",
+        "report",
+        "sta",
+        "sdf",
+        "data",
+      ),
+      sha256: id,
+      bytes: integer(2 ** 31, 1),
+      original: { ...string(1024), minLength: 1 },
+      artifact: id,
+      top: { type: "string", pattern: "^[A-Za-z_][A-Za-z0-9_$]{0,127}$" },
+      offset: integer(2 ** 31),
+      data: string(87384),
+      chunkSha256: id,
+      finish: { type: "boolean" },
+    },
+    ["requestId", "path", "kind", "sha256", "bytes"],
+    false,
+  ],
+  [
+    "inspect_recorded",
+    "Inspect historical log evidence or a bounded VCD timestamp window without running a simulator.",
+    {
+      netlist: id,
+      waveform: id,
+      log: id,
+      reports: { type: "array", items: id, maxItems: 16 },
+      missingTraceReason: { ...string(1024), minLength: 1 },
+      scope: { ...string(512), minLength: 1 },
+      signals: {
+        type: "array",
+        items: { ...string(512), minLength: 1 },
+        minItems: 1,
+        maxItems: 64,
+      },
+      start: timestamp,
+      end: timestamp,
+      offset: integer(2 ** 31),
+      limit: integer(200, 1),
+    },
+    [],
+    true,
+  ],
+  [
     "environment_check",
     "Inspect target tools, observer capabilities and manufacturing cache without running setup or a job.",
     { target: string(128), profile: string(128) },
@@ -431,7 +492,7 @@ const definitions = [
   ],
   [
     "job_start",
-    "Start a durable managed target. Reusing requestId returns the same accepted job, including after reconnect. Set expectedPlan to enforce the exact reviewed execution plan.",
+    "Start a durable managed target. Reusing requestId returns the same accepted job. For a one-shot target use its operator grant, requestId, expectedPlan and reuse:false.",
     {
       target: string(128),
       requestId: { ...string(128), minLength: 1 },
@@ -769,6 +830,27 @@ const results = {
     length: count,
     nextOffset: nullable(count),
   }),
+  evidence_bundle: payload({
+    artifact: id,
+    evidence: id,
+    sha256: id,
+    bytes: count,
+  }),
+  input_bind: payload(
+    { complete: boolean, nextOffset: count, binding: object },
+    ["complete", "nextOffset"],
+  ),
+  inspect_recorded: payload(
+    {
+      status: text,
+      trace: object,
+      log: object,
+      logChunk: object,
+      netlist: object,
+      reports: array(),
+    },
+    ["status", "trace", "reports"],
+  ),
   evidence_import: payload({
     complete: boolean,
     sha256: id,

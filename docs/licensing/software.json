@@ -90,8 +90,12 @@
       "license": "GPL-2.0-or-later",
       "relationship": "external-tool-and-patch-context",
       "bundled_upstream_code": true,
-      "locations": ["src/hdl/run.js", "extensions/hdl-debug/iverilog"],
-      "adapters": ["hdl", "cocotb", "circuit"],
+      "locations": [
+        "src/hdl/run.js",
+        "src/design/replay.js",
+        "extensions/hdl-debug/iverilog"
+      ],
+      "adapters": ["hdl", "cocotb", "circuit", "gate-replay"],
       "evidence": [
         {
           "url": "https://github.com/steveicarus/iverilog/blob/master/COPYING",
@@ -761,9 +765,11 @@
       "locations": [
         "scripts/design-registers.py",
         "scripts/build-hdl-debug.sh",
-        "scripts/test-tui-pty.py"
+        "scripts/test-tui-pty.py",
+        "src/design/bridge-adapters.js",
+        "src/workbench/evidence-bundle.js"
       ],
-      "adapters": [],
+      "adapters": ["image-assemble"],
       "evidence": [
         {
           "url": "https://docs.python.org/3/license.html",

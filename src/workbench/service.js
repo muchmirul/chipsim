@@ -1,4 +1,7 @@
 import { receiveEvidence } from "./evidence-import.js";
+import { bundleEvidence } from "./evidence-bundle.js";
+import { bindInput } from "./input-binding.js";
+import { inspectRecorded } from "./recorded.js";
 import { artifactReader } from "./artifact-transfer.js";
 import { workflowProgress, workflowStatus } from "./workflow.js";
 import { projectPreflight } from "./preflight.js";
@@ -17,7 +20,7 @@ import {
   planDesign,
   orderTasks,
   runtimeIdentity,
-  executable,
+  toolIdentity,
 } from "../design/project.js";
 import { Store, localPath, json } from "../design/store.js";
 import {
@@ -131,10 +134,11 @@ const planSummary = ({ plan, snapshot }) => ({
     profile: t.profile,
     dependencies: t.dependencies,
     tools: t.tools,
-    inputs: t.inputs.map(({ path, sha256, generated }) => ({
+    inputs: t.inputs.map(({ path, sha256, generated, binding, bytes }) => ({
       path,
       sha256,
       generated,
+      ...(binding ? { binding, bytes } : {}),
     })),
   })),
 });
@@ -291,6 +295,10 @@ export function bindWorkbench(
       return manufacturingTool(active, name, a);
     }
     if (name === "evidence_import") return receiveEvidence(active, store, a);
+    if (name === "evidence_bundle") return bundleEvidence(store, a.id);
+    if (name === "input_bind") return bindInput(active, store, a);
+    if (name === "inspect_recorded")
+      return inspectRecorded(store, a, readArtifact);
     if (name === "environment_check") {
       const result = {
         adapters: Object.keys(adapters),
@@ -299,21 +307,42 @@ export function bindWorkbench(
       };
       if (a.target) {
         const { config } = await loadDesign(active);
+        if (!Object.hasOwn(config.targets, a.target))
+          throw problem(
+            "TARGET_UNAVAILABLE",
+            "No declared target for the selected workflow",
+            { target: a.target },
+          );
         for (const id of orderTasks(config, a.target)) {
           const definition = config.tasks[id],
             profile = config.tools?.[definition.tool];
           const entry = { task: id, adapter: definition.adapter, tools: [] };
+          if (definition.adapter === "gate-replay") {
+            entry.features = {
+              fourState: true,
+              mode: "functional",
+              sdf: false,
+              sampleRegions: false,
+            };
+            entry.inputs = [
+              ...(definition.inputBindings ?? []).map(
+                ({ path, sha256, id }) => ({ path, sha256, binding: id }),
+              ),
+              ...definition.options.sources,
+            ];
+          }
           try {
             const command = profile?.command || definition.options?.command;
             const commands = command
               ? [[command]]
               : await adapters[definition.adapter].tools(definition, active);
-            for (const [command] of commands) {
-              const path = await executable(command);
+            for (const [command, versionArgs] of commands) {
+              const fingerprint = await toolIdentity(command, versionArgs, {
+                probe: false,
+              });
               entry.tools.push({
-                command,
-                path: path || null,
-                available: !!path,
+                ...fingerprint,
+                path: fingerprint.path ?? null,
               });
             }
           } catch (error) {
@@ -492,8 +521,10 @@ export function bindWorkbench(
           if (e.code === "ENOENT") return null;
           throw e;
         });
-        if (!binding) return { state: "unknown" };
-        id = binding.id;
+        const { approvalJobForRequest } =
+          await import("../design/job-approval.js");
+        id = binding?.id ?? (await approvalJobForRequest(store, a.requestId));
+        if (!id) return { state: "unknown" };
       }
       return a.waitMs
         ? waitJob(store, id, { timeoutMs: a.waitMs, signal })
@@ -516,6 +547,7 @@ export function bindWorkbench(
           path: r.path,
           kind: r.kind,
           bytes: r.payload.bytes,
+          sha256: r.payload.sha256,
           snapshot: r.snapshot,
           resource: uri("artifacts", r.id, a.candidate, a.benchmarkJob),
         })),

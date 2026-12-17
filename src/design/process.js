@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { open, readFile, mkdir, readdir } from "node:fs/promises";
+import { open, readFile, mkdir, readdir, lstat } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { atomic, limits } from "./store.js";
 
@@ -52,7 +52,15 @@ export async function reapToken(token) {
 export async function execute(
   command,
   args,
-  { cwd, signal, timeoutMs = 3600000, env = {}, log, owners } = {},
+  {
+    cwd,
+    signal,
+    timeoutMs = 3600000,
+    env = {},
+    log,
+    owners,
+    capture = [],
+  } = {},
 ) {
   if (signal?.aborted) return { ok: false, reason: "cancelled", code: null };
   await mkdir(dirname(log), { recursive: true });
@@ -130,6 +138,21 @@ export async function execute(
       done();
     });
   });
+  const verifyCapture = async () => {
+    for (const { path, limit } of capture) {
+      const info = await lstat(path).catch((error) => {
+        if (error.code === "ENOENT") return null;
+        throw error;
+      });
+      if (info && (!info.isFile() || info.size > limit))
+        throw Error("Capture file is not regular or exceeds its limit");
+    }
+  };
+  const watch = capture.length
+    ? setInterval(() => {
+        verifyCapture().catch((error) => kill(error.message));
+      }, 100)
+    : null;
   timer = setTimeout(() => kill("timeout"), timeoutMs);
   const result = await new Promise((done) =>
     child.once("close", (code, termination) =>
@@ -137,6 +160,10 @@ export async function execute(
     ),
   );
   await registered;
+  clearInterval(watch);
+  await verifyCapture().catch((error) => {
+    reason ||= error.message;
+  });
   clearTimeout(timer);
   // Retain the escalation timer after cancellation: grandchildren may still run.
   if (reason && killer) await new Promise((done) => setTimeout(done, 550));

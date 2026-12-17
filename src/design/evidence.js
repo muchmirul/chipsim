@@ -157,12 +157,44 @@ export async function verifyEvidence(
         await verifyEvidence(store, input.artifact, seen, blobs);
       else if (input.sha256) await verifyBlob(input);
     }
+  } else if (r.format === "chipsim-evidence-bundle-archive") {
+    await verifyBlob(r.payload);
+    await verifyEvidence(store, r.evidence, seen, blobs);
+  } else if (r.format === "chipsim-input-binding") {
+    localPath(r.path);
+    await verifyBlob(r.payload);
+    if (r.provenance?.kind === "producer-artifact") {
+      const source = await store.get(r.provenance.artifact, "artifact");
+      if (
+        source.provenance !== "captured" ||
+        !source.producer ||
+        source.payload.sha256 !== r.payload.sha256 ||
+        source.payload.bytes !== r.payload.bytes
+      )
+        throw new Error(
+          "Bound producer artifact differs from the pinned payload",
+        );
+      await verifyEvidence(store, source.id, seen, blobs);
+    } else if (
+      r.provenance?.kind !== "historical-upload" ||
+      !r.provenance.original
+    )
+      throw new Error("Input binding requires original evidence provenance");
   } else if (
     ["chipsim-input-snapshot", "chipsim-workbench-revision"].includes(r.format)
   ) {
     for (const file of r.inputs) {
       localPath(file.path);
       await verifyBlob(file);
+      if (file.binding) {
+        const binding = await store.get(file.binding, "input-binding");
+        if (
+          binding.payload.sha256 !== file.sha256 ||
+          binding.payload.bytes !== file.bytes
+        )
+          throw new Error("Snapshot input differs from its input binding");
+        await verifyEvidence(store, binding.id, seen, blobs);
+      }
     }
   } else if (r.format === "chipsim-check") {
     for (const artifact of r.evidence)
@@ -234,7 +266,12 @@ export async function inspectArtifact(
   };
 }
 
-export async function exportEvidence(store, id, destination) {
+export async function exportEvidence(
+  store,
+  id,
+  destination,
+  { maxBytes = Infinity } = {},
+) {
   const seen = new Set();
   await verifyEvidence(store, id, seen);
   const root = resolve(destination);
@@ -257,6 +294,15 @@ export async function exportEvidence(store, id, destination) {
     )
       for (const file of r.inputs) blobs.set(file.sha256, file);
   }
+  const bytes = [...blobs.values()].reduce(
+    (total, blob) => total + blob.bytes,
+    0,
+  );
+  if (bytes > maxBytes)
+    throw Object.assign(
+      new Error("Evidence bundle exceeds the archive size limit"),
+      { code: "FILE_LIMIT" },
+    );
   for (const blob of blobs.values()) {
     await store.verifyBlob(blob);
     await copyFile(
@@ -348,7 +394,8 @@ export async function importEvidence(store, source) {
     await store.put(r.format.slice(8), r);
     return {
       id: manifest.root,
-      provenance: "captured",
+      provenance:
+        r.format === "chipsim-input-binding" ? r.provenance.kind : "captured",
       imported: manifest.records.length,
     };
   }

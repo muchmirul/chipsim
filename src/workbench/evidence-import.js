@@ -1,11 +1,12 @@
-import { mkdir, open, rm, mkdtemp } from "node:fs/promises";
+import { mkdir, rm, mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { hash, json, atomic, fileDigest } from "../design/store.js";
+import { hash, json, atomic } from "../design/store.js";
 import { importEvidence } from "../design/evidence.js";
 import { problem, withProjectLock } from "./files.js";
+import { receiveChunk } from "./resumable-upload.js";
 
 export function receiveEvidence(root, store, args) {
   return withProjectLock(root, async () => {
@@ -27,40 +28,8 @@ export function receiveEvidence(root, store, args) {
         "Upload request identifies another bundle",
       );
     if (state.complete) return state;
-    const handle = await open(path, "a+");
-    let nextOffset;
-    try {
-      const offset = args.offset ?? 0,
-        data = Buffer.from(args.data || "", "base64");
-      if (data.toString("base64") !== (args.data || "") || data.length > 65536)
-        throw problem("INVALID_CHUNK", "Invalid base64 chunk");
-      nextOffset = (await handle.stat()).size;
-      if (data.length) {
-        if (offset > nextOffset || offset + data.length > args.bytes)
-          throw problem("BYTE_RANGE", "Invalid upload offset");
-        const overlap = Math.min(nextOffset - offset, data.length);
-        const prefix = Buffer.alloc(overlap);
-        if (
-          (await handle.read(prefix, 0, overlap, offset)).bytesRead !==
-            overlap ||
-          !prefix.equals(data.subarray(0, overlap))
-        )
-          throw problem("EDIT_CONFLICT", "Conflicting upload bytes");
-        if (overlap < data.length) {
-          await handle.writeFile(data.subarray(overlap));
-          await handle.sync();
-          nextOffset = offset + data.length;
-        }
-      }
-    } finally {
-      await handle.close();
-    }
+    const nextOffset = await receiveChunk(path, args);
     if (!args.finish) return { ...state, nextOffset };
-    if (
-      nextOffset !== args.bytes ||
-      (await fileDigest(path)).sha256 !== args.sha256
-    )
-      throw problem("INCOMPLETE_UPLOAD", "Incomplete or corrupt evidence ZIP");
     const staged = await mkdtemp(join(dir, "staged-"));
     try {
       await promisify(execFile)(

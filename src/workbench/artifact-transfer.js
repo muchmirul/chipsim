@@ -22,7 +22,18 @@ async function block(handle, offset, bytes) {
 }
 
 async function indexArtifact(store, id) {
-  const record = await store.get(id, "artifact");
+  const record = await store.get(id);
+  if (
+    ![
+      "chipsim-artifact",
+      "chipsim-input-binding",
+      "chipsim-evidence-bundle-archive",
+    ].includes(record.format)
+  )
+    throw problem(
+      "UNSUPPORTED_ARTIFACT",
+      "Select an artifact or input binding ID",
+    );
   const { sha256, bytes } = record.payload;
   const digest = createHash("sha256"),
     blocks = [];

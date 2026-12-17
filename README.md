@@ -1,5 +1,7 @@
 # ChipSim
 
+Use [archived evidence inspection](docs/WORKBENCH_MCP.md#inspect-archived-evidence-and-replay-mapped-netlists) to recover historical logs and four-state VCD windows, or prepare a separately approved functional replay from a digest-bound netlist.
+
 Coding agents can choose a workflow, find the installed commands and learn what
 counts as evidence in the [ChipSim agent guide](docs/AGENT_GUIDE.md). Start with
 `chipsim agent help` in a shell or `chipsim_project` followed by

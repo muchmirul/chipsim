@@ -1,3 +1,5 @@
+import { executeAssembly, executeWireCheck } from "./bridge-adapters.js";
+import { executeReplay } from "./replay.js";
 import { leanInputs, replay, leanCheck } from "../leanhardware/adapter.js";
 import {
   readFile,
@@ -47,6 +49,15 @@ export const requiredObserverFeatures = (project) =>
     : [];
 
 export const adapters = {
+  "image-assemble": { tools: tool("python3") },
+  "wire-check": { tools: async () => [] },
+  "gate-replay": {
+    tools: async () => [
+      ["iverilog", ["-V"]],
+      ["vvp", ["-V"]],
+    ],
+  },
+  "replay-check": { tools: async () => [] },
   leanhardware: {
     tools: async () => [
       ["python3", ["--version"]],
@@ -279,6 +290,16 @@ export async function adapterInputs(task, root) {
     ])
       add(p);
   }
+  if (task.adapter === "image-assemble")
+    for (const pin of [o.assembler, o.source, ...(o.support || [])])
+      add(pin.path);
+  if (task.adapter === "wire-check") add(o.vectors);
+  if (task.adapter === "gate-replay")
+    for (const source of o.sources) add(source.path);
+  if (task.adapter === "replay-check") {
+    add(o.assessment.waveform);
+    add(o.assessment.xunit);
+  }
   if (task.adapter === "program-image") {
     add(o.contract);
     add(o.program);
@@ -307,7 +328,12 @@ export async function adapterInputs(task, root) {
   } else
     for (const key of ["config", "script", "rdl", "makefile", "linker"])
       add(o[key]);
-  return paths.filter((p) => !(task.bindings || []).some((b) => b.path === p));
+  return paths.filter(
+    (p) =>
+      ![...(task.bindings || []), ...(task.inputBindings || [])].some(
+        (b) => b.path === p,
+      ),
+  );
 }
 
 export function payloadKind(path, adapter) {
@@ -390,6 +416,49 @@ export async function normalizeChecks(
       evidence: ["out/program-validation.json"],
       assumptions: [],
     });
+  if (adapter === "image-assemble")
+    result.push(
+      check(
+        "image-assembly",
+        success ? "pass" : "fail",
+        "Pinned assembler, image, listing and row map",
+        ["out/image-assessment.json", "tool.log"],
+      ),
+    );
+  if (adapter === "wire-check")
+    result.push(
+      check(
+        "wire-framing",
+        success ? "pass" : "fail",
+        "Exact byte length and CRC-16/CCITT-FALSE fixture expectations",
+        ["out/wire-assessment.json"],
+      ),
+    );
+  if (["gate-replay", "replay-check"].includes(adapter)) {
+    const assessment = await json(
+      join(workspace, "out/replay-assessment.json"),
+    ).catch(() => null);
+    result.push({
+      ...check(
+        "replay-assessment",
+        assessment?.verdict ?? "inconclusive",
+        "Declared case IDs and exact-timestamp recorded witnesses",
+        [
+          "out/replay-assessment.json",
+          o.assessment.waveform,
+          o.assessment.xunit,
+        ],
+      ),
+      ...(assessment
+        ? {
+            evidenceClass: assessment.evidenceClass,
+            cases: assessment.cases,
+            missingCases: assessment.requiredMissing,
+            diagnostics: assessment.diagnostics,
+          }
+        : {}),
+    });
+  }
   result.push(
     check(
       "execution",
@@ -716,6 +785,10 @@ export async function executeAdapter(task, context) {
     o = def.options || {},
     adapter = def.adapter;
   const path = (p) => join(workspace, localPath(p));
+  if (adapter === "image-assemble") return executeAssembly(task, context);
+  if (adapter === "wire-check") return executeWireCheck(task, context);
+  if (["gate-replay", "replay-check"].includes(adapter))
+    return executeReplay(task, context);
   if (adapter === "tinytapeout-verify")
     return (await import("../manufacturing/verify.js")).executeVerification(
       task,
