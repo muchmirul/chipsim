@@ -2,7 +2,13 @@
 
 **2026-12-17 · Design proposal, not an implementation or run authorization.** Companion: `benchmark.md` in `protocol-emulator-asic-qwen`. The goal is to let an MCP client investigate the failed reset, score the missed STOP collision and demonstrate new protocols **without running any external step by hand**. Keep existing tools where they work. Add missing behavior behind declared ChipSim targets, not an arbitrary shell endpoint.
 
-## What is actually connected
+## Registration verified — 2026-12-17 (supersedes the missing-handle finding below)
+
+Use project `js-challenge-d07v2`. The existing project was registered in the local workspace; after MCP reload, discovery returned nine handles. `chipsim_project_preflight` confirmed the expected root, ID, observed revision `3a4ae8882005a457549cc8ba4adfb4b09b5aa3b339257b9e4244cee60e2d583b` and all seven independently pinned RTL hashes. Recheck identity on each installation. Do not build another registration mechanism for this local use case.
+
+**Start implementation at evidence binding.** All 422 listed artifacts were checked: eight intermediate `.nl.v` files, none matching the final 7,741,254-byte netlist. No named T1 verdict/log or VCD/FST was listed. The reviewed final netlist and T1 logs exist outside that artifact list. Bind them by digest, surface log-only evidence as such, and reject intermediate netlists. The current `simulation` target is RTL only; `release` binds `gate` to `physical`. Do not start either to obtain the old results.
+
+## Initial discovery (before registration)
 
 - Read-only discovery: installed ChipSim **1.0.0**; `chipsim_workspace_projects` returned the installed help’s expected version and inventory SHA-256 `682e10f562a9c0866addba34e507762a33f690f4e330ee1fd6ef8764b464aa44`. The live list advertised **57 tools**. This proves discovery, not working simulation.
 - **Blocked at identity:** none of the eight advertised handles identified the final `js-challenge-d07v2` project. Neither the earlier G4 cross-check nor a counter fixture is a substitute. No project was selected or launched. Do not conclude that the underlying files are absent or that an adapter is missing just because its name is not a top-level tool.
