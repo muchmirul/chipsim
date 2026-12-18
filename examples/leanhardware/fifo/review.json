@@ -1,0 +1,7 @@
+{
+  "status": "approved",
+  "reviewer": "ChipSim project owner",
+  "decision": "Approve both pilot contracts",
+  "contractSha256": "07f7b42d8ddddaa0ee4c77f809db09c9c98d90d119b57452ce43bf5f14099246",
+  "requirementsSha256": "7f4be782dd39006757993c0d29cb28b7cbab0b72679a8378c5aa456234a3109e"
+}

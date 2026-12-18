@@ -17,6 +17,8 @@ payloads to JSON.
 
 ## Start a project
 
+For an agent choosing where to start, use `chipsim workbench workflow_plan --project PROJECT` or the equivalent MCP tool. Pick a goal and use the stage playbooks to decide which targets and evidence the deliverable needs. `design plan` captures the execution plan for a configured target. [Digital chip lifecycle](CHIP_LIFECYCLE.md)
+
 Use `chipsim design guide [TOPIC]` and [input preparation](DESIGN_INPUTS.md)
 when starting from an idea or partial files. The optional recipes cover minimum
 files, testbenches, missing-input preparation and installed starter paths. The
@@ -205,6 +207,13 @@ Pinned tool executable hashes and reported versions are captured automatically.
 | `firmware`      | Declared `.c`/`.s`/`.S`, `linker`, optional `compiler`, `objcopy`, `flags`; `.asm` needs an explicit assembler task                            | `out/firmware.elf`, `.map`, `.bin`, byte-oriented `.hex`                                                                        |
 | `renode`        | `script` `.resc`, declared `.repl`, firmware, compiled HDL bridge                                                                              | Captured logs and outputs explicitly enabled by the script                                                                      |
 | `openroad-mcp`  | Finite `requests` array of `{name,arguments}` tool calls                                                                                       | `mcp-session.jsonl`, `mcp-results.json` and generated native files; `mcp`                                                       |
+
+The optional `leanhardware` adapter captures the RTL source and approved
+contract inputs. It regenerates the LeanSpec relation, imports the RTL and
+replays the fixed proof, emitting `lean-evidence/replay.json` and a
+`lean-refinement` check. Run `chipsim design guide leanhardware` for the
+configured inputs and [LeanHardware workflow](LEANHARDWARE.md) for the proof
+scope and native release policy.
 
 The `program-image` adapter is separate from `.chip` and native firmware;
 `design guide programmable` discovers its fixed-hardware starter. The

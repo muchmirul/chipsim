@@ -1,7 +1,13 @@
 import { receiveEvidence } from "./evidence-import.js";
 import { artifactReader } from "./artifact-transfer.js";
 import { workflowStatus } from "./workflow.js";
-import metadata from "../../package.json" with { type: "json" };
+import { projectPreflight } from "./preflight.js";
+import {
+  lifecycleResource,
+  lifecycleResources,
+  lifecycleUri,
+} from "./lifecycle-catalog.js";
+import { workflowPlan } from "./lifecycle.js";
 import { realpath, lstat, readFile, open } from "node:fs/promises";
 import { dirname, join, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +17,7 @@ import {
   orderTasks,
   executable,
 } from "../design/project.js";
-import { Store, localPath, json, hash } from "../design/store.js";
+import { Store, localPath, json } from "../design/store.js";
 import {
   startJob,
   jobStatus,
@@ -28,8 +34,8 @@ import {
 } from "../design/evidence.js";
 import { checksForTarget, compareRuns } from "../design/service.js";
 import { adapters } from "../design/adapters.js";
-import { workbenchTools, validate } from "./schema.js";
-import { agentDocumentation } from "../agent/discovery.js";
+import { workbenchIdentity, workbenchTools, validate } from "./schema.js";
+import { agentDocumentation, agentGuideResources } from "../agent/discovery.js";
 import {
   fileList,
   fileSearch,
@@ -56,23 +62,6 @@ import {
 export const guidePath = fileURLToPath(
   new URL("../../docs/WORKBENCH_MCP.md", import.meta.url),
 );
-const guides = {
-  connections: "AGENT_CONNECTIONS.md",
-  quickstart: "AGENT_QUICKSTART.md",
-  control: "AGENT_CONTROL.md",
-  native: "AGENT_EXTENSIONS.md",
-  workbench: "WORKBENCH_MCP.md",
-  design: "DESIGN.md",
-  inputs: "DESIGN_INPUTS.md",
-  hdl: "HDL.md",
-  debug: "HDL_DEBUG.md",
-  physical: "TINYTAPEOUT.md",
-  manufacturing: "MANUFACTURING.md",
-  reliability: "MCP_RELIABILITY.md",
-  evolution: "EVOLUTION.md",
-  "evolution-objectives": "EVOLUTION_OBJECTIVES.md",
-  circuit: "CONNECTED_CIRCUITS.md",
-};
 const starterFiles = [
   "README.md",
   "chipsim.design.json",
@@ -86,12 +75,13 @@ const starterFiles = [
   "synthesis.ys",
 ];
 export const workbenchResources = [
+  ...lifecycleResources,
   ...agentDocumentation.map((name) => ({
     uri: "chipsim://docs/" + name,
     name,
     mimeType: "text/markdown",
   })),
-  ...Object.entries(guides).map(([topic, file]) => ({
+  ...Object.entries(agentGuideResources).map(([topic, file]) => ({
     uri: "chipsim://guide/" + topic,
     name: file,
     mimeType: "text/markdown",
@@ -160,16 +150,24 @@ export async function createWorkbench(path) {
       } catch (e) {
         throw problem("INVALID_ARGUMENTS", e.message);
       }
-      let active = await candidateRoot(root, args.candidate);
-      if (args.benchmarkJob) {
-        const { benchmarkInspectionProject } = await import("../benchmark/service.js");
-        args = { ...args };
-        active = await benchmarkInspectionProject(
-          new Store(active), args.benchmarkJob, name, args,
-        );
+      let output;
+      if (name === "project_preflight") {
+        output = await projectPreflight(root, args);
+      } else {
+        let active = await candidateRoot(root, args.candidate);
+        if (args.benchmarkJob) {
+          const { benchmarkInspectionProject } =
+            await import("../benchmark/service.js");
+          args = { ...args };
+          active = await benchmarkInspectionProject(
+            new Store(active),
+            args.benchmarkJob,
+            name,
+            args,
+          );
+        }
+        output = await perform(name, args, active, new Store(active), signal);
       }
-      const store = new Store(active);
-      const output = await perform(name, args, active, store, signal);
       if (Buffer.byteLength(JSON.stringify(output)) > 524288)
         throw problem(
           "RESPONSE_LIMIT",
@@ -272,6 +270,7 @@ export async function createWorkbench(path) {
     }
     if (name === "artifact_read") return readArtifact(store, a);
     if (name === "workflow_status") return workflowStatus(active, a);
+    if (name === "workflow_plan") return workflowPlan(root, active, a);
     if (name === "resource_read") return resource(a.uri, a.candidate);
     if (name === "project") {
       let config, diagnostic;
@@ -282,8 +281,7 @@ export async function createWorkbench(path) {
       }
       const current = await revision(active);
       return {
-        serverVersion: metadata.version,
-        toolInventorySha256: hash(JSON.stringify(workbenchTools)),
+        ...workbenchIdentity,
         root: active,
         candidate: a.candidate || null,
         id: config?.id,
@@ -307,6 +305,7 @@ export async function createWorkbench(path) {
             "Only explicit connected-circuit contracts support hypothetical evaluation; RTL/netlist queries are static or recorded",
         },
         guide: "chipsim://guide/workbench",
+        lifecycle: lifecycleUri,
       };
     }
     if (name === "file_list") return fileList(active, a);
@@ -565,6 +564,20 @@ export async function createWorkbench(path) {
     if (parsed.protocol !== "chipsim:")
       throw new Error("Expected chipsim resource URI");
     if (
+      parsed.host === "guide" &&
+      (parsed.pathname === "/lifecycle" ||
+        parsed.pathname.startsWith("/lifecycle/"))
+    ) {
+      const guide = lifecycleResource(parsed.pathname);
+      if (!guide || parsed.search || parsed.hash)
+        throw Error("Unknown lifecycle resource");
+      return {
+        uri: value,
+        mimeType: "application/json",
+        text: JSON.stringify(guide),
+      };
+    }
+    if (
       parsed.host === "docs" &&
       agentDocumentation.includes(parsed.pathname.slice(1))
     )
@@ -590,14 +603,14 @@ export async function createWorkbench(path) {
     }
     if (
       parsed.host === "guide" &&
-      Object.hasOwn(guides, parsed.pathname.slice(1))
+      Object.hasOwn(agentGuideResources, parsed.pathname.slice(1))
     )
       return {
         uri: value,
         mimeType: "text/markdown",
         text: await readFile(
           new URL(
-            "../../docs/" + guides[parsed.pathname.slice(1)],
+            "../../docs/" + agentGuideResources[parsed.pathname.slice(1)],
             import.meta.url,
           ),
           "utf8",

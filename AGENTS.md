@@ -4,13 +4,22 @@ ChipSim is a local TUI hardware behavior workbench. The terminal is the only int
 
 ## Read first
 
+Start with the [ChipSim agent guide](docs/AGENT_GUIDE.md) for the workflow map,
+project and evidence contracts, and source layout. Use `chipsim agent help`
+for the installed copy or read `chipsim://guide/agent` on MCP. The following
+guides cover the selected workflow in depth.
+
 - `docs/AGENT_CONNECTIONS.md`: choose CLI, Pi/prime-agent native tools or the
   optional MCP stdio server. Installed `agent help` returns current `connections`,
   documentation and example paths. Keep `src/agent/discovery.js`, generated
   context, prepared-project copies and MCP resources synchronized.
 - `docs/WORKBENCH_MCP.md`: project file edits/CAS, candidates, durable request
   IDs, verified hardware/source/trace inspection and bounded MCP resources.
-- `docs/MANUFACTURING.md`: explicit managed setup, profile-backed digital development, required release checks, validated submission archives and binary MCP retrieval.
+- `docs/CHIP_LIFECYCLE.md`: goal-scoped planning for partial work and the full
+  digital chip lifecycle. Use the live `workflow_plan` catalog and its stage
+  playbooks to choose evidence and next actions.
+- `docs/MANUFACTURING.md` covers explicit managed setup, profile-backed digital development, required release checks, validated submission archives and binary MCP retrieval.
+- `docs/LEANHARDWARE.md` covers pinned LeanSpec replay, approved contracts, all-trace RTL proofs, requirement evidence and the counter/XOR and FIFO manufacturing pilots.
 - `docs/TINYTAPEOUT.md`: the separate pinned local physical adapter and native
   precheck; external tools/PDK are explicit prerequisites.
 
@@ -78,19 +87,28 @@ It covers both ordinary implementation and external evolutionary search. Start
 with `chipsim agent help` and `chipsim design commands`; use their installed
 paths and argument contracts rather than guessing flags or tool availability.
 Read [agent connections](docs/AGENT_CONNECTIONS.md) for transport selection.
-`workbench tools` discovers shared schemas; native names use
+On MCP, confirm the bound root with `chipsim_project`. Use project preflight if
+the server advertises it for a known root or frozen sources. `workbench tools`
+discovers shared schemas. Native names use
 `chipsim_workbench_TOOL`, MCP names use `chipsim_TOOL` in one bound project.
+Compare the live MCP server's `serverVersion` and `toolInventorySha256` with
+`chipsim agent help` → `connections.mcp.expectedIdentity` for the intended
+installation. Use `connections.lifecycle` for the planner command, native tool,
+MCP tool and catalog URI. Reconnect to the same project to resume accepted jobs.
 The MCP tool list is not the complete CLI command list. Native tools invoke the
 packaged CLI through Node; do not run managed workers inside a host executable.
 
 - Identify the project, requested artifact, acceptance checks, allowed changes
   and resource limits. Inspect existing inputs before creating missing ones.
+  For digital chip development, select the requested goal with `workflow_plan`
+  and open its stage playbooks. If `bootstrapRecovery` is present, recover
+  using the original bootstrap journal and request parameters.
   `agent context` is for catalog chips/models or prepared PDF projects, not any
   arbitrary RTL directory. Use `design guide/status/plan` for design projects.
-- When live visibility is requested, start or explicitly resume a work session,
-  save its UUID, and give the user `chipsim --agent PROJECT`. Publish concise
-  plan/edit/tool/candidate/evaluation events at meaningful milestones. Publishing
-  an event does not execute the action; never report an action as done first.
+- Track managed work with job status and log cursors. Open existing agent
+  Activity with `chipsim --agent PROJECT`. The manual `work-start` and
+  `work-event` writers are deprecated. Use Pi Durable only when the user
+  explicitly asks to use it or requests an action on a Pi Durable job.
 - Use the managed design job API for reproducible tool execution. Retain project
   plus job/run/artifact IDs, inspect actual checks and logs, and report failed or
   inconclusive outcomes. Job acceptance, process completion and target readiness
@@ -214,6 +232,10 @@ If a manual does not specify enough behavior, report the gap and offer an explic
 - Sanitize imported document/model text before terminal rendering. Validate geometry and references before displaying imported models. Do not trust document metadata or imported JSON.
 
 ## Finishing changes
+
+Keep the agent guide, installed discovery, prepared-project copies and MCP
+resources in sync when adding a workflow. Test discoverability through the
+packed CLI and MCP rather than assuming the guide is visible.
 
 For changes that affect MCP, update the agent-facing behavior under
 `chipsim://guide/workbench` in `docs/WORKBENCH_MCP.md`. If the tool contracts

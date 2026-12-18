@@ -1,5 +1,6 @@
 import { createWorkbench } from "./service.js";
-import { workbenchTools } from "./schema.js";
+import { workbenchIdentity, workbenchTools } from "./schema.js";
+import { lifecycleDiscovery } from "../agent/discovery.js";
 async function inputJSON(value = "{}") {
   if (value !== "-") return JSON.parse(value);
   const chunks = [];
@@ -25,6 +26,8 @@ export async function main(args) {
           result: {
             usage:
               "chipsim workbench TOOL --project DIRECTORY --input JSON|-\nUse --input - for bounded UTF-8 JSON from stdin (8 MiB transport; normal tool limits still apply).\nchipsim mcp --project DIRECTORY (optional extensions/mcp npm ci)",
+            ...workbenchIdentity,
+            lifecycle: lifecycleDiscovery(),
             tools: workbenchTools,
           },
         },

@@ -13,6 +13,11 @@ The work-journal commands below are CLI/native tools. The MCP server exposes
 the workbench family for project files, durable jobs and evidence; it does not
 implicitly expose `work-start`, `work-event` or `work-status` as MCP tools.
 
+For a digital chip request, derive the work scope with `workflow_plan`. Carry
+the selected project, candidate, request ID and run into any progress report.
+Use the native job and evidence tools to verify execution outcomes.
+[Digital chip lifecycle](CHIP_LIFECYCLE.md)
+
 The manual `work-start` and `work-event` writers emit deprecation warnings this release. Track new managed hardware jobs with `chipsim_job_status` and `chipsim_job_logs`. Track explicitly requested persistent goals with Pi Durable's `job_status`. Use `chipsim benchmark` or the [MCP benchmark tools](EVOLUTION.md#score-a-candidate-over-mcp) for standalone measurements. Existing journals are readable through the Activity view and `work-status`.
 
 ## What this controls

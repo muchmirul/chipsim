@@ -5,6 +5,7 @@ import { loadDesign, verifyDependencies } from "../design/project.js";
 import { releaseStatus } from "../manufacturing/release.js";
 import { verifyEvidence } from "../design/evidence.js";
 import { manufacturingProfile } from "../manufacturing/profiles.js";
+import { pendingBootstrapReceipts } from "../manufacturing/bootstrap.js";
 import { checksForTarget, projectSummary } from "../design/service.js";
 const terminal = new Set(["completed", "failed", "cancelled", "interrupted"]);
 const action = (tool, args = {}, needs = []) => ({
@@ -52,19 +53,10 @@ export async function workflowStatus(root, args) {
   const preparation = {
     environment: null,
     bootstrap: false,
-    pendingBootstrapRequests: [],
+    pendingBootstrapRequests: (await pendingBootstrapReceipts(root)).map(
+      ({ receipt }) => receipt,
+    ),
   };
-  let receipts = [];
-  try {
-    receipts = await readdir(join(root, ".chipsim/bootstrap-requests"));
-  } catch (e) {
-    if (e.code !== "ENOENT") throw e;
-  }
-  for (const name of receipts.filter((n) => /^[a-f0-9]{64}\.json$/.test(n))) {
-    const receipt = await json(join(root, ".chipsim/bootstrap-requests", name));
-    if (!receipt.complete)
-      preparation.pendingBootstrapRequests.push(name.slice(0, -5));
-  }
   if (active) {
     stage = "job-active";
     nextActions = [

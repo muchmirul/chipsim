@@ -10,16 +10,23 @@ and `capabilityContracts` paths. These labels do not establish verification.
 
 ## Install and connect
 
-Open `chipsim_project({})` first. Confirm the returned `root` before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. For one-file scoring read `chipsim://guide/evolution`. For persistent search and goal tracking, use the separately registered Pi Durable connection when requested.
+Read the [ChipSim agent guide](AGENT_GUIDE.md) through `chipsim://guide/agent`
+to choose the workflow. When using an older running server, read the available
+quickstart at `chipsim://guide/quickstart` and check its live inventory before
+using a recipe or tool. `chipsim://guide/recipes?topic=leanhardware` discovers the
+optional proof recipe on installations that support it.
+
+Open `chipsim_project({})` first. Confirm the returned `root` before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. For digital chip development, open `chipsim://guide/lifecycle` and call `chipsim_workflow_plan({})` to discover goals. For one-file scoring read `chipsim://guide/evolution`. Use the separately registered Pi Durable connection for persistent search and goal tracking when requested.
 
 ### Check your connection's version
 
-This guide describes ChipSim `0.3.0` with **40 MCP tools** and
-`toolInventorySha256` `c60f0c84932a2ad70116c61df48a773308e06dc1d2400b86199e50ddaae596f5`.
+This guide describes ChipSim `0.3.0` with **42 MCP tools** and
+`toolInventorySha256` `5435d68345283d3c1f80d64c342011d729b3a07ce38991821fb3136e19a90eb0`.
 Compare both `serverVersion` and `toolInventorySha256` in the `chipsim_project`
-result. Source checkouts can change their tools within the same package version.
-A running stdio server keeps the tool definitions it loaded at startup, while
-a guide read can pick up newer files from disk.
+result with current `agent help` → `connections.mcp.expectedIdentity` from the
+intended installation. Source checkouts can change their tools within the same
+package version. A running stdio server keeps the tool definitions it loaded at
+startup, while a guide read can pick up newer files from disk.
 
 If either value differs, reconnect the ChipSim MCP session so the client starts
 a fresh server from the intended installation. Call `chipsim_project` again
@@ -31,6 +38,9 @@ to reload the MCP session before using any newly advertised operation.
 
 ### Changes in this inventory
 
+- Use `chipsim_workflow_plan` and `chipsim://guide/lifecycle` for a goal-scoped digital chip workflow. Match the selected project and candidate with preflight, then check stage evidence and follow the suggested actions. [Digital chip lifecycle](CHIP_LIFECYCLE.md)
+- Use `chipsim_project_preflight` to reject the wrong connection, unexpected
+  project ID or revision, or missing/changed frozen source files before work.
 - Use `chipsim_environment_check` to inspect prerequisites before setup.
 - Recover isolated work with `chipsim_candidate_list`, review it with
   `chipsim_candidate_diff`, and apply it with `chipsim_candidate_apply`.
@@ -94,13 +104,53 @@ Hosts that expose tools without resource APIs can call
 workbench result envelope and uses the same resource allowlist and bounds.
 Put candidate and paging parameters in project resource URIs. Native stage artifact URIs may also carry `benchmarkJob`. Read `candidateResource` when benchmark preparation returns it. Resource reads are scoped to this server.
 
+## Check a known project or frozen source set
+
+Call `chipsim_project_preflight` before editing or running a known design. Pass
+one or more of `expectedRoot`, `expectedId`, `expectedRevision`, and
+`expectedFiles`, using values from your intended project or an independent
+frozen manifest. Do not copy the expected hashes from the connection you are
+checking.
+
+```javascript
+chipsim_project_preflight({
+  expectedRoot: "/absolute/frozen-project",
+  expectedFiles: [{ path: "rtl/top.sv", sha256: expectedTopSha256 }],
+});
+```
+
+- `expectedRoot` compares the exact canonical directory bound at server startup.
+  It is **not** a selector. On `PROJECT_ROOT_MISMATCH`, use a separately named
+  connection launched with `chipsim mcp --project /absolute/frozen-project`. The
+  original connection is neither changed nor redirected.
+- `expectedId` checks the ID from valid design and lock manifests. Missing or
+  invalid manifests make the ID unavailable. Omit this assertion for a raw
+  source directory. `expectedRevision` checks the ChipSim digest reported by
+  `chipsim_project`, not a Git commit hash.
+- `expectedFiles` takes 1–64 unique project-relative paths (up to 1024 characters
+  each) with lowercase SHA-256 digests. Include the top-level module and every
+  required source. If a revision is requested, hashes come from the same revision
+  scan. Otherwise only those files are read using the 1 MiB UTF-8 file limit.
+  `PROJECT_SOURCE_MISMATCH` reports `match`, `changed`, or `missing` for each path
+  under `error.details.files`. Unsafe paths and unreadable files fail the call.
+- To check a candidate, pass its `candidate` ID. The bound `root` is still the
+  parent connection; `activeRoot` is the selected candidate directory. Use the
+  same candidate on follow-up calls.
+
+The tool also works as `chipsim workbench project_preflight --project DIRECTORY`
+with `--input JSON` or `--input -`. It creates no snapshot or job. A match is
+source provenance for the requested scope, not behavioral verification or a
+lock against subsequent edits. Inspect the captured plan or run inputs before
+claiming that a job used those bytes.
+
 ## Find the right tool
 
 Use the `chipsim_` prefixes for the operations in this table. The live inventory determines what's available, including `environment_check`, `candidate_list`, `candidate_diff`, `candidate_apply` and `evidence_import`. Check `tools/list` when reconnecting to a different installation.
 
 | Need | Operations |
 | --- | --- |
-| Inspect project and tool prerequisites | `project`, `environment_check`, `workflow_status`, `resource_read` |
+| Inspect project, frozen inputs and tool prerequisites | `project`, `project_preflight`, `environment_check`, `workflow_status`, `resource_read` |
+| Plan a digital chip deliverable | `workflow_plan`, then its stage resources under `chipsim://guide/lifecycle` |
 | Find, read and edit project text | `file_list`, `file_read`, `file_search`, `file_write`, `revision` |
 | Work in a candidate and apply a reviewed change | `candidate_create`, `candidate_list`, `candidate_diff`, `candidate_apply` |
 | Plan and run a design target | `validate`, `plan`, `job_start`, `job_status`, `job_logs`, `job_cancel`, `job_retry`, `checks` |
@@ -256,6 +306,13 @@ requires the selected profile's minimum checks and complete native files.
 
 ## Guided workflow and resumable client
 
+Use `workflow_plan` to select stages for the requested deliverable. For example,
+`chipsim_workflow_plan({goal:"tapeout",profile:"tinytapeout-ihp-v1"})` guides a
+local submission archive, including the required profile and release evidence.
+If `bootstrapRecovery` is present, recover the original `project_bootstrap`
+request from the journal using its original parameters. Choose a new request ID
+for a genuinely new submission. [Digital chip lifecycle](CHIP_LIFECYCLE.md)
+
 `workflow_status` inspects persisted jobs, the bound project/candidate, release
 blockers and suggested explicit actions. It does not start jobs or repair locks.
 YAML metadata requiring a configured parser is deferred to an explicit
@@ -317,3 +374,7 @@ Use `candidate_create` with a stable `requestId` to recover the same candidate a
 1. Read `candidate_diff` for the candidate's base revision, current revision and changed file digests. Page through all changes and read candidate file contents as needed.
 2. Send `candidate_apply` with `candidate`, `expectedRevision` equal to the base, and `expectedCandidateRevision` equal to the reviewed revision. The destination is the candidate's original parent. A conflicting edit returns `EDIT_CONFLICT`. Accepted changes have a recovery receipt in the destination until its revision matches the selected candidate.
 3. To deliver manufacturing evidence to a second project, read the package job's `evidence.zip` with `artifact_read` and pass each chunk's `offset` and base64 `data` to the receiving project's `evidence_import`. Use the same `requestId`, whole-file `sha256` and total `bytes` throughout. Omit data to query the next offset after a reconnect. Use `finish:true` on the final chunk. The receiver validates the ZIP and its complete evidence closure before publishing its root. Verify the returned ID with `evidence`.
+
+## Reviewed Lean evidence in a manufacturing run
+
+Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.

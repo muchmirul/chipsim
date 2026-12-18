@@ -1,11 +1,18 @@
 # ChipSim as a coding-agent tool
 
-[AGENT_CONNECTIONS.md](AGENT_CONNECTIONS.md) is the connection entry point.
+Use the [ChipSim agent guide](AGENT_GUIDE.md) to choose a workflow and the [connection guide](AGENT_CONNECTIONS.md) to choose a transport.
 Installed help and generated model context expose `connections`; installed help,
 prepared-project copies and MCP guide resources share one documentation catalog.
 Use current installed help when an older prepared project's copies differ.
 
-For agents using only MCP, [WORKBENCH_MCP.md](WORKBENCH_MCP.md) describes root-bound file editing, isolated candidates, request-id deduplication, durable jobs and linked evidence inspection. `chipsim workbench tools` exposes the same typed contracts locally. Optional `chipsim mcp --project PATH` uses the separately installed official SDK; the standalone CLI still needs no runtime npm packages.
+For agents using only MCP, [WORKBENCH_MCP.md](WORKBENCH_MCP.md) describes frozen-source preflight, root-bound file editing, isolated candidates, request-id deduplication, durable jobs and linked evidence inspection. `chipsim workbench tools` exposes the same typed contracts locally. Optional `chipsim mcp --project PATH` uses the separately installed official SDK; the standalone CLI still needs no runtime npm packages.
+
+For a digital chip project, discover the planner under `connections.lifecycle`
+in `chipsim agent help`. Call `chipsim workbench workflow_plan --project PROJECT`
+in a shell or `chipsim_workflow_plan({})` on the verified MCP connection to list
+the outcomes. Select a goal, prepare its inputs and follow explicit managed
+actions. Read the selected run's checks and artifacts before reporting the
+delivery. [Digital chip lifecycle](CHIP_LIFECYCLE.md) · [MCP connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
 
 For developer-authored CSV register maps and stimulus schedules, use
 `chipsim table help` and [CSV_INPUTS.md](CSV_INPUTS.md). `table registers` creates

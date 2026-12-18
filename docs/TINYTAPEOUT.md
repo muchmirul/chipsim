@@ -6,6 +6,11 @@ native precheck. It never uploads a submission. KLayout remains the external
 physical viewer. Current support is explicitly `ihp-sg13cmos5l`; other processes
 must use their own declared adapters until their flow is integrated and tested.
 
+For agent-guided physical work, select `physical`, `timing`, or `tapeout` in
+`workflow_plan` for the intended project. A local tapeout archive follows the
+managed manufacturing release checks. Use this guide for the native adapter's
+input and evidence contract. [Lifecycle planner](CHIP_LIFECYCLE.md) · [Managed manufacturing](MANUFACTURING.md)
+
 A project contains `info.yaml`, `src/` (RTL and explicit flow configuration), a
 tracked public `tt/` support-tools checkout exported without Git internals, and
 `flow-pins.json`. The latter records full 40-character `templateRevision`,

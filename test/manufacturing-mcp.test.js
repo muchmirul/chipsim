@@ -1,18 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdtemp, writeFile, cp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { pathToFileURL } from "node:url";
 import * as counter from "./fixtures/manufacturing.mjs";
 import { extraFixture } from "./fixtures/manufacturing-extra.mjs";
 const fixtureName = process.env.CHIPSIM_MANUFACTURING_FIXTURE || "counter";
 const fixture = fixtureName === "counter" ? counter : extraFixture(fixtureName);
-const { manufacturingMetadata, cases, counterRTL, counterTestbench } = fixture;
+const {
+  manufacturingMetadata,
+  cases,
+  pilotAcceptance,
+  counterRTL,
+  counterTestbench,
+} = fixture;
 const mutation = fixture.mutation || ["count + 1", "count + 2"];
 const enabled = process.env.CHIPSIM_TEST_MANUFACTURING === "1";
+const cli =
+  process.env.CHIPSIM_TEST_MANUFACTURING_CLI ||
+  new URL("../scripts/chipsim.mjs", import.meta.url).pathname;
 test(
   "official SDK: empty project and managed setup through native manufacturing archive retrieval",
   { skip: !enabled, timeout: 14400000 },
@@ -22,6 +32,7 @@ test(
       process.env.CHIPSIM_MANUFACTURING_CACHE ||
       (await mkdtemp(join(tmpdir(), "chipsim-manufacturing-cache-")));
     console.log("Native MCP manufacturing evidence:", root, "cache:", cache);
+    console.log("Native MCP server:", cli);
     const { Client } =
       await import("../extensions/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js");
     const { StdioClientTransport } =
@@ -34,12 +45,7 @@ test(
       await client.connect(
         new StdioClientTransport({
           command: process.execPath,
-          args: [
-            new URL("../scripts/chipsim.mjs", import.meta.url).pathname,
-            "mcp",
-            "--project",
-            projectRoot,
-          ],
+          args: [cli, "mcp", "--project", projectRoot],
           env: { ...process.env, CHIPSIM_MANUFACTURING_CACHE: cache },
           stderr: "pipe",
         }),
@@ -77,6 +83,12 @@ test(
     };
     const profiles = await call("manufacturing_profiles");
     const profile = profiles.profiles[0].id;
+    const initial = await call("workflow_plan", { goal: "tapeout", profile });
+    assert.ok(
+      initial.nextActions.some(
+        (action) => action.tool === "chipsim_environment_setup",
+      ),
+    );
     const setup = await call("environment_setup", {
       profile,
       requestId: "setup",
@@ -152,15 +164,103 @@ test(
       new RegExp(fixture.failurePattern || "counter/wrap failed"),
     );
     assert.ok(failure.diagnostics.some((d) => d.category === "assertion"));
+    if (process.env.CHIPSIM_TEST_LEANHARDWARE === "1") {
+      const { attachLeanProfile } =
+        await import("../src/leanhardware/profile.js");
+      const directory = "formal/lean";
+      await cp(
+        new URL(
+          "../examples/leanhardware/" + fixtureName + "/",
+          import.meta.url,
+        ),
+        join(root, directory),
+        { recursive: true },
+      );
+      const requirements = JSON.parse(
+        await readFile(join(root, directory, "requirements.json")),
+      );
+      const design = JSON.parse(
+        (await call("file_read", { path: "chipsim.design.json" })).text,
+      );
+      const acceptance = structuredClone(pilotAcceptance);
+      attachLeanProfile(design, acceptance, { ...requirements, directory });
+      await update("chipsim.design.json", JSON.stringify(design));
+      await update("acceptance.json", JSON.stringify(acceptance));
+      const negative = await finish(
+        await call("job_start", {
+          target: "proof",
+          requestId: "defective-proof",
+        }),
+      );
+      assert.equal(negative.state, "failed");
+      const checks = await call("checks", {
+        target: "proof",
+        run: negative.run,
+      });
+      assert.ok(
+        checks.checks.some(
+          (c) =>
+            c.name === "lean-refinement" &&
+            c.context?.status === "unproved" &&
+            c.context?.phase === "Proof",
+        ),
+        "The defect must fail a proof on imported RTL: " +
+          JSON.stringify(checks),
+      );
+    }
     await update("src/project.v", counterRTL);
+    if (
+      process.env.CHIPSIM_TEST_LEANHARDWARE === "1" &&
+      fixtureName === "counter"
+    ) {
+      const proof = await finish(
+        await call("job_start", {
+          target: "proof",
+          requestId: "approved-proof",
+        }),
+      );
+      assert.equal(proof.state, "completed");
+      assert.equal(proof.ready, true);
+      const proofPlan = await call("workflow_plan", {
+        goal: "formal",
+        run: proof.run,
+      });
+      assert.equal(proofPlan.status, "complete");
+      assert.equal(proofPlan.profile, null);
+      assert.ok(
+        proofPlan.stages[0].evidence.checks.some(
+          (check) => check.name === "lean-refinement",
+        ),
+      );
+    }
     const released = await finish(
       await call("job_start", { target: "release", requestId: "release" }),
     );
     assert.equal(released.state, "completed", JSON.stringify(released));
-    assert.equal(
-      (await call("release_status", { run: released.run })).ready,
-      true,
-    );
+    const status = await call("release_status", { run: released.run });
+    assert.equal(status.ready, true, JSON.stringify(status.blockers));
+    if (process.env.CHIPSIM_TEST_LEANHARDWARE === "1") {
+      assert.equal(released.tasks.lean.state, "completed");
+      assert.deepEqual(status.verification.requirements.unmapped, []);
+      for (const [id, names] of Object.entries(pilotAcceptance.requirements)) {
+        const results = status.verification.requirementResults.filter(
+          (r) => r.id === id,
+        );
+        assert.deepEqual(results.map((r) => r.kind).sort(), [
+          "gate",
+          "lean-refinement",
+          "rtl",
+        ]);
+        for (const result of results) {
+          assert.equal(result.verdict, "pass");
+          assert.deepEqual(result.cases, names);
+        }
+        assert.equal(
+          results.find((r) => r.kind === "lean-refinement").theorem,
+          "Release.admitted",
+        );
+      }
+    }
     const originalConfig = await call("file_read", {
       path: "chipsim.design.json",
     });
@@ -175,6 +275,16 @@ test(
       (await call("release_status", { run: released.run })).ready,
       false,
     );
+    const stale = await call("workflow_plan", {
+      goal: "tapeout",
+      run: released.run,
+    });
+    assert.equal(stale.stages[0].status, "stale");
+    assert.ok(
+      stale.nextActions.every(
+        (action) => action.tool !== "chipsim_release_package",
+      ),
+    );
     const blocked = await finish(
       await call("release_package", {
         run: released.run,
@@ -183,6 +293,15 @@ test(
     );
     assert.equal(blocked.state, "failed");
     await update("chipsim.design.json", originalConfig.text);
+    const beforePackaging = await call("workflow_plan", {
+      goal: "tapeout",
+      run: released.run,
+    });
+    assert.ok(
+      beforePackaging.nextActions.some(
+        (action) => action.tool === "chipsim_release_package",
+      ),
+    );
     const weakened = JSON.parse(originalConfig.text);
     weakened.targets.release.requiredChecks = ["physical:outputs"];
     await update("chipsim.design.json", JSON.stringify(weakened));
@@ -226,6 +345,31 @@ test(
       }),
     );
     assert.equal(packaged.state, "completed", JSON.stringify(packaged));
+    const deliveryPlan = await call("workflow_plan", {
+      goal: "tapeout",
+      run: released.run,
+    });
+    assert.equal(
+      deliveryPlan.status,
+      "complete",
+      JSON.stringify(
+        deliveryPlan.stages.map(({ status, reason }) => ({ status, reason })),
+      ),
+    );
+    assert.equal(deliveryPlan.stages[0].evidence.packageRun, packaged.run);
+    const full = await call("workflow_plan", {
+      goal: "lifecycle",
+      run: released.run,
+    });
+    assert.equal(full.status, "open");
+    assert.equal(
+      full.stages.find((stage) => stage.id === "signoff").status,
+      "verified",
+    );
+    assert.equal(
+      full.stages.find((stage) => stage.id === "manufacturing").status,
+      "missing",
+    );
     const artifacts = [];
     let offset = 0;
     do {
@@ -311,13 +455,16 @@ test(
       "import zipfile,sys,json,hashlib; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('release-manifest.json')); assert all(hashlib.sha256(z.read(f['path'])).hexdigest()==f['sha256'] for f in m['members']); assert any(n.endswith('.gds') for n in z.namelist())",
       retrieved,
     ]);
-    const { runtimeIdentity } = await import("../src/design/project.js");
+    const { runtimeIdentity } = await import(
+      new URL("../src/design/project.js", pathToFileURL(cli))
+    );
     const acceptance = {
       fixture: fixtureName,
       raceScenarios,
       ...(importReceipt ? { importReceipt } : {}),
       root,
       cache,
+      server: cli,
       runtime: await runtimeIdentity(),
       profile: profiles.profiles[0].id,
       digest: profiles.profiles[0].digest,

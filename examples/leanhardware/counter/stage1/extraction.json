@@ -1,0 +1,107 @@
+{
+  "design": "tt_um_chipsim_delivery_counter",
+  "source": "Reviewed ChipSim pin requirements",
+  "clauses": [
+    {
+      "id": "COUNTER",
+      "kind": "transition",
+      "text": "On each rising edge, synchronous active-low reset clears the 8-bit counter. Otherwise enable increments modulo 256 and disabled holds. Drive the count on uo_out.",
+      "span": [
+        9,
+        170
+      ],
+      "reading": "On each rising edge, synchronous active-low reset clears the 8-bit counter. Otherwise enable increments modulo 256 and disabled holds. Drive the count on uo_out.",
+      "status": "fixed"
+    },
+    {
+      "id": "XOR",
+      "kind": "interface",
+      "text": "Drive ui_in XOR uio_in on uio_out and all ones on uio_oe, including during reset.",
+      "span": [
+        176,
+        257
+      ],
+      "reading": "Drive ui_in XOR uio_in on uio_out and all ones on uio_oe, including during reset.",
+      "status": "fixed"
+    },
+    {
+      "id": "ASSUMPTION_1",
+      "kind": "timing",
+      "text": "Single rising clock edge per sample, inputs held through post-edge observation.",
+      "span": [
+        272,
+        351
+      ],
+      "reading": "Single rising clock edge per sample, inputs held through post-edge observation.",
+      "status": "fixed"
+    },
+    {
+      "id": "ASSUMPTION_2",
+      "kind": "timing",
+      "text": "Observe the first reset edge and all subsequent finite input traces. Initial registers are arbitrary.",
+      "span": [
+        366,
+        467
+      ],
+      "reading": "Observe the first reset edge and all subsequent finite input traces. Initial registers are arbitrary.",
+      "status": "fixed"
+    }
+  ],
+  "properties": [
+    {
+      "id": "WITNESS",
+      "name": "edgeWitness",
+      "statement": "The two-edge reset and enabled sample produces the specified pin outputs.",
+      "kind": "guarantee",
+      "basis": [
+        "COUNTER",
+        "XOR"
+      ],
+      "expressible": true
+    }
+  ],
+  "choices": [],
+  "holes": [],
+  "ports": [
+    {
+      "name": "ui_in",
+      "dir": "in",
+      "width": 8
+    },
+    {
+      "name": "uio_in",
+      "dir": "in",
+      "width": 8
+    },
+    {
+      "name": "ena",
+      "dir": "in",
+      "width": 1
+    },
+    {
+      "name": "clk",
+      "dir": "in",
+      "width": 1
+    },
+    {
+      "name": "rst_n",
+      "dir": "in",
+      "width": 1
+    },
+    {
+      "name": "uo_out",
+      "dir": "out",
+      "width": 8
+    },
+    {
+      "name": "uio_out",
+      "dir": "out",
+      "width": 8
+    },
+    {
+      "name": "uio_oe",
+      "dir": "out",
+      "width": 8
+    }
+  ]
+}

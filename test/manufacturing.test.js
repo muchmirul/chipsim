@@ -235,11 +235,50 @@ test("bootstrap preserves existing projects and installs an explicit failing sta
   await assert.rejects(() => readFile(join(root, "chipsim.design.json")));
   await rm(join(root, "LICENSE"));
   const replayArgs = { ...args, requestId: "bootstrap-recovery" };
-  assert.equal((await wb.call("project_bootstrap", replayArgs)).ok, true);
+  const bootstrapped = await wb.call("project_bootstrap", replayArgs);
+  assert.equal(bootstrapped.ok, true);
+  assert.equal(bootstrapped.result.lifecycle, "chipsim://guide/lifecycle");
+  assert.match(bootstrapped.result.next, /workflow_plan.*tapeout/);
+  assert.match(
+    await readFile(join(root, "MANUFACTURING.md"), "utf8"),
+    /connections\.lifecycle\.documentation/,
+  );
   assert.equal((await wb.call("project_bootstrap", replayArgs)).ok, true);
   // Simulate a crash after only some top-level destinations were installed.
   await rm(join(root, "src"), { recursive: true });
+  await rm(join(root, "chipsim.lock.json"));
+  const receiptPath = join(
+    root,
+    ".chipsim/bootstrap-requests",
+    identity(replayArgs.requestId) + ".json",
+  );
+  const receipt = JSON.parse(await readFile(receiptPath, "utf8"));
+  const interrupted = JSON.stringify({ ...receipt, complete: false });
+  await writeFile(receiptPath, interrupted);
+  const plan = async () =>
+    (await wb.call("workflow_plan", { goal: "lifecycle", profile: profile.id }))
+      .result;
+  const recovery = await plan();
+  assert.equal(recovery.status, "blocked");
+  assert.deepEqual(recovery.nextActions, [
+    {
+      kind: "tool",
+      tool: "chipsim_project_bootstrap",
+      arguments: { profile: profile.id, environment: run.id },
+      needs: ["metadata", "requestId"],
+    },
+  ]);
+  assert.match(
+    recovery.bootstrapRecovery.reason,
+    /original requestId and metadata/,
+  );
+  assert.deepEqual(await plan(), recovery);
+  assert.equal(await readFile(receiptPath, "utf8"), interrupted);
+  await assert.rejects(() => readFile(join(root, "chipsim.lock.json")), {
+    code: "ENOENT",
+  });
   assert.equal((await wb.call("project_bootstrap", replayArgs)).ok, true);
+  assert.equal((await plan()).bootstrapRecovery, undefined);
   assert.match(await readFile(join(root, "src/project.v"), "utf8"), /module/);
   const originalSource = await readFile(join(root, "src/project.v"), "utf8");
   await writeFile(join(root, "src/project.v"), "user edit");

@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import metadata from "../../package.json" with { type: "json" };
+import { goals, stages } from "./lifecycle-catalog.js";
+
 const string = (maxLength = 4096) => ({ type: "string", maxLength });
 const integer = (maximum, minimum = 0) => ({
   type: "integer",
@@ -10,6 +14,22 @@ const uuid = { type: "string", pattern: "^[a-f0-9-]{36}$" };
 const paging = { offset: integer(1000000), limit: integer(200, 1) };
 const textPaging = { offset: integer(100000000), limit: integer(32768, 1) };
 const artifact = { artifact: id };
+const projectExpectations = {
+  expectedRoot: { ...string(), minLength: 1 },
+  expectedId: { ...string(128), minLength: 1 },
+  expectedRevision: id,
+  expectedFiles: {
+    type: "array",
+    minItems: 1,
+    maxItems: 64,
+    items: {
+      type: "object",
+      properties: { path: { ...string(1024), minLength: 1 }, sha256: id },
+      required: ["path", "sha256"],
+      additionalProperties: false,
+    },
+  },
+};
 export const resultSchema = {
   type: "object",
   properties: {
@@ -28,6 +48,25 @@ export const resultSchema = {
   additionalProperties: false,
 };
 const definitions = [
+  [
+    "workflow_plan",
+    "Read-only plan for end-to-end or partial digital chip development. Omit goal for the catalog, or select a goal and use preflight for a known project or frozen inputs. Read chipsim://guide/lifecycle for stage playbooks. Use the original journal parameters when bootstrapRecovery is present.",
+    {
+      goal: enumOf(...Object.keys(goals)),
+      from: enumOf(...Object.keys(stages)),
+      through: enumOf(...Object.keys(stages)),
+      target: { ...string(128), minLength: 1 },
+      run: id,
+      profile: { ...string(128), minLength: 1 },
+      preflight: {
+        type: "object",
+        properties: projectExpectations,
+        additionalProperties: false,
+      },
+    },
+    [],
+    true,
+  ],
   [
     "benchmark_prepare",
     "Capture a built-in or project-relative benchmark and return context, candidatePath, candidateHash, fixedHashes and a readable baseline candidateResource. Weighted workflows declare proofs in their target.",
@@ -56,7 +95,7 @@ const definitions = [
   ],
   [
     "workflow_status",
-    "Inspect persisted workflow state, release blockers and suggested explicit actions without starting jobs.",
+    "Inspect persisted jobs, bootstrap recovery and release blockers. Use workflow_plan to choose and assess a requested deliverable.",
     { run: id, ...paging },
     [],
     true,
@@ -159,7 +198,7 @@ const definitions = [
   ],
   [
     "resource_read",
-    "Read installed ChipSim guides, schemas, starter files or bounded project resources by URI. Start with chipsim://guide/workbench. Read chipsim://guide/evolution for benchmark scoring. Uses the same allowlist as MCP resources/read.",
+    "Read installed guides, schemas, starters or bounded project resources. Start with chipsim://guide/agent, use chipsim://guide/lifecycle for stage playbooks and chipsim://guide/workbench for tool operation. Uses the MCP resources/read allowlist.",
     { uri: { ...string(), minLength: 1 } },
     ["uri"],
     true,
@@ -168,6 +207,13 @@ const definitions = [
     "project",
     "Discover project identity, targets, capabilities and source revision. Works before a project manifest exists.",
     {},
+    [],
+    true,
+  ],
+  [
+    "project_preflight",
+    "Require an expected bound root, project ID, revision or frozen source hashes before proceeding. Read-only; never rebinds the server or starts work.",
+    projectExpectations,
     [],
     true,
   ],
@@ -475,6 +521,39 @@ const checksResult = payload(
   ["ready", "requirementCoverage"],
 );
 const results = {
+  workflow_plan: payload(
+    {
+      version: { const: 1 },
+      guide: text,
+      root: text,
+      activeRoot: text,
+      candidate: nullable(uuid),
+      goal: nullable(text),
+      status: enumOf("catalog", "open", "blocked", "complete"),
+      targets: array(),
+      stages: array(),
+      nextActions: array(),
+      goals: array(payload({ id: text, from: text, through: text })),
+      bootstrapRecovery: payload({
+        reason: text,
+        pending: array(
+          payload({ receipt: id, profile: text, environment: id }, ["receipt"]),
+        ),
+      }),
+    },
+    [
+      "version",
+      "guide",
+      "root",
+      "activeRoot",
+      "candidate",
+      "goal",
+      "status",
+      "targets",
+      "stages",
+      "nextActions",
+    ],
+  ),
   benchmark_prepare: payload({
     context: id,
     candidateHash: id,
@@ -507,12 +586,17 @@ const results = {
     observer: object,
     targets: array(),
   }),
-  project_bootstrap: payload({
-    profile: text,
-    environment: id,
-    targets: array(text),
-    files: array(text),
-  }),
+  project_bootstrap: payload(
+    {
+      profile: text,
+      environment: id,
+      targets: array(text),
+      files: array(text),
+      lifecycle: text,
+      next: text,
+    },
+    ["profile", "environment", "targets", "files"],
+  ),
   release_status: payload({
     ready: boolean,
     run: nullable(id),
@@ -537,11 +621,32 @@ const results = {
     nextOffset: count,
   }),
   resource_read: payload({ uri: text, mimeType: text, text }),
-  project: payload({
+  project: payload(
+    {
+      root: text,
+      revision: id,
+      capabilities: object,
+      targets: object,
+      serverVersion: text,
+      toolInventorySha256: id,
+      lifecycle: text,
+    },
+    ["root", "revision", "capabilities", "targets"],
+  ),
+  project_preflight: payload({
     root: text,
-    revision: id,
-    capabilities: object,
-    targets: object,
+    activeRoot: text,
+    candidate: nullable(uuid),
+    id: nullable(text),
+    revision: nullable(id),
+    files: array(
+      payload({
+        path: text,
+        expectedSha256: id,
+        sha256: id,
+        status: { const: "match" },
+      }),
+    ),
   }),
   file_list: payload(pageResult),
   file_search: payload(pageResult),
@@ -642,6 +747,12 @@ export const workbenchTools = definitions.map(
     },
   }),
 );
+export const workbenchIdentity = Object.freeze({
+  serverVersion: metadata.version,
+  toolInventorySha256: createHash("sha256")
+    .update(JSON.stringify(workbenchTools))
+    .digest("hex"),
+});
 
 // The transport and local services enforce the same bounded JSON contract.
 export function validate(schema, value, path = "arguments") {

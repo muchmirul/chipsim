@@ -63,6 +63,19 @@ for (const mode of ["partial", "reply"])
           discovery.result.stage,
           mode === "partial" ? "bootstrap-recovery" : "implement-and-verify",
         );
+        const plan = await wb.call("workflow_plan", { goal: "tapeout" });
+        assert.equal(plan.ok, true, JSON.stringify(plan));
+        if (mode === "partial") {
+          assert.equal(plan.result.status, "blocked");
+          assert.deepEqual(
+            plan.result.nextActions.map(({ tool }) => tool),
+            ["chipsim_project_bootstrap"],
+          );
+          assert.match(
+            plan.result.bootstrapRecovery.reason,
+            /original requestId and metadata/,
+          );
+        } else assert.equal(plan.result.bootstrapRecovery, undefined);
         const original = await readFile(join(root, "src/project.v"));
         // The server died while owning the project mutation lock. Product code
         // must not steal it. This test owns all clients, confirms the exact owner

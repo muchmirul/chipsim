@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, readdir, readFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  rm,
+  readdir,
+  readFile,
+  writeFile,
+  realpath,
+} from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 const enabled = process.env.CHIPSIM_TEST_MCP === "1";
@@ -34,6 +42,72 @@ async function connect(root, t) {
   };
   return { client, raw, call };
 }
+test(
+  "official SDK: frozen source preflight rejects the wrong server without rebinding",
+  { skip: !enabled },
+  async (t) => {
+    const fixture = await realpath(
+      await mkdtemp(join(tmpdir(), "chipsim-mcp-fixture-")),
+    );
+    const frozen = await realpath(
+      await mkdtemp(join(tmpdir(), "chipsim-mcp-frozen-")),
+    );
+    t.after(() =>
+      Promise.all(
+        [fixture, frozen].map((path) =>
+          rm(path, { recursive: true, force: true }),
+        ),
+      ),
+    );
+    const contents = "module frozen; endmodule\n";
+    await writeFile(join(fixture, "top.sv"), "module fixture; endmodule\n");
+    await writeFile(join(frozen, "top.sv"), contents);
+    const expectedFiles = [
+      {
+        path: "top.sv",
+        sha256: createHash("sha256").update(contents).digest("hex"),
+      },
+    ];
+    const wrong = await connect(fixture, t);
+    const correct = await connect(frozen, t);
+    const { tools } = await correct.client.listTools();
+    const contract = tools.find(
+      (tool) => tool.name === "chipsim_project_preflight",
+    );
+    assert.equal(contract.annotations.readOnlyHint, true);
+    assert.equal(contract.inputSchema.properties.expectedFiles.maxItems, 64);
+    const { serverVersion, toolInventorySha256 } =
+      await correct.call("project");
+    const { text } = await correct.call("resource_read", {
+      uri: "chipsim://guide/workbench",
+    });
+    assert.ok(
+      text.includes(
+        `ChipSim \`${serverVersion}\` with **${tools.length} MCP tools**`,
+      ),
+    );
+    assert.ok(text.includes(toolInventorySha256));
+
+    const args = { expectedRoot: frozen, expectedFiles };
+    const rejected = await wrong.client.callTool({
+      name: contract.name,
+      arguments: args,
+    });
+    assert.equal(rejected.isError, true);
+    assert.equal(
+      rejected.structuredContent.error.code,
+      "PROJECT_ROOT_MISMATCH",
+    );
+    assert.equal((await wrong.call("project")).root, fixture);
+    assert.equal(
+      (await correct.call("project_preflight", args)).files[0].status,
+      "match",
+    );
+    assert.deepEqual(await readdir(fixture), ["top.sv"]);
+    assert.deepEqual(await readdir(frozen), ["top.sv"]);
+  },
+);
+
 async function finish(call, id) {
   for (let i = 0; i < 60; i++) {
     const job = await call("job_status", { job: id, waitMs: 1000 });

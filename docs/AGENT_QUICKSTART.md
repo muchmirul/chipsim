@@ -1,4 +1,6 @@
-# Start here: using ChipSim as a coding agent
+# ChipSim quickstart for coding agents
+
+For the full workflow map, see the [ChipSim agent guide](AGENT_GUIDE.md).
 
 Choose CLI, native Pi/prime-agent tools or MCP using
 [AGENT_CONNECTIONS.md](AGENT_CONNECTIONS.md). `agent help` returns a current
@@ -7,11 +9,13 @@ calls take `project`; MCP `chipsim_TOOL` calls use the server's bound root.
 Use `workbench tools` / MCP tool discovery for schemas, and workbench `project`
 for arbitrary RTL directories. `agent context` remains model/PDF-specific.
 
-For guided digital manufacturing, call `workflow_status` on the bound project
-and follow its explicit next actions. The official `extensions/mcp/workflow.mjs`
-helper provides preparation, run, delivery and resume commands with durable
-journals outside the project. See [manufacturing](MANUFACTURING.md) for the pinned
-profile and [reliability](MCP_RELIABILITY.md) for acceptance coverage.
+For partial digital chip work or the full lifecycle, use `workflow_plan` on the
+intended project. On MCP, confirm the root and tool inventory, then call
+`chipsim_workflow_plan({})` and read `chipsim://guide/lifecycle`. Choose a goal such
+as `verification`, `timing`, or `tapeout` and follow its scoped next actions.
+Use `workflow_status` for persisted job and manufacturing state. The official
+`extensions/mcp/workflow.mjs` helper provides preparation, run, delivery, and
+resume commands with durable journals outside the project. [Lifecycle](CHIP_LIFECYCLE.md) · [MCP connection check](AGENT_CONNECTIONS.md#check-the-running-mcp-server) · [Manufacturing](MANUFACTURING.md)
 
 For an MCP-only chip-development loop, read [WORKBENCH_MCP.md](WORKBENCH_MCP.md): create/read/edit project text, fork candidates, validate targets, start durable jobs, inspect real failures, repair and export evidence. The original programmable fixture separates fixed hardware from two control images.
 
@@ -151,7 +155,7 @@ The Pi model proposes one file at a time, ChipSim scores it, and OpenEvolve
 chooses a measured parent for the next proposal. Pi Durable stores the
 baseline, candidate lineage and the fresh finalist result in the durable job.
 Use its `job_status` for progress and the linked ChipSim IDs for native evidence.
-For a regular persistent task, use Pi Durable with the mode fields omitted.
+Use the regular mode only for a Pi Durable job the user explicitly requested.
 
 Standalone `chipsim benchmark` waits for its evaluation and retains evidence
 without an Activity journal. Allow the default 60-second counter or 300-second

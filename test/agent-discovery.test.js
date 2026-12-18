@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { agentCommand } from "../src/agent/commands.js";
 import {
   agentDocumentation,
+  agentGuideResources,
   agentConnections,
 } from "../src/agent/discovery.js";
 import { prepareProject } from "../src/agent/project.js";
@@ -55,12 +56,44 @@ test("installed help, model context and MCP resources share every current topic 
   ).result;
   const { serverVersion, toolInventorySha256 } = (await wb.call("project", {}))
     .result;
+  const { lifecycle, mcp } = help.connections;
+  assert.deepEqual(mcp.expectedIdentity, {
+    serverVersion,
+    toolInventorySha256,
+  });
+  assert.deepEqual(mcp.explicitLaunch, {
+    command: process.execPath,
+    args: [
+      join(packageRoot, "scripts/chipsim.mjs"),
+      "mcp",
+      "--project",
+      "PROJECT",
+    ],
+  });
+  assert.deepEqual(designGuide().lifecycle, lifecycle);
+  const workbenchHelp = (
+    await runChipSim(["workbench", "tools"], { cwd: root })
+  ).result;
+  assert.equal(workbenchHelp.toolInventorySha256, toolInventorySha256);
+  assert.equal(workbenchHelp.serverVersion, serverVersion);
+  assert.deepEqual(workbenchHelp.lifecycle, lifecycle);
+  const catalog = JSON.parse((await wb.resource(lifecycle.catalog)).text);
+  const scoped = await runChipSim(
+    lifecycle.cli.map((arg) => (arg === "PROJECT" ? root : arg)),
+    { cwd: root },
+  );
+  assert.equal(scoped.result.status, "catalog");
+  assert.deepEqual(scoped.result.goals, catalog.goals);
+  assert.equal(lifecycle.mcp, "chipsim_workflow_plan");
+  assert.equal(lifecycle.native, "chipsim_workbench_workflow_plan");
   assert.ok(
     guide.includes(
       `ChipSim \`${serverVersion}\` with **${workbenchTools.length} MCP tools**`,
     ),
   );
-  assert.ok(guide.includes(`\`toolInventorySha256\` \`${toolInventorySha256}\``));
+  assert.ok(
+    guide.includes(`\`toolInventorySha256\` \`${toolInventorySha256}\``),
+  );
   for (const name of agentDocumentation) {
     assert.equal(help.documentation[name], join(packageRoot, "docs", name));
     const resource = workbenchResources.find(
@@ -71,6 +104,29 @@ test("installed help, model context and MCP resources share every current topic 
       (await wb.resource(resource.uri)).text,
       await readFile(help.documentation[name], "utf8"),
     );
+  }
+  assert.equal(
+    help.connections.startHere,
+    help.documentation["AGENT_GUIDE.md"],
+  );
+  for (const [topic, name] of Object.entries(agentGuideResources)) {
+    const uri = help.connections.mcp.resources[topic];
+    assert.ok(
+      workbenchResources.some((resource) => resource.uri === uri),
+      topic,
+    );
+    const { text } = (await wb.call("resource_read", { uri })).result;
+    assert.equal(text, await readFile(help.documentation[name], "utf8"));
+  }
+  for (const pilot of ["counter", "fifo"]) {
+    const dir = help.examples.leanHardware[pilot];
+    const spec = JSON.parse(
+      await readFile(join(dir, "requirements.json"), "utf8"),
+    );
+    const hardware = JSON.parse(
+      await readFile(join(dir, "hardware/metadata.json"), "utf8"),
+    );
+    assert.equal(spec.top, hardware.top);
   }
   await assert.rejects(() => wb.resource("chipsim://docs/../package.json"));
   await assert.rejects(() => wb.resource("chipsim://docs/NOT_INSTALLED.md"));
@@ -84,10 +140,12 @@ test("installed help, model context and MCP resources share every current topic 
     workbenchTools.map((t) => "chipsim_workbench_" + t.name),
   );
   for (const guide of [
+    "AGENT_GUIDE.md",
     "AGENT_CONNECTIONS.md",
     "AGENT_EXTENSIONS.md",
     "WORKBENCH_MCP.md",
     "TINYTAPEOUT.md",
+    "CHIP_LIFECYCLE.md",
   ])
     assert.ok(
       programmingContextMarkdown(context).includes(help.documentation[guide]),
@@ -104,7 +162,7 @@ test("installed help, model context and MCP resources share every current topic 
       .find((contract) => contract.adapter === "tinytapeout")
       .checks.includes("physical-metrics"),
   );
-  for (const topic of ["programmable", "tinytapeout"])
+  for (const topic of ["programmable", "tinytapeout", "leanhardware"])
     assert.ok(
       JSON.parse(
         (await wb.resource("chipsim://guide/recipes?topic=" + topic)).text,
@@ -140,7 +198,11 @@ test("new prepared projects copy the complete current guide inventory and genera
   pdf += `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${position}\n%%EOF\n`;
   await writeFile(manual, pdf);
   const project = join(root, "prepared");
-  await prepareProject(manual, project);
+  const prepared = await prepareProject(manual, project);
+  assert.equal(
+    prepared.lifecycleGuide,
+    join(project, "docs/CHIP_LIFECYCLE.md"),
+  );
   assert.deepEqual(
     (await readdir(join(project, "docs"))).sort(),
     [...agentDocumentation].sort(),
@@ -156,11 +218,19 @@ test("new prepared projects copy the complete current guide inventory and genera
   assert.deepEqual(context.connections, agentConnections());
   assert.match(
     await readFile(join(project, "AGENTS.md"), "utf8"),
-    /AGENT_CONNECTIONS.md/,
+    /docs\/AGENT_GUIDE\.md/,
   );
   assert.match(
     await readFile(join(project, "PROGRAMMING_CONTEXT.md"), "utf8"),
     /WORKBENCH_MCP.md/,
+  );
+  assert.match(
+    await readFile(join(project, "AGENTS.md"), "utf8"),
+    /docs\/CHIP_LIFECYCLE\.md/,
+  );
+  assert.match(
+    await readFile(join(project, "PROGRAMMING_CONTEXT.md"), "utf8"),
+    /chipsim_workflow_plan/,
   );
 });
 

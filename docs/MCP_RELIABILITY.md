@@ -13,7 +13,9 @@ For recovery instructions on the running server, start with `chipsim_project`, `
 | Worker termination, immutable retry, partial evidence | design.test.js |
 | Concurrent retries; queued/running cancellation; crashes before/after run publication; live source/policy/dependency edits; stale mutation locks; bounded responses | job-recovery-matrix.test.js |
 | Interrupted/partial download resume; corrupted chunks/prefixes/identities/cursors; destination races and symlinks | workflow-download.test.js |
-| Partial bootstrap and lost reply after actual server death | workflow-native.test.js (native opt-in) |
+| Partial bootstrap and lost reply after actual server death, including goal planner guidance | workflow-native.test.js (native opt-in), manufacturing.test.js |
+| Installed goal planning, frozen scopes, stale timing and external evidence | `npm run test:mcp:installed` |
+| Real OpenSTA timing and native IHP archive through the packed MCP server | `npm run test:mcp:installed -- --native` |
 | Packaging source/policy/dependency edits, late source edits, packaging cancellation and actual owned/unrelated containers | manufacturing-mcp.test.js with CHIPSIM_TEST_MANUFACTURING_RACES=1 |
 | Corrupted records/payloads and stale sources | design.test.js, workbench.test.js |
 | Binary chunks and archive integrity | manufacturing.test.js |

@@ -1,5 +1,45 @@
 # ChipSim behavior changes
 
+## Expose current workflow guidance across agent entry points
+
+`agent help`, `workbench tools`, and `design guide` advertise the same lifecycle planner and guide. `agent help` and `workbench tools` expose the intended installation's MCP version and inventory digest. Agents compare those values and the project root with the running server before use. Generated model context, prepared-project instructions and manufacturing bootstrap output now point to the live workflow entry points. The discovery and packed MCP tests cover the command descriptors, resource catalog and generated context. [Agent guide](AGENT_GUIDE.md) · [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
+
+## Resume interrupted bootstrap from the lifecycle planner
+
+When a project bootstrap has an incomplete durable receipt, `chipsim_workflow_plan` exposes the `bootstrapRecovery` record and recommends replay with the original request. The planner leaves the receipt, lock, and partially installed files intact. Native and source-free tests exercise recovery while preserving the project files. The installed native acceptance runner now uses the packed server for both netlist STA and Tiny Tapeout, including the optional LeanHardware release path. [Lifecycle guide](CHIP_LIFECYCLE.md) · [Native acceptance](MANUFACTURING.md#verification-and-implementation)
+
+## Guide digital chip development by deliverable
+
+Agents can call `chipsim_workflow_plan` to enter at requirements, an existing RTL or netlist target, signoff, or an external handoff. The planner uses the bound scope and current verified evidence to identify the next action and the specific deliverable that completes the request. It reads existing jobs, run records, and local or externally attributed dispositions. It performs zero setup, file edits, job submission, or lock recovery. See the [lifecycle playbooks and record format](CHIP_LIFECYCLE.md) and `src/workbench/lifecycle.js`. The MCP regressions cover scoped targets, frozen inputs, stale evidence, external records, and native release packaging.
+
+## 2026-12-07 — Replay and traceability for LeanHardware releases
+
+- `chipsim leanhardware doctor` and `chipsim design doctor --target proof` check the pinned upstream commit and the Lean, Lake, Python, PyYAML and Yosys toolchain. Replay uses the same version checks and records executable hashes.
+- LeanSpec's authoring brief includes open questions. `author --stage review` runs diagnosis through witness generation and returns concrete traces and competing pin observations for designer review. The FIFO regression checks the empty simultaneous push/pop question against the recorded approval. The MUX regression now generates its decided relation in a fresh LeanSpec run.
+- New Lean jobs replay from captured sources. The evidence bundle includes the exact workflow and audit modules compiled by Lean. Both manufacturing pilots gate release on each requirement's mapped RTL and gate cases as well as its checked Lean theorem. The MCP regression checks these links and exercises both proof and simulation failure on deliberate RTL defects. See [the LeanHardware guide](LEANHARDWARE.md).
+
+## 2026-12-07 — Discover and run ChipSim workflows from any agent entry point
+
+- The [ChipSim agent guide](AGENT_GUIDE.md) maps supported project types, workflows, prerequisites and evidence checks. Open it from repository and prepared-project instructions, `agent help` through `connections.startHere`, or MCP through `chipsim://guide/agent`. Agents can compare live capabilities before using optional workflows.
+- Installed `agent help` exposes the LeanHardware pilot paths. MCP resolves its guide aliases from the shared discovery inventory and publishes the LeanHardware guide. The discovery and install tests check the same docs and examples across help, prepared projects and the MCP resource handler.
+
+## 2026-12-05 — Reviewed Lean proofs in manufacturing releases
+
+- The optional LeanHardware profile replays upstream LeanSpec diagnosis from reviewed requirements, imports the same RTL used for manufacturing and requires a proof over all finite post-reset pin traces. The counter/XOR and FIFO pilots include designer approvals, independent testbenches, and intentional RTL defects.
+- The release service checks the proof top, sources, requirement evidence and supported elaboration before packaging. Failed imports, unresolved review and unproved obligations have separate diagnostics. See the [workflow and reproduction commands](LEANHARDWARE.md).
+
+## 2026-12-05 — Preflight project bindings and frozen sources
+
+A connection can be serving the wrong project even when a candidate looks
+relevant. `chipsim_project_preflight` (also `workbench project_preflight`) checks
+a known bound root, manifest ID, ChipSim revision and/or up to 64 frozen file
+hashes. It rejects mismatches, reports missing and changed files, and never
+rebinds, writes files or starts jobs. A match is not behavioral evidence or a
+lock on later edits. See [the MCP guide](WORKBENCH_MCP.md#check-a-known-project-or-frozen-source-set).
+`src/workbench/preflight.js` shares the read-only implementation across
+transports. Tests cover two live SDK connections, candidate scope, and stale,
+missing and unsafe inputs.
+
 ## 2026-11-19 — Inspect benchmark failures and requirement coverage
 
 - `benchmark_result` separates the job state, a usable measurement and design acceptance. A failed job with a verifiable diagnostic report exposes the outer report and native proof artifacts without a rankable score. EQY traces from an unknown outcome do not by themselves establish a counterexample. A pending result and a wrong proposal digest now have distinct error codes; replay with the same request ID is unchanged.

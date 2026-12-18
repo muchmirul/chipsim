@@ -1,7 +1,8 @@
 # Developing ChipSim
 
 `src/agent/discovery.js` is the shared installed documentation and agent
-connection inventory. Keep CLI help, generated programming context, copied
+connection inventory, including the MCP guide aliases. The [ChipSim agent guide](AGENT_GUIDE.md)
+routes each task to a supported workflow. Keep CLI help, generated programming context, copied
 prepared-project guides and MCP resources on that inventory; add topic recipes
 to `src/design/guide.js` when adapters need discoverable preparation guidance.
 Native workbench tools use the same Node CLI boundary as older named tools.
@@ -329,5 +330,11 @@ versions must pin and test the entire compatible tool/PDK/submission contract.
 ## Qualification lanes
 
 GitHub Actions runs the source suite, the official SDK lifecycle checks with `CHIPSIM_TEST_BENCHMARK=1 npm run test:mcp`, the install smoke test and `npm run test:mcp:installed`. The installed test packages the working tree, installs the shipped SDK lock and retries a captured checkout job through the installed stdio server.
+
+When agent discovery changes, keep `agent help`, `workbench tools`, generated
+programming context, copied project guidance and the MCP catalog aligned. Verify
+the running `project` identity against the installed discovery result. Use
+`npm run test:mcp:installed -- --native` to add real OpenSTA and IHP acceptance on
+an equipped host. [Agent discovery](AGENT_GUIDE.md) · [MCP usage](WORKBENCH_MCP.md)
 
 For a release, use an equipped Linux x86-64 Docker host. Run `npm run test:hdl`, `npm run test:hdl-debug`, `npm run test:eda -- --digital`, `npm run test:physical -- --mcp` and `npm run test:manufacturing:matrix`. Use an empty ChipSim cache for initial setup and share it with the following fixtures. The counter harness transfers the final evidence bundle between two independent SDK clients. Run the installed Prime client acceptance harness and retain its result. Archive the exact runtime/profile digests, negative controls, check IDs, submission ZIPs, bootstrap recovery and import receipts before refreshing the profile acceptance record.

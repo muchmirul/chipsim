@@ -11,7 +11,7 @@ export const toolCommands = [
   {
     command: "help",
     description:
-      "Start here: discover ChipSim command contracts, the installed AGENT_CONTROL.md operating guide, work-reporting limits and external evolution example paths. Read the guide before choosing task, design or prepared-document workflows.",
+      "Start here for installed command contracts, agent guides, and connection settings. Use connections.lifecycle and chipsim_workbench_workflow_plan for a partial or end-to-end digital chip deliverable. Use context for models and prepared PDFs.",
   },
   {
     command: "doctor",
@@ -526,7 +526,7 @@ export function registerChipSim(
     name: "chipsim_command",
     label: "ChipSim command",
     description:
-      'General ChipSim controller. Workbench discovery and schemas: {"args":["workbench","tools"]}; use named chipsim_workbench_TOOL for file editing, candidates, durable request IDs and linked inspection. Pass literal CLI arguments without the executable, e.g. {"args":["design","run","--project",".","--target","simulation"]}. Empty args or ["help"] lists usage; ["design","commands"] returns machine-readable commands and integration formats. Before preparing chip inputs, ["design","guide"] or ["design","guide","rtl"] gives optional recipes, minimum files, missing-input preparation and installed examples; inspect/reuse existing work, then create/find/prepare prerequisites instead of requiring generated outputs from the user. Guidance does not enforce a workflow or execute tools. design status --project PATH returns current checks and next actions. ["benchmark","list"] and ["benchmark","describe","--benchmark","alu8"] discover text-based RTL evaluation; use evolution report/compare/reproduce to inspect saved evidence and increase timeoutMs for ALU, formal or search. ["agent","help"] returns installed agent quickstart and evolution guide paths. ["circuit","help"] describes connected state models, rule coverage and native correspondence; ["table","help"] describes CSV register and stimulus inputs without a PDF; ["hdl","help"] and ["agent","help"] give other family details. Supports jobs, artifacts, checks and --snapshot. Paths resolve in the current call’s cwd. Start durable jobs without --wait; poll job status with --wait --timeout-ms 1000 and job logs using its cursor; job cancel explicitly cancels them. Uses the existing CLI validation and evidence gates.',
+      'General ChipSim controller. Workbench discovery and schemas: {"args":["workbench","tools"]}; use chipsim_workbench_workflow_plan with an explicit project to choose and assess a requested chip deliverable. Use named chipsim_workbench_TOOL for file editing, candidates, durable request IDs and linked inspection. Pass literal CLI arguments without the executable, e.g. {"args":["design","run","--project",".","--target","simulation"]}. Empty args or ["help"] lists usage; ["design","commands"] returns machine-readable commands and integration formats. Before preparing chip inputs, ["design","guide"] or ["design","guide","rtl"] gives optional recipes, minimum files, missing-input preparation and installed examples; inspect/reuse existing work, then create/find/prepare prerequisites instead of requiring generated outputs from the user. Guidance does not enforce a workflow or execute tools. design status --project PATH returns current checks and next actions. ["benchmark","list"] and ["benchmark","describe","--benchmark","alu8"] discover text-based RTL evaluation; use evolution report/compare/reproduce to inspect saved evidence and increase timeoutMs for ALU, formal or search. ["agent","help"] returns installed agent quickstart and evolution guide paths. ["circuit","help"] describes connected state models, rule coverage and native correspondence; ["table","help"] describes CSV register and stimulus inputs without a PDF; ["hdl","help"] and ["agent","help"] give other family details. Supports jobs, artifacts, checks and --snapshot. Paths resolve in the current call’s cwd. Start durable jobs without --wait; poll job status with --wait --timeout-ms 1000 and job logs using its cursor; job cancel explicitly cancels them. Uses the existing CLI validation and evidence gates.',
     parameters: Type.Object(
       {
         args: Type.Optional(
@@ -732,7 +732,7 @@ export function registerChipSim(
       if (args.trim() === "--help") {
         ctx.ui.notify(
           tuiUsage +
-            " · Pi/in-process: q returns to the agent; prime-agent daemon: separate-terminal command. Start with chipsim_help for connections; use workbench project for RTL directories and chipsim_context for models/prepared PDFs.",
+            " · Pi/in-process: q returns to the agent; prime-agent daemon: separate-terminal command. Start with chipsim_help for connections, chipsim_workbench_workflow_plan for digital chip work, or chipsim_context for models and prepared PDFs.",
           "info",
         );
         return;

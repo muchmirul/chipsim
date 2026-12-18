@@ -13,6 +13,11 @@ a recorded waveform. **You do not need to supply all file types.** Select a
 useful goal and prepare only its prerequisites. These are optional recipes, not
 a mandatory sequence or a new validation gate.
 
+Use `workflow_plan` to see which stages and prerequisites apply to an existing
+project and requested deliverable. `design guide` lists the advisory input recipes
+and publishes the planner entry points in `guide.lifecycle`.
+[Digital chip lifecycle](CHIP_LIFECYCLE.md)
+
 Agents can discover this knowledge without a project or installed EDA tools:
 
 ```sh

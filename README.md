@@ -1,8 +1,9 @@
 # ChipSim
 
-For agent setup, start with the [connection guide](docs/AGENT_CONNECTIONS.md):
-CLI subprocesses, Pi/prime-agent native tools and the optional MCP stdio server.
-`chipsim agent help` discovers current connection details, guides and examples.
+Coding agents can choose a workflow, find the installed commands and learn what
+counts as evidence in the [ChipSim agent guide](docs/AGENT_GUIDE.md). Start with
+`chipsim agent help` in a shell or `chipsim_project` followed by
+`chipsim://guide/agent` on MCP. Choose a transport using the [connection guide](docs/AGENT_CONNECTIONS.md).
 
 Text-first chip engineering is available through the [shared workbench and optional MCP server](docs/WORKBENCH_MCP.md). Use `chipsim mcp --project PATH` after `npm ci --prefix extensions/mcp`; agents can create/edit candidates, run durable targets, inspect linked source/events/netlists and export evidence. The terminal adds `--view schematic` for HDL recordings and `--netlist YOSYS.json` for static synthesis connectivity. [Tiny Tapeout / LibreLane](docs/TINYTAPEOUT.md) provides a pinned native physical-flow adapter.
 
@@ -10,7 +11,9 @@ Text-first chip engineering is available through the [shared workbench and optio
 
 Start with Verilog/VHDL, a supplied architecture experiment, a supported datasheet or an explicitly authored model. Inspect source, hardware, signals and verification results together, then save the experiment and its provenance for review.
 
-For hardware evaluation from any local MCP harness, register `chipsim mcp --project /absolute/project`. Agents start with `chipsim_project` and read the installed `chipsim://guide/workbench` via resources or `chipsim_resource_read`. For single-file scoring read `chipsim://guide/evolution`. The optional `pi-durable-mcp` connection runs explicitly requested persistent goals, including evolution. [Connection guide](docs/AGENT_CONNECTIONS.md#two-direct-connections-from-any-local-mcp-client)
+For hardware evaluation from any local MCP harness, register `chipsim mcp --project /absolute/project`. Agents start with `chipsim_project`, use `chipsim_project_preflight` for a known root or frozen source set, and read the installed `chipsim://guide/workbench` via resources or `chipsim_resource_read`. For single-file scoring read `chipsim://guide/evolution`. The optional `pi-durable-mcp` connection runs explicitly requested persistent goals, including evolution. [Connection guide](docs/AGENT_CONNECTIONS.md#two-direct-connections-from-any-local-mcp-client)
+
+Use `chipsim_workflow_plan` over MCP or `chipsim workbench workflow_plan --project PATH` in a shell for partial digital chip development or the full lifecycle. `chipsim agent help` exposes the planner under `connections.lifecycle` and gives the version and tool fingerprint to check against a running MCP server. Read `chipsim://guide/lifecycle` for stage playbooks, evidence criteria, and applicable standards. [Digital chip lifecycle](docs/CHIP_LIFECYCLE.md) · [Connection and reload checks](docs/AGENT_CONNECTIONS.md#check-the-running-mcp-server)
 
 ## Import CSV register maps and stimulus
 
@@ -209,7 +212,7 @@ chipsim_command({
 });
 ```
 
-`design commands` exposes validated arguments and integration formats. `design guide` supplies optional recipes for RTL, testbenches, waveforms, firmware, programmable control images, registers, formal, physical/Tiny Tapeout and model inputs; it writes nothing and executes no tools. `design status` returns current checks, readiness and suggested commands without running tool probes. Native design/job/artifact/check tools use the same CLI semantics and current call's working directory.
+`design commands` exposes validated arguments and integration formats. `design guide` supplies optional recipes for RTL, testbenches, waveforms, firmware, programmable control images, registers, formal, LeanHardware, physical/Tiny Tapeout and model inputs; it writes nothing and executes no tools. `design status` returns current checks, readiness and suggested commands without running tool probes. Native design/job/artifact/check tools use the same CLI semantics and current call's working directory.
 
 In Pi, `/chipsim --model pio` borrows the terminal and `q` returns to the agent. Prime-agent's default daemon provides a separate-terminal command; `chipsim_snapshot` returns text. See [native extension setup](docs/AGENT_EXTENSIONS.md).
 
@@ -357,6 +360,8 @@ More: [design workbench](docs/DESIGN.md), [input guide](docs/DESIGN_INPUTS.md), 
 Contributors: `npm ci`, `npm test`, `npm run verify`. Public checks explicitly skip private-original cases; use `CHIPSIM_REFERENCE_ROOT` with `npm run test:references -- --verify` for full source-backed acceptance. Separate suites cover `test:install`, `test:hdl`, `test:hdl-debug`, `test:eda`, `test:physical` and `test:licenses`. The terminal is the only interactive frontend; no web build is required.
 
 ### Managed manufacturing delivery
+
+[Lean verification for a Tiny Tapeout release](docs/LEANHARDWARE.md) connects reviewed pin requirements to a symbolic RTL proof, per-requirement release checks and the native IHP submission archive. Counter/XOR and four-entry FIFO pilots include RTL, tests, contracts and proofs.
 
 [Manufacturing through MCP](docs/MANUFACTURING.md) adds profile discovery, explicit pinned environment setup, project bootstrap, RTL/gate-level verification, release checks, archive packaging and binary retrieval. The initial Tiny Tapeout IHP profile passed real cold-cache MCP acceptance through validated archive retrieval. The workflow produces local submission files; manufacturer acceptance remains external.
 

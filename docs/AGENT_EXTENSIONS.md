@@ -6,6 +6,13 @@ and is documented in [WORKBENCH_MCP.md](WORKBENCH_MCP.md).
 
 The shared text-first services are also registered as `chipsim_workbench_TOOL` (for example `chipsim_workbench_file_read` and `chipsim_workbench_job_start`). Each takes an explicit `project` plus the same bounded arguments as the corresponding MCP tool. File edits do not depend on host filesystem tools. See [WORKBENCH_MCP.md](WORKBENCH_MCP.md). Existing `chipsim_command` accepts the `workbench` family, and snapshots include `schematic`.
 
+Call `chipsim_help` and read `connections.lifecycle` for the native planner. For
+example, `chipsim_workbench_workflow_plan({project:"/absolute/project",goal:"timing"})`
+selects the timing scope. Read stage URIs with `chipsim_workbench_resource_read`
+using the same `project`. If the running host lacks the named tool, compare the
+registered extension with the intended installation and reload it before use.
+[Digital chip lifecycle](CHIP_LIFECYCLE.md) · [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
+
 Start with [AGENT_QUICKSTART.md](AGENT_QUICKSTART.md). `chipsim_command` accepts
 `benchmark`, the legacy `evolution` family and `circuit` literal argument arrays. Discover guide paths with
 `{args:["agent","help"]}`. For native ALU evaluation, allow its 300-second
@@ -238,7 +245,7 @@ stopping the call does not cancel an accepted job. Use `job cancel` explicitly.
 The typed tools below remain available for callers that prefer named parameters.
 
 The shared family `chipsim_workbench_TOOL` additionally covers project discovery,
-file list/search/read/write, candidates/revisions, validation/plans, durable jobs,
+file list/search/read/write, candidates/revisions, goal planning, target validation, durable jobs,
 artifacts/checks/comparisons, hardware/trace/source queries and snapshots. Call
 `chipsim_command({args:["workbench","tools"]})` for their exact shared schemas;
 add `project` on every native call. `job_start` requires a stable `requestId`;
