@@ -8,11 +8,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: sudo apt-get update && sudo apt-get install -y poppler-utils iverilog ghdl yosys
+      - name: Install native tools and HDL debug build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils iverilog ghdl yosys \
+            build-essential gnat autoconf gperf flex bison curl python3
       - run: npm ci && npm ci --prefix extensions/mcp
       - run: npm run verify
+      - name: Build pinned HDL debug tools
+        env:
+          CHIPSIM_BUILD_JOBS: "4"
+        run: |
+          sh scripts/build-hdl-debug.sh \
+            "$RUNNER_TEMP/chipsim-debug-tools" "$RUNNER_TEMP/chipsim-debug-build"
       - run: npm run test:mcp
         env:
           CHIPSIM_TEST_BENCHMARK: "1"
+          CHIPSIM_HDL_DEBUG_TOOLS: ${{ runner.temp }}/chipsim-debug-tools
       - run: npm run test:install
       - run: npm run test:mcp:installed

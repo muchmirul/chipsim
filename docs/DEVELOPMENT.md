@@ -329,7 +329,7 @@ versions must pin and test the entire compatible tool/PDK/submission contract.
 
 ## Qualification lanes
 
-GitHub Actions runs the source suite, the official SDK lifecycle checks with `CHIPSIM_TEST_BENCHMARK=1 npm run test:mcp`, the install smoke test and `npm run test:mcp:installed`. The installed test packages the working tree, installs the shipped SDK lock and retries a captured checkout job through the installed stdio server.
+GitHub Actions runs the source suite, the official SDK lifecycle checks with `CHIPSIM_TEST_BENCHMARK=1 npm run test:mcp`, the install smoke test and `npm run test:mcp:installed`. Before the SDK tests, it builds the [pinned HDL debug tools](HDL_DEBUG.md#install-the-optional-capture-tools) and points `CHIPSIM_HDL_DEBUG_TOOLS` at the resulting install. The SDK tests use these tools to generate and inspect real HDL debug recordings. The installed test packages the working tree, installs the shipped SDK lock and retries a captured checkout job through the installed stdio server.
 
 When agent discovery changes, keep `agent help`, `workbench tools`, generated
 programming context, copied project guidance and the MCP catalog aligned. Verify

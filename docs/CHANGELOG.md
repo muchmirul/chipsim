@@ -11,6 +11,9 @@ When a project bootstrap has an incomplete durable receipt, `chipsim_workflow_pl
 ## Guide digital chip development by deliverable
 
 Agents can call `chipsim_workflow_plan` to enter at requirements, an existing RTL or netlist target, signoff, or an external handoff. The planner uses the bound scope and current verified evidence to identify the next action and the specific deliverable that completes the request. It reads existing jobs, run records, and local or externally attributed dispositions. It performs zero setup, file edits, job submission, or lock recovery. See the [lifecycle playbooks and record format](CHIP_LIFECYCLE.md) and `src/workbench/lifecycle.js`. The MCP regressions cover scoped targets, frozen inputs, stale evidence, external records, and native release packaging.
+## 2026-12-09 — Provision HDL debug tools for GitHub CI
+
+The source and MCP workflow uses `scripts/build-hdl-debug.sh` to build the pinned simulator observers before `npm run test:mcp`. This gives the clean Ubuntu runner the debug toolchain that the SDK tests need to inspect simulation failures and check nested HDL source freshness. See [qualification lanes](DEVELOPMENT.md#qualification-lanes).
 
 ## 2026-12-07 — Replay and traceability for LeanHardware releases
 
