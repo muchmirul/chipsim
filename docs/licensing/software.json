@@ -4,6 +4,78 @@
   "scope": "Direct integrations, known tool helpers, bundled code, runtime/development/documentation tools and explicitly researched simulators. External installations and configurable commands/solvers/cores/PDKs are not a transitive binary-distribution SBOM. Licenses were read from linked primary sources; hashes fingerprint retrieved evidence, not installed binaries. Unpinned main/master evidence describes the review date only.",
   "components": [
     {
+      "id": "dvsim",
+      "name": "dvsim 1.52.0",
+      "license": "Apache-2.0",
+      "relationship": "external-tool",
+      "bundled_upstream_code": false,
+      "locations": [
+        "extensions/opentitan"
+      ],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://pypi.org/project/dvsim/1.52.0/"
+        }
+      ],
+      "reviewed_on": "2026-12-17",
+      "notes": "Optional separately installed DVSim Testplan reader dependency."
+    },
+    {
+      "id": "hjson",
+      "name": "hjson 3.1.0",
+      "license": "MIT",
+      "relationship": "external-tool",
+      "bundled_upstream_code": false,
+      "locations": [
+        "extensions/opentitan"
+      ],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://pypi.org/project/hjson/3.1.0/"
+        }
+      ],
+      "reviewed_on": "2026-12-17",
+      "notes": "Optional separately installed DVSim Testplan reader dependency."
+    },
+    {
+      "id": "tabulate",
+      "name": "tabulate 0.10.0",
+      "license": "MIT",
+      "relationship": "external-tool",
+      "bundled_upstream_code": false,
+      "locations": [
+        "extensions/opentitan"
+      ],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://pypi.org/project/tabulate/0.10.0/"
+        }
+      ],
+      "reviewed_on": "2026-12-17",
+      "notes": "Optional separately installed DVSim Testplan reader dependency."
+    },
+    {
+      "id": "opentitan",
+      "name": "OpenTitan",
+      "license": "Apache-2.0",
+      "relationship": "external-source-checkout",
+      "bundled_upstream_code": false,
+      "locations": [
+        "examples/design/opentitan-onehot"
+      ],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://github.com/lowRISC/opentitan/blob/353152fa4db0e9d05103107ecc9884b5ed557747/LICENSE"
+        }
+      ],
+      "reviewed_on": "2026-12-17",
+      "notes": "User-supplied RTL and verification plans. The preparer copies the upstream license."
+    },
+    {
       "id": "leanhardware",
       "name": "HKUST LeanHardware",
       "license": "NOASSERTION",
@@ -12,7 +84,9 @@
       "locations": ["scripts/leanhardware.py", "src/leanhardware"],
       "adapters": ["leanhardware"],
       "evidence": [
-        { "url": "https://github.com/hkust-zhiyao/LeanHardware/tree/e739e2a03e9419e4d57427552532abb40f151d06" }
+        {
+          "url": "https://github.com/hkust-zhiyao/LeanHardware/tree/e739e2a03e9419e4d57427552532abb40f151d06"
+        }
       ],
       "reviewed_on": "2026-12-05",
       "notes": "ChipSim invokes separately obtained LeanSpec and v2lean from this exact commit. The pinned repository has no top-level license file."
@@ -88,8 +162,12 @@
       "license": "GPL-2.0-or-later",
       "relationship": "external-tool-and-patch-context",
       "bundled_upstream_code": true,
-      "locations": ["src/hdl/run.js", "extensions/hdl-debug/iverilog"],
-      "adapters": ["hdl", "cocotb", "circuit"],
+      "locations": [
+        "src/hdl/run.js",
+        "src/design/replay.js",
+        "extensions/hdl-debug/iverilog"
+      ],
+      "adapters": ["hdl", "cocotb", "circuit", "gate-replay"],
       "evidence": [
         {
           "url": "https://github.com/steveicarus/iverilog/blob/master/COPYING",
@@ -557,7 +635,58 @@
         }
       ],
       "reviewed_on": "2026-10-14",
-      "notes": "James Long and contributors. Locked 3.9.9, sole npm dependency, development only; installed package includes additional third-party notices."
+      "notes": "James Long and contributors. Locked 3.9.9, development only; installed package includes additional third-party notices."
+    },
+    {
+      "id": "@types/node",
+      "name": "Node.js TypeScript declarations",
+      "license": "MIT",
+      "relationship": "development-dependency",
+      "bundled_upstream_code": false,
+      "locations": ["package-lock.json"],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://registry.npmjs.org/@types/node/-/node-22.20.8.tgz",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ],
+      "reviewed_on": "2026-12-14",
+      "notes": "Evidence digest covers the LICENSE file in the locked npm tarball. Development-only type checking; no package code is distributed with ChipSim."
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "license": "Apache-2.0",
+      "relationship": "development-dependency",
+      "bundled_upstream_code": false,
+      "locations": ["package-lock.json"],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+          "sha256": "a7d00bfd54525bc694b6e32f64c7ebcf5e6b7ae3657be5cc12767bce74654a47"
+        }
+      ],
+      "reviewed_on": "2026-12-14",
+      "notes": "Evidence digest covers the LICENSE file in the locked npm tarball. Development-only type checking; no package code is distributed with ChipSim."
+    },
+    {
+      "id": "undici-types",
+      "name": "Undici TypeScript declarations",
+      "license": "MIT",
+      "relationship": "development-dependency",
+      "bundled_upstream_code": false,
+      "locations": ["package-lock.json"],
+      "adapters": [],
+      "evidence": [
+        {
+          "url": "https://registry.npmjs.org/undici-types/-/undici-types-6.21.0.tgz",
+          "sha256": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27"
+        }
+      ],
+      "reviewed_on": "2026-12-14",
+      "notes": "Evidence digest covers the LICENSE file in the locked npm tarball. Development-only type checking; no package code is distributed with ChipSim."
     },
     {
       "id": "pillow",
@@ -708,9 +837,11 @@
       "locations": [
         "scripts/design-registers.py",
         "scripts/build-hdl-debug.sh",
-        "scripts/test-tui-pty.py"
+        "scripts/test-tui-pty.py",
+        "src/design/bridge-adapters.js",
+        "src/workbench/evidence-bundle.js"
       ],
-      "adapters": [],
+      "adapters": ["image-assemble"],
       "evidence": [
         {
           "url": "https://docs.python.org/3/license.html",

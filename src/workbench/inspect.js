@@ -1,8 +1,11 @@
 import { HDLRecording, debugLimits } from "../hdl/debug/recording.js";
-import { parseVCD, validateWaveform } from "../hdl/vcd.js";
+import {
+  limits as waveformLimits,
+  parseVCD,
+  validateWaveform,
+} from "../hdl/vcd.js";
 import { json } from "../design/store.js";
 import { verifyEvidence } from "../design/evidence.js";
-import { readFile } from "node:fs/promises";
 import { problem } from "./files.js";
 
 export function page(items, offset = 0, limit = 100) {
@@ -152,15 +155,30 @@ export function netlistGraph(data) {
 }
 export async function inspectModel(store, id) {
   const artifact = await verifyEvidence(store, id);
-  if (artifact.format !== "chipsim-artifact")
+  const historicalVCD =
+    artifact.format === "chipsim-input-binding" && artifact.kind === "vcd";
+  if (artifact.format !== "chipsim-artifact" && !historicalVCD)
     throw problem("UNSUPPORTED_ARTIFACT", "Select an artifact ID");
   if (artifact.payload.bytes > debugLimits.fileBytes)
     throw problem("FILE_LIMIT", "Inspection payload exceeds 96 MiB");
   const path = store.blobPath(artifact.payload.sha256);
   let data;
-  if (artifact.path.endsWith(".vcd"))
-    data = parseVCD(await readFile(path, "utf8"));
-  else data = await json(path, debugLimits.fileBytes);
+  if (historicalVCD || artifact.path.endsWith(".vcd")) {
+    if (artifact.payload.bytes > waveformLimits.bytes)
+      throw problem("FILE_LIMIT", "VCD exceeds 64 MiB");
+    const { readBounded } = await import("../agent/io.js");
+    const bytes = await readBounded(path, waveformLimits.bytes);
+    const { hash } = await import("../design/store.js");
+    if (hash(bytes) !== artifact.payload.sha256)
+      throw problem(
+        "INPUT_DIGEST_MISMATCH",
+        "Recording bytes changed during inspection",
+      );
+    data = parseVCD(bytes.toString("utf8"), {
+      name: artifact.path,
+      sha256: artifact.payload.sha256,
+    });
+  } else data = await json(path, debugLimits.fileBytes);
   if (data.format === "chipsim-hdl-debug-session") data = data.recording;
   if (data.format === "chipsim-hdl-debug")
     return { ...recordingGraph(new HDLRecording(data)), artifact };

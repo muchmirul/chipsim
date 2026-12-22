@@ -193,9 +193,9 @@ The [adapter table](DESIGN.md#adapters-and-native-files) and `design commands` d
 native file boundaries for every integration.
 
 Plain HDL checks currently report simulation status and retain native logs;
-cocotb xUnit adds structured per-test outcomes. Seeds and coverage can be inputs
-and reports in explicit project tasks, but ChipSim does not yet supply a native
-seed-matrix runner, merged functional-coverage dashboard or verification-plan
-manager. A simulation pass proves only the exercised checks. Formal results have
+cocotb xUnit adds structured per-test outcomes. [Verification campaigns](VERIFICATION.md)
+bind OpenTitan testpoints to reviewed seed and parameter matrices, sticky
+waveform flags and optional proof targets. They do not import measured UVM
+covergroups or UCIS databases. A simulation pass proves only the exercised checks. Formal results have
 their declared scope, and GDS production alone is not physical verification or
 foundry signoff.

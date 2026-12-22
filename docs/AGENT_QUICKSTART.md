@@ -5,13 +5,16 @@ For the full workflow map, see the [ChipSim agent guide](AGENT_GUIDE.md).
 Choose CLI, native Pi/prime-agent tools or MCP using
 [AGENT_CONNECTIONS.md](AGENT_CONNECTIONS.md). `agent help` returns a current
 `connections` inventory and installed paths. Native `chipsim_workbench_TOOL`
-calls take `project`; MCP `chipsim_TOOL` calls use the server's bound root.
+calls take an explicit project path. In workspace MCP, call
+`chipsim_workspace_projects` and pass the chosen handle as `project` to each
+project tool. Single-project MCP uses the root bound at launch.
 Use `workbench tools` / MCP tool discovery for schemas, and workbench `project`
 for arbitrary RTL directories. `agent context` remains model/PDF-specific.
 
 For partial digital chip work or the full lifecycle, use `workflow_plan` on the
 intended project. On MCP, confirm the root and tool inventory, then call
-`chipsim_workflow_plan({})` and read `chipsim://guide/lifecycle`. Choose a goal such
+`chipsim_workflow_plan` with the chosen handle in workspace mode or with `{}`
+in single-project mode. Read `chipsim://guide/lifecycle`. Choose a goal such
 as `verification`, `timing`, or `tapeout` and follow its scoped next actions.
 Use `workflow_status` for persisted job and manufacturing state. The official
 `extensions/mcp/workflow.mjs` helper provides preparation, run, delivery, and

@@ -1,6 +1,6 @@
 {
   "name": "chipsim",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -54,10 +54,14 @@
     "test:mcp": "node scripts/test-mcp.mjs",
     "test:tinytapeout": "node scripts/test-tinytapeout.mjs",
     "test:manufacturing:matrix": "node scripts/test-manufacturing-matrix.mjs",
-    "test:manufacturing": "node scripts/test-manufacturing.mjs"
+    "test:manufacturing": "node scripts/test-manufacturing.mjs",
+    "typecheck": "tsc --project tsconfig.json",
+    "release:bundle": "node scripts/package-release.mjs"
   },
   "devDependencies": {
-    "prettier": "^3.9.9"
+    "@types/node": "22.20.8",
+    "prettier": "^3.9.9",
+    "typescript": "5.9.3"
   },
   "bin": {
     "chipsim": "scripts/chipsim.mjs"

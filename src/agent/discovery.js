@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { workbenchIdentity, workbenchTools } from "../workbench/schema.js";
+import { workspaceIdentity } from "../workbench/workspace-schema.js";
 import { lifecycleUri } from "../workbench/lifecycle-catalog.js";
 
 const installed = (path) =>
@@ -16,6 +17,7 @@ export const agentDocumentation = [
   "AGENT_QUICKSTART.md",
   "AGENT_EXTENSIONS.md",
   "WORKBENCH_MCP.md",
+  "VERIFICATION.md",
   "TINYTAPEOUT.md",
   "MANUFACTURING.md",
   "LEANHARDWARE.md",
@@ -59,6 +61,7 @@ export const agentGuideResources = {
   control: "AGENT_CONTROL.md",
   native: "AGENT_EXTENSIONS.md",
   workbench: "WORKBENCH_MCP.md",
+  verification: "VERIFICATION.md",
   design: "DESIGN.md",
   inputs: "DESIGN_INPUTS.md",
   hdl: "HDL.md",
@@ -132,12 +135,18 @@ export function agentConnections() {
         args: [installed("scripts/chipsim.mjs"), "mcp", "--project", "PROJECT"],
       },
       expectedIdentity: workbenchIdentity,
+      workspace: {
+        args: ["mcp", "--workspace", "WORKSPACE_JSON"],
+        discover: "chipsim_workspace_projects",
+        projectParameter: "project",
+        expectedIdentity: workspaceIdentity,
+      },
       dependencyInstall: {
         command: "npm",
         args: ["ci", "--prefix", installed("extensions/mcp")],
       },
       transport:
-        "stdio; one existing project directory per server; stdout is protocol-only",
+        "stdio; single project or configured workspace; stdout is protocol-only",
       tools: workbenchTools.map((tool) => "chipsim_" + tool.name),
       resourceReadTool: "chipsim_resource_read",
       resources: {

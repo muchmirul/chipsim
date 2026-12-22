@@ -1,10 +1,10 @@
 import { isAbsolute } from "node:path";
+import { fileDigest } from "../design/store.js";
 import { loadDesign } from "../design/project.js";
 import {
   candidateRoot,
   editable,
   problem,
-  readText,
   revision,
   safePath,
 } from "./files.js";
@@ -27,7 +27,7 @@ export async function projectPreflight(
   if (expectedRoot && expectedRoot !== root)
     throw problem(
       "PROJECT_ROOT_MISMATCH",
-      "Use a separate connection for the expected project root",
+      "Select the expected project handle or connect to that project root",
       {
         expected: expectedRoot,
         actual: root,
@@ -95,10 +95,12 @@ export async function projectPreflight(
   for (const { path, sha256: expectedSha256 } of expectedFiles ?? []) {
     const file = revisionFiles
       ? revisionFiles.get(path)
-      : await readText(activeRoot, path).catch((error) => {
-          if (error.code === "ENOENT") return null;
-          throw error;
-        });
+      : await safePath(activeRoot, path)
+          .then(fileDigest)
+          .catch((error) => {
+            if (error.code === "ENOENT") return null;
+            throw error;
+          });
     const sha256 = file?.sha256 ?? null;
     result.files.push({
       path,

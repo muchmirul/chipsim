@@ -338,3 +338,21 @@ the running `project` identity against the installed discovery result. Use
 an equipped host. [Agent discovery](AGENT_GUIDE.md) · [MCP usage](WORKBENCH_MCP.md)
 
 For a release, use an equipped Linux x86-64 Docker host. Run `npm run test:hdl`, `npm run test:hdl-debug`, `npm run test:eda -- --digital`, `npm run test:physical -- --mcp` and `npm run test:manufacturing:matrix`. Use an empty ChipSim cache for initial setup and share it with the following fixtures. The counter harness transfers the final evidence bundle between two independent SDK clients. Run the installed Prime client acceptance harness and retain its result. Archive the exact runtime/profile digests, negative controls, check IDs, submission ZIPs, bootstrap recovery and import receipts before refreshing the profile acceptance record.
+
+### Assemble the GitHub release assets
+
+`npm run release:bundle -- NEW_DIRECTORY --candidate` assembles a tarball,
+catalogs, SPDX inventories and checksums for local installation tests. Use
+`--matrix-log FILE` in place of `--candidate` once the four native fixtures
+and two bootstrap recovery tests pass. The bundler verifies the runtime and
+profile identity, reviewed plan IDs, passing checks and retrieved archive
+hashes against the retained qualification records. Run the remaining source,
+install, licensing and physical checks before publishing the GitHub release.
+
+Measure workflow latency with
+`node scripts/test-workbench-performance.mjs --project DIR --target NAME`.
+Pass `--waveform FILE` to include trace import and
+`--progress-p95-ms 250` to check the reference fixture's warm polling
+budget. The benchmark measures current workflow status and full planning
+separately from saved job progress. It also times declared dependency checks
+and project revision inventory.

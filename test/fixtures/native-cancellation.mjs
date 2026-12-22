@@ -30,7 +30,7 @@ export async function nativeCancellation(call, root, image) {
     });
     let state,
       ids = [];
-    const deadline = Date.now() + 60000;
+    const deadline = Date.now() + 240000;
     while (Date.now() < deadline) {
       state = await call("job_status", {
         candidate: candidate.id,

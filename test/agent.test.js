@@ -8,6 +8,7 @@ const test = referenceTest([
   "agent CLI gives one JSON result without a TTY and rejects ambiguous or unbounded arguments",
 ]);
 import assert from "node:assert/strict";
+import packageMetadata from "../package.json" with { type: "json" };
 import {
   mkdtemp,
   readFile,
@@ -397,7 +398,7 @@ test("agent doctor preserves the protocol version and reports unavailable depend
   const available = await agentCommand(["doctor"]);
   assert.equal(available.exitCode, 0);
   assert.equal(available.result.version, 1);
-  assert.equal(available.result.toolVersion, "0.3.0");
+  assert.equal(available.result.toolVersion, packageMetadata.version);
   await assert.rejects(
     promisify(execFile)(
       process.execPath,

@@ -1,5 +1,6 @@
 const kinds = new Set([
   "rtl",
+  "hdl-simulation",
   "gate",
   "bmc",
   "prove",
@@ -36,9 +37,14 @@ export function evaluateRequirements(policy, coverage, checks) {
           rule.minDepth < 1)) ||
       (rule.kind === "timing" && !rule.clock) ||
       (rule.clock !== undefined && rule.kind !== "timing") ||
-      (["bmc", "prove", "cover", "equivalence", "lean-refinement"].includes(
-        rule.kind,
-      ) &&
+      ([
+        "bmc",
+        "prove",
+        "cover",
+        "equivalence",
+        "lean-refinement",
+        "hdl-simulation",
+      ].includes(rule.kind) &&
         !rule.task) ||
       (rule.property !== undefined &&
         !["bmc", "prove", "cover"].includes(rule.kind)) ||
@@ -89,6 +95,8 @@ export function evaluateRequirements(policy, coverage, checks) {
           c.context.requirementTheorems[rule.id] === "Release.admitted"
         );
       if (rule.kind === "equivalence") return c.name === "equivalence";
+      if (rule.kind === "hdl-simulation")
+        return c.name === "simulation" && c.adapter === "hdl";
       return (
         c.name === "formal" &&
         c.context?.tasks?.some(

@@ -36,7 +36,8 @@ Use `workflow_status` for persisted jobs, recovery, and release state. Operation
 4. Run `simulation`, inspect failures/logs/waveforms, and repair the design while
    preserving the independent tests and declared constraints. Add project SBY/EQY
    tasks for requested proofs; all declared proof tasks must gate release.
-5. Run `release` through `job_start`. Its captured task graph performs RTL tests,
+5. Capture the `release` target with `plan`, review its inputs and task graph,
+   then submit the ID as `expectedPlan` in `job_start`. The graph performs RTL tests,
    synthesis, physical hardening, native precheck and gate-level tests. The gate
    test uses the same testbench, the actual produced netlist and pinned PDK cell
    models. Native timing, DRC and LVS outcomes retain their limited scopes.
@@ -134,3 +135,9 @@ Supported kinds are `rtl`, `gate`, `bmc`, `prove`, `cover`, `equivalence`, `lean
 ## Optional Lean proof gate
 
 Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.
+
+For repeated job polling use `job_status` or `workflow_progress`.
+Full planning, freshness and packaging checks read the pinned PDK,
+toolchain and evidence. Allow several minutes per full check on a large
+project. Configure the MCP client's request timeout for those operations,
+or call the equivalent `chipsim workbench` command from a shell.

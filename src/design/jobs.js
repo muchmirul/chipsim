@@ -11,6 +11,11 @@ import {
   toolIdentity,
   verifyDependencies,
 } from "./project.js";
+import {
+  approvalJobForRequest,
+  oneShotApproval,
+  requiresApproval,
+} from "./job-approval.js";
 import { executeAdapter } from "./adapters.js";
 import { publishAttempt, verifyEvidence } from "./evidence.js";
 import { processIdentity, alive, stopOwned, reapToken } from "./process.js";
@@ -51,10 +56,32 @@ async function launch(root, store, state) {
   child.unref();
   return state;
 }
-export async function startJob(path, target, options = {}) {
+export async function startJob(
+  path,
+  target,
+  { expectedPlan, ...options } = {},
+) {
   return startCapturedJob(path, target, {
     ...options,
-    prepare: () => planDesign(path, target),
+    ...(expectedPlan
+      ? { requestKey: identity({ expectedPlan }), expectedPlan }
+      : {}),
+    prepare: async () => {
+      const captured = await planDesign(path, target, {
+        probe: !expectedPlan,
+        verifyCapabilities: !!expectedPlan,
+      });
+      if (expectedPlan && captured.plan.id !== expectedPlan)
+        throw problem(
+          "REVIEWED_PLAN_MISMATCH",
+          "The current execution plan differs from the reviewed plan",
+          {
+            expected: expectedPlan,
+            actual: captured.plan.id,
+          },
+        );
+      return captured;
+    },
   });
 }
 
@@ -63,7 +90,7 @@ export async function startJob(path, target, options = {}) {
 export async function startCapturedJob(
   path,
   target,
-  { reuse = true, requestId, requestKey = null, prepare },
+  { reuse = true, requestId, requestKey = null, prepare, expectedPlan },
 ) {
   if (
     requestId !== undefined &&
@@ -82,10 +109,23 @@ export async function startCapturedJob(
     const binding =
       requestId && join(store.root, "requests", identity(requestId) + ".json");
     if (binding) {
-      const old = await json(binding).catch((e) => {
+      let old = await json(binding).catch((e) => {
         if (e.code === "ENOENT") return null;
         throw e;
       });
+      const committed = old
+        ? null
+        : await approvalJobForRequest(store, requestId);
+      if (committed) {
+        const job = await jobStatus(store, committed);
+        old = {
+          id: job.id,
+          target: job.target,
+          reuse: job.reuse,
+          requestKey: identity({ expectedPlan: job.reviewedPlan }),
+        };
+        await atomic(binding, old);
+      }
       if (old) {
         if (
           old.target !== target ||
@@ -99,7 +139,15 @@ export async function startCapturedJob(
         return { ...(await jobStatus(store, old.id)), deduplicated: true };
       }
     }
-    return startJobLocked(await prepare(), target, reuse, binding, requestKey);
+    return startJobLocked(
+      await prepare(),
+      target,
+      reuse,
+      binding,
+      requestKey,
+      expectedPlan,
+      requestId,
+    );
   });
 }
 async function startJobLocked(
@@ -108,7 +156,26 @@ async function startJobLocked(
   reuse,
   binding,
   requestKey,
+  expectedPlan,
+  requestId,
 ) {
+  const approval = await oneShotApproval(store, root, plan, {
+    requestId,
+    reuse,
+    expectedPlan,
+  });
+  if (approval?.claimedJob) {
+    await atomic(binding, {
+      id: approval.claimedJob,
+      target,
+      reuse,
+      requestKey,
+    });
+    return {
+      ...(await jobStatus(store, approval.claimedJob)),
+      deduplicated: true,
+    };
+  }
   const state = {
     format: "chipsim-job",
     version: 1,
@@ -116,6 +183,8 @@ async function startJobLocked(
     project: root,
     target,
     plan: plan.id,
+    ...(expectedPlan ? { reviewedPlan: expectedPlan } : {}),
+    ...(approval ? { approval: "one-shot" } : {}),
     snapshot: snapshot.id,
     state: "accepted",
     created: new Date().toISOString(),
@@ -131,6 +200,7 @@ async function startJobLocked(
   // resolves the same job even if the server dies before replying or spawning.
   if (binding) {
     await atomic(join(jobPath(store, state.id), "state.json"), state);
+    if (approval) await approval.consume(state.id);
     await atomic(binding, { id: state.id, target, reuse, requestKey });
   }
   return launch(root, store, state);
@@ -195,7 +265,9 @@ export async function jobStatus(store, id) {
       state.state = "interrupted";
       state.ready = false;
       state.error =
-        "Worker stopped before final publication; retry uses the original snapshot." +
+        (state.approval
+          ? "Worker stopped before final publication; the one-shot grant was consumed."
+          : "Worker stopped before final publication; retry uses the original snapshot.") +
         (cleanupError ? " Container cleanup failed: " + cleanupError : "");
       state.updated = new Date().toISOString();
       await atomic(join(path, "state.json"), state);
@@ -237,7 +309,9 @@ export async function retryJob(store, id) {
     const state = await jobStatus(store, id);
     if (!terminal.has(state.state))
       throw new Error("Only a finished/interrupted job can be retried");
-    await verifyEvidence(store, state.plan);
+    const plan = await verifyEvidence(store, state.plan);
+    if (state.approval || requiresApproval(plan))
+      throw problem("APPROVAL_SPENT", "A one-shot job cannot be retried");
     state.state = "accepted";
     state.ready = false;
     state.owner = null;
@@ -336,7 +410,12 @@ export async function evaluateChecks(store, plan, attempts, current) {
       : { cases: [] };
     const attributed = checks
       .filter((c) => c.evidence.length)
-      .map((c) => ({ ...c, task: c.subject.task }));
+      .map((c) => ({
+        ...c,
+        task: c.subject.task,
+        adapter: plan.tasks.find((t) => t.task === c.subject.task)?.definition
+          .adapter,
+      }));
     const evaluate = (rules, requirements) =>
       rules === undefined
         ? []
@@ -397,20 +476,22 @@ export async function runWorker(root, id) {
       }).catch(() => controller.abort()),
     1000,
   );
-  const cancellation = setInterval(async () => {
+  const checkCancellation = async () => {
     try {
       const request = await json(join(path, "cancel.json"));
       if (request.generation === generation) controller.abort();
     } catch (e) {
       if (e.code !== "ENOENT") controller.abort();
     }
-  }, 100);
+  };
+  const cancellation = setInterval(checkCancellation, 100);
   const stop = () => controller.abort();
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
   const attempts = [],
     results = new Map();
   try {
+    await checkCancellation();
     while (!ownsLock) {
       if (controller.signal.aborted) throw new Error("cancelled");
       try {
@@ -450,6 +531,7 @@ export async function runWorker(root, id) {
           for (const aid of run.attempts)
             cache.push(await store.get(aid, "attempt"));
     for (const task of plan.tasks) {
+      await checkCancellation();
       if (controller.signal.aborted) break;
       if (
         task.needs.some(
@@ -626,6 +708,7 @@ export async function runWorker(root, id) {
         generation,
         target: state.target,
         plan: state.plan,
+        ...(state.reviewedPlan ? { reviewedPlan: state.reviewedPlan } : {}),
         snapshot: state.snapshot,
         state: state.state,
         provenance: "captured",

@@ -115,12 +115,12 @@ export async function files(root, entries = ["."]) {
   for (const path of entries) await visit(path);
   return [...new Set(found)];
 }
-export async function fileDigest(file) {
+export async function fileDigest(file, limit = limits.file) {
   const digest = createHash("sha256");
   let bytes = 0;
   for await (const chunk of createReadStream(file)) {
     bytes += chunk.length;
-    if (bytes > limits.file) throw new Error("File exceeds 2 GiB: " + file);
+    if (bytes > limit) throw new Error(`File exceeds ${limit} bytes: ${file}`);
     digest.update(chunk);
   }
   return { sha256: digest.digest("hex"), bytes };
@@ -230,7 +230,7 @@ export class Store {
       await mkdir(dirname(path), { recursive: true });
       // Never hard-link an immutable blob into a mutable tool workspace.
       await copyFile(this.blobPath(entry.sha256), path);
-      await chmod(path, 0o644);
+      await chmod(path, entry.binding ? 0o444 : 0o644);
     }
   }
   async list(type) {

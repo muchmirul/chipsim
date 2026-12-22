@@ -122,6 +122,8 @@ const internal = new Set([
   "model",
   "program",
   "program-image",
+  "replay-check",
+  "wire-check",
   "document",
   "waveform",
   "compare",

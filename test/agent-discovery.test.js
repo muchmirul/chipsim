@@ -43,7 +43,9 @@ test("installed help, model context and MCP resources share every current topic 
   const help = (await agentCommand(["help"])).result;
   const context = buildProgrammingContext({ chips: [], models: [] });
   const topics = (await readdir(join(packageRoot, "docs"))).filter(
-    (name) => name.endsWith(".md") && name !== "AGENT_PROJECT.md",
+    (name) =>
+      name.endsWith(".md") &&
+      !["AGENT_PROJECT.md", "RELEASE-1.0.md"].includes(name),
   );
   assert.deepEqual([...agentDocumentation].sort(), topics.sort());
   assert.deepEqual(context.documentation, help.documentation);

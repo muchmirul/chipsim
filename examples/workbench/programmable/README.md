@@ -41,3 +41,9 @@ hardware/snapshot inspection. No layout, timing closure, generic CPU execution,
 implicit scheduler or whole-design equivalence is claimed. Contract consistency
 does not prove the hardware implements the contract; HDL assertions remain an
 independent acceptance requirement.
+
+For a quick ADD run, submit the `simulation` target. For project acceptance,
+capture and review the `acceptance` target with `plan`, submit its ID as
+`expectedPlan` in `job_start`, and call `project_acceptance` for the
+finished run. Both images have required simulation checks on identical RTL
+and the same testbench.

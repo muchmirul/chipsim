@@ -987,3 +987,154 @@ test("captured source revisions export and import with their complete payload in
     "module top; endmodule\n",
   );
 });
+
+test("reviewed plan binds actual task inputs and rejects drift before launch", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "chipsim-review-plan-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const wb = await createWorkbench(root);
+  const put = (path, text, expectedHash = null) =>
+    wb.call("file_write", { path, text, expectedHash }).then(good);
+  await put("omitted.sv", "module unrelated; endmodule\n");
+  const source = await put("included.txt", "before");
+  await put(
+    "chipsim.lock.json",
+    JSON.stringify({ format: "chipsim-lock", version: 1 }),
+  );
+  await put(
+    "chipsim.design.json",
+    JSON.stringify({
+      format: "chipsim-design",
+      version: 1,
+      id: "review-plan",
+      tasks: {
+        capture: {
+          adapter: "command",
+          inputs: ["included.txt"],
+          options: {
+            command: process.execPath,
+            args: ["-e", "process.exit(0)"],
+          },
+        },
+      },
+      targets: {
+        check: { tasks: ["capture"], requiredChecks: ["capture:execution"] },
+      },
+    }),
+  );
+  const omitted = await wb.call("plan", {
+    target: "check",
+    expectedFiles: [
+      { path: "omitted.sv", sha256: hash("module unrelated; endmodule\n") },
+    ],
+  });
+  assert.equal(omitted.error.code, "PLAN_INPUT_MISMATCH");
+  const expectedPlan = good(
+    await wb.call("plan", {
+      target: "check",
+      expectedFiles: [{ path: "included.txt", sha256: source.sha256 }],
+    }),
+  ).plan;
+  const updated = await put("included.txt", "changed", source.sha256);
+  const args = { target: "check", requestId: "reviewed", expectedPlan };
+  assert.equal(
+    (await wb.call("job_start", args)).error.code,
+    "REVIEWED_PLAN_MISMATCH",
+  );
+  assert.equal(
+    good(await wb.call("job_status", { requestId: "reviewed" })).state,
+    "unknown",
+  );
+  await put("included.txt", "before", updated.sha256);
+  const job = good(await wb.call("job_start", args));
+  const result = await waitJob(new Store(root), job.id, { timeoutMs: 20000 });
+  assert.equal(result.state, "completed");
+  await put("included.txt", "changed again", source.sha256);
+  const replay = good(await wb.call("job_start", args));
+  assert.equal(replay.id, job.id);
+  assert.equal(replay.deduplicated, true);
+});
+
+test("configured workflow resumes across reconnect and pauses for review and handoff", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "chipsim-resumable-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  let wb = await createWorkbench(root);
+  const call = (name, args) => wb.call(name, args).then(good);
+  const put = (path, text) =>
+    call("file_write", { path, text, expectedHash: null });
+  await put(
+    "chipsim.design.json",
+    JSON.stringify({
+      format: "chipsim-design",
+      version: 1,
+      id: "resumable",
+      tasks: {
+        probe: {
+          adapter: "command",
+          options: {
+            command: process.execPath,
+            args: ["-e", "process.exit(0)"],
+          },
+        },
+      },
+      targets: {
+        test: { tasks: ["probe"], requiredChecks: ["probe:execution"] },
+      },
+    }),
+  );
+  await put(
+    "chipsim.lock.json",
+    JSON.stringify({ format: "chipsim-lock", version: 1 }),
+  );
+  await put(
+    "chipsim.workflow.json",
+    JSON.stringify({
+      format: "chipsim-workflow",
+      version: 1,
+      stages: [
+        {
+          id: "choose",
+          kind: "decision",
+          prompt: "Record the selected test scope",
+        },
+        { id: "check", kind: "target", target: "test" },
+        {
+          id: "handoff",
+          kind: "handoff",
+          prompt: "Record the handoff receipt",
+        },
+      ],
+    }),
+  );
+  const started = await call("workflow_start", { requestId: "connected" });
+  const workflow = started.id;
+  const refresh = (more) => call("workflow_resume", { workflow, ...more });
+  assert.equal((await refresh()).reason, "Record the selected test scope");
+  const decision = await put("decision.txt", "Use the reviewed smoke test");
+  const next = await refresh({
+    record: { path: "decision.txt", sha256: decision.sha256 },
+  });
+  assert.equal(next.cursor, 1);
+  assert.match(next.reason, /review the target/i);
+  const reviewed = await call("plan", { target: "test" });
+  const running = await refresh({ expectedPlan: reviewed.plan });
+  await waitJob(new Store(root), running.steps[1].job, { timeoutMs: 20000 });
+  wb = await createWorkbench(root);
+  assert.equal(
+    (await call("workflow_start", { requestId: "connected" })).id,
+    workflow,
+  );
+  const pending = await refresh();
+  assert.equal(pending.cursor, 2);
+  assert.equal(pending.reason, "Record the handoff receipt");
+  const receipt = await put("receipt.txt", "Accepted by downstream reviewer");
+  const done = await refresh({
+    record: { path: "receipt.txt", sha256: receipt.sha256 },
+  });
+  assert.equal(done.status, "completed");
+  assert.equal(done.cursor, 3);
+  assert.deepEqual(
+    done.steps.map(({ status }) => status),
+    ["completed", "completed", "completed"],
+  );
+  assert.equal((await refresh()).steps[1].job, running.steps[1].job);
+});

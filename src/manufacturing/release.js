@@ -1,11 +1,19 @@
-import { requirementCoverage } from "./coverage.js";
+import {
+  requirementCoverage,
+  summarizeRequirementEvidence,
+} from "./coverage.js";
 import { join } from "node:path";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { Store, json, fileDigest, identity } from "../design/store.js";
 import { loadDesign } from "../design/project.js";
-import { checksForTarget, projectSummary } from "../design/service.js";
+import {
+  checksForTarget,
+  projectSummary,
+  projectAcceptance,
+} from "../design/service.js";
+import { standardsReport } from "../workbench/standards.js";
 import { verifyEvidence, exportEvidence } from "../design/evidence.js";
 import { execute } from "../design/process.js";
 import { parseXunit } from "../design/xunit.js";
@@ -57,6 +65,39 @@ export async function releaseStatus(
         })
       : undefined;
     const checks = await checksForTarget(root, "release", run.id, summary);
+    if (config.acceptanceTarget) {
+      const acceptance = await projectAcceptance(
+        root,
+        config.acceptanceTarget === "release" ? run.id : undefined,
+      );
+      blockers.push(...acceptance.blockers);
+    } else {
+      const requirements = config.engineering?.requirements ?? [];
+      const coverage = summarizeRequirementEvidence(
+        requirements,
+        checks.requirementResults,
+      );
+      const standards = await standardsReport(root, {
+        declared: requirements.map(({ id }) => id),
+        covered: coverage.covered,
+      });
+      blockers.push(
+        ...standards.blockers.map(
+          (name) => "Standards obligation lacks evidence: " + name,
+        ),
+      );
+    }
+    if (captured.reviewedPlan !== plan.id)
+      blockers.push(
+        "Submit the release run with its reviewed execution plan ID",
+      );
+    const declared = config.engineering?.requirements ?? [];
+    const completeEvidence = summarizeRequirementEvidence(
+      declared,
+      checks.requirementResults,
+    );
+    for (const id of completeEvidence.unverified)
+      blockers.push("Complete release evidence is required for " + id);
     status.required = checks.required;
     status.comparison = checks.comparison;
     status.changes = checks.changes;

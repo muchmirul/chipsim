@@ -11,6 +11,7 @@ const integer = (maximum, minimum = 0) => ({
 const enumOf = (...values) => ({ type: "string", enum: values });
 const id = { type: "string", pattern: "^[a-f0-9]{64}$" };
 const uuid = { type: "string", pattern: "^[a-f0-9-]{36}$" };
+const timestamp = { type: "string", pattern: "^(0|[1-9][0-9]{0,39})$" };
 const paging = { offset: integer(1000000), limit: integer(200, 1) };
 const textPaging = { offset: integer(100000000), limit: integer(32768, 1) };
 const artifact = { artifact: id };
@@ -47,7 +48,57 @@ export const resultSchema = {
   required: ["format", "version", "ok"],
   additionalProperties: false,
 };
+/** @type {[string, string, Record<string, object>, string[], boolean][]} */
 const definitions = [
+  [
+    "repository_catalog",
+    "List known digital repositories and tools, bundled starters, adapter names and executable availability.",
+    { query: string(128) },
+    [],
+    true,
+  ],
+  [
+    "repository_scan",
+    "Discover repositories and digital manifests beneath the selected project directory without following symlinks.",
+    { depth: integer(6), limit: integer(80, 1) },
+    [],
+    true,
+  ],
+  [
+    "github_search",
+    "Explicitly search public GitHub repositories. The query is sent to GitHub.",
+    {
+      query: { ...string(256), minLength: 1 },
+      limit: integer(20, 1),
+      page: integer(50, 1),
+    },
+    ["query"],
+    true,
+  ],
+  [
+    "project_import",
+    "Fetch an exact public GitHub commit into an empty registered directory. Returns its provenance. Tool execution starts disabled.",
+    {
+      repository: string(140),
+      commit: { type: "string", pattern: "^[a-f0-9]{40}$" },
+    },
+    ["repository", "commit"],
+    false,
+  ],
+  [
+    "project_enable_imported_tools",
+    "Enable tool execution after the host user reviews the imported project. Confirm its exact commit.",
+    { commit: { type: "string", pattern: "^[a-f0-9]{40}$" } },
+    ["commit"],
+    false,
+  ],
+  [
+    "project_init",
+    "Create generic editable design and lock manifests without replacing existing files.",
+    {},
+    [],
+    false,
+  ],
   [
     "workflow_plan",
     "Read-only plan for end-to-end or partial digital chip development. Omit goal for the catalog, or select a goal and use preflight for a known project or frozen inputs. Read chipsim://guide/lifecycle for stage playbooks. Use the original journal parameters when bootstrapRecovery is present.",
@@ -94,9 +145,69 @@ const definitions = [
     true,
   ],
   [
+    "workflow_start",
+    "Capture the configured workflow stages and a durable request ID. Use workflow_resume to advance.",
+    { requestId: { ...string(128), minLength: 1 } },
+    ["requestId"],
+    false,
+  ],
+  [
+    "workflow_run_status",
+    "Read a persisted workflow run and its current stage.",
+    { workflow: id },
+    ["workflow"],
+    true,
+  ],
+  [
+    "workflow_resume",
+    "Advance a workflow. Call again after the stage job finishes, or supply the requested reviewed plan, setup approval or stage record.",
+    {
+      workflow: id,
+      expectedPlan: id,
+      setup: { type: "boolean" },
+      retry: { type: "boolean" },
+      record: {
+        type: "object",
+        properties: { path: string(1024), sha256: id },
+        required: ["path", "sha256"],
+        additionalProperties: false,
+      },
+    },
+    ["workflow"],
+    false,
+  ],
+  [
+    "workflow_cancel",
+    "Cancel the workflow and any active managed job it started.",
+    { workflow: id },
+    ["workflow"],
+    false,
+  ],
+  [
+    "workflow_progress",
+    "Poll saved job progress without computing current acceptance or release readiness.",
+    { ...paging },
+    [],
+    true,
+  ],
+  [
     "workflow_status",
     "Inspect persisted jobs, bootstrap recovery and release blockers. Use workflow_plan to choose and assess a requested deliverable.",
     { run: id, ...paging },
+    [],
+    true,
+  ],
+  [
+    "standards_status",
+    "List optional industry templates and evaluate mapped requirement evidence for a selected project.",
+    { run: id },
+    [],
+    true,
+  ],
+  [
+    "project_acceptance",
+    "Check the explicit acceptance target, its reviewed plan and all declared requirement evidence.",
+    { run: id },
     [],
     true,
   ],
@@ -271,6 +382,66 @@ const definitions = [
     false,
   ],
   [
+    "evidence_bundle",
+    "Package a verified run or input binding as a bounded evidence ZIP retrievable through artifact_read.",
+    { id },
+    ["id"],
+    false,
+  ],
+  [
+    "input_bind",
+    "Bind a digest-pinned producer artifact or resumable historical upload as a read-only project input. This does not grant execution.",
+    {
+      requestId: { ...string(128), minLength: 1 },
+      path: { ...string(1024), minLength: 1 },
+      kind: enumOf(
+        "mapped-netlist",
+        "vcd",
+        "fst",
+        "log",
+        "report",
+        "sta",
+        "sdf",
+        "data",
+      ),
+      sha256: id,
+      bytes: integer(2 ** 31, 1),
+      original: { ...string(1024), minLength: 1 },
+      artifact: id,
+      top: { type: "string", pattern: "^[A-Za-z_][A-Za-z0-9_$]{0,127}$" },
+      offset: integer(2 ** 31),
+      data: string(87384),
+      chunkSha256: id,
+      finish: { type: "boolean" },
+    },
+    ["requestId", "path", "kind", "sha256", "bytes"],
+    false,
+  ],
+  [
+    "inspect_recorded",
+    "Inspect historical log evidence or a bounded VCD timestamp window without running a simulator.",
+    {
+      netlist: id,
+      waveform: id,
+      log: id,
+      reports: { type: "array", items: id, maxItems: 16 },
+      missingTraceReason: { ...string(1024), minLength: 1 },
+      scope: { ...string(512), minLength: 1 },
+      signals: {
+        type: "array",
+        items: { ...string(512), minLength: 1 },
+        minItems: 1,
+        maxItems: 64,
+      },
+      start: timestamp,
+      end: timestamp,
+      offset: integer(2 ** 31),
+      limit: integer(200, 1),
+    },
+    [],
+    true,
+  ],
+  [
     "environment_check",
     "Inspect target tools, observer capabilities and manufacturing cache without running setup or a job.",
     { target: string(128), profile: string(128) },
@@ -313,19 +484,44 @@ const definitions = [
     true,
   ],
   [
+    "opentitan_testplan",
+    "Read a project-local OpenTitan Hjson testplan and explicit imports with pinned DVSim. Returns planned tests and covergroups only. See chipsim://guide/verification.",
+    {
+      path: string(1024),
+      imports: { type: "array", items: string(1024), maxItems: 31 },
+    },
+    ["path"],
+    true,
+  ],
+  [
+    "verification_plan",
+    "Freeze a verification campaign from project JSON, OpenTitan testplan, managed targets, seeds and tool identities. Review returned job_start arguments before execution. Use a stable batch name.",
+    { path: string(1024), batch: { ...string(64), minLength: 1 } },
+    ["path", "batch"],
+    false,
+  ],
+  [
+    "verification_status",
+    "Verify a frozen campaign's managed jobs, checks, waveform witnesses, gaps, waivers and proof scope. No simulation or signoff.",
+    { campaign: id },
+    ["campaign"],
+    true,
+  ],
+  [
     "plan",
-    "Capture target inputs, lock identities and probe tool versions; returns an immutable execution plan.",
-    { target: string(128) },
+    "Capture target inputs, lock identities and probe tool versions; returns an immutable execution plan. Optional expectedFiles must be in the actual task inputs.",
+    { target: string(128), expectedFiles: projectExpectations.expectedFiles },
     ["target"],
     false,
   ],
   [
     "job_start",
-    "Start a durable managed target. Reusing requestId returns the same accepted job, including after reconnect. Job acceptance is not simulation/check success.",
+    "Start a durable managed target. Reusing requestId returns the same accepted job. For a one-shot target use its operator grant, requestId, expectedPlan and reuse:false.",
     {
       target: string(128),
       requestId: { ...string(128), minLength: 1 },
       reuse: { type: "boolean" },
+      expectedPlan: id,
     },
     ["target", "requestId"],
     false,
@@ -521,6 +717,25 @@ const checksResult = payload(
   ["ready", "requirementCoverage"],
 );
 const results = {
+  repository_catalog: payload({
+    repositories: array(),
+    starters: array(),
+    tools: array(),
+    adapters: array(text),
+  }),
+  repository_scan: payload({ items: array(), truncated: boolean }),
+  github_search: payload({ items: array(), total: count, incomplete: boolean }),
+  project_import: payload({
+    repository: text,
+    commit: text,
+    toolsEnabled: boolean,
+  }),
+  project_enable_imported_tools: payload({
+    repository: text,
+    commit: text,
+    toolsEnabled: boolean,
+  }),
+  project_init: payload({ project: text, manifest: text }),
   workflow_plan: payload(
     {
       version: { const: 1 },
@@ -573,11 +788,36 @@ const results = {
     evidence: object,
     stages: object,
   }),
+  workflow_start: payload({ id, status: text, cursor: count, steps: array() }),
+  workflow_run_status: payload({
+    id,
+    status: text,
+    cursor: count,
+    steps: array(),
+  }),
+  workflow_resume: payload({ id, status: text, cursor: count, steps: array() }),
+  workflow_cancel: payload({ id, status: text, cursor: count, steps: array() }),
+  workflow_progress: payload({
+    jobs: array(),
+    total: count,
+    nextOffset: nullable(count),
+  }),
   workflow_status: payload({
     stage: text,
     prepared: boolean,
     nextActions: array(),
     jobs: array(),
+  }),
+  standards_status: payload({
+    catalog: object,
+    assessments: array(),
+    blockers: array(text),
+  }),
+  project_acceptance: payload({
+    ready: boolean,
+    status: text,
+    target: nullable(text),
+    blockers: array(text),
   }),
   manufacturing_profiles: payload({ profiles: array() }),
   environment_setup: jobResult,
@@ -614,6 +854,27 @@ const results = {
     length: count,
     nextOffset: nullable(count),
   }),
+  evidence_bundle: payload({
+    artifact: id,
+    evidence: id,
+    sha256: id,
+    bytes: count,
+  }),
+  input_bind: payload(
+    { complete: boolean, nextOffset: count, binding: object },
+    ["complete", "nextOffset"],
+  ),
+  inspect_recorded: payload(
+    {
+      status: text,
+      trace: object,
+      log: object,
+      logChunk: object,
+      netlist: object,
+      reports: array(),
+    },
+    ["status", "trace", "reports"],
+  ),
   evidence_import: payload({
     complete: boolean,
     sha256: id,
@@ -624,7 +885,7 @@ const results = {
   project: payload(
     {
       root: text,
-      revision: id,
+      revision: nullable(id),
       capabilities: object,
       targets: object,
       serverVersion: text,
@@ -658,6 +919,31 @@ const results = {
   candidate_apply: payload({ revision: id, baseRevision: id }),
   revision: payload({ revision: id, fileCount: count }),
   validate: planResult,
+  opentitan_testplan: payload({
+    digest: id,
+    sources: array(),
+    versions: object,
+    testpoints: array(),
+    covergroups: array(),
+    scope: text,
+  }),
+  verification_plan: payload({
+    campaign: id,
+    testplan: id,
+    dut: object,
+    rules: array(),
+    cells: array(),
+    unassigned: array(text),
+    unmeasured: array(text),
+  }),
+  verification_status: payload({
+    campaign: id,
+    cells: array(),
+    obligations: array(),
+    unmeasured: array(text),
+    satisfied: boolean,
+    scope: text,
+  }),
   plan: planResult,
   job_start: jobResult,
   job_retry: jobResult,
@@ -731,15 +1017,20 @@ export const workbenchTools = definitions.map(
         readOnly ||
         [
           "job_start",
+          "workflow_start",
+          "workflow_cancel",
           "environment_setup",
           "release_package",
           "benchmark_start",
           "benchmark_prepare",
         ].includes(name),
       openWorldHint: [
+        "github_search",
+        "project_import",
         "benchmark_start",
         "job_start",
         "plan",
+        "verification_plan",
         "job_retry",
         "environment_setup",
         "release_package",
@@ -747,12 +1038,15 @@ export const workbenchTools = definitions.map(
     },
   }),
 );
-export const workbenchIdentity = Object.freeze({
-  serverVersion: metadata.version,
-  toolInventorySha256: createHash("sha256")
-    .update(JSON.stringify(workbenchTools))
-    .digest("hex"),
-});
+export const inventoryIdentity = (tools) =>
+  Object.freeze({
+    serverVersion: metadata.version,
+    toolInventorySha256: createHash("sha256")
+      .update(JSON.stringify(tools))
+      .digest("hex"),
+  });
+
+export const workbenchIdentity = inventoryIdentity(workbenchTools);
 
 // The transport and local services enforce the same bounded JSON contract.
 export function validate(schema, value, path = "arguments") {

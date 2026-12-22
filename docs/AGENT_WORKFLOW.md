@@ -1,5 +1,7 @@
 # ChipSim as a coding-agent tool
 
+For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
+
 Use the [ChipSim agent guide](AGENT_GUIDE.md) to choose a workflow and the [connection guide](AGENT_CONNECTIONS.md) to choose a transport.
 Installed help and generated model context expose `connections`; installed help,
 prepared-project copies and MCP guide resources share one documentation catalog.
@@ -9,8 +11,9 @@ For agents using only MCP, [WORKBENCH_MCP.md](WORKBENCH_MCP.md) describes frozen
 
 For a digital chip project, discover the planner under `connections.lifecycle`
 in `chipsim agent help`. Call `chipsim workbench workflow_plan --project PROJECT`
-in a shell or `chipsim_workflow_plan({})` on the verified MCP connection to list
-the outcomes. Select a goal, prepare its inputs and follow explicit managed
+in a shell or `chipsim_workflow_plan` on the verified MCP connection to list
+the outcomes. In workspace mode, select the project with
+`chipsim_workspace_projects` and pass its handle as `project` to the planner. Select a goal, prepare its inputs and follow explicit managed
 actions. Read the selected run's checks and artifacts before reporting the
 delivery. [Digital chip lifecycle](CHIP_LIFECYCLE.md) · [MCP connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
 

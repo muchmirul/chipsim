@@ -4,7 +4,8 @@ import { orderTasks } from "../design/project.js";
 const netlist = (task) =>
   task.outputs?.some((out) => ["netlist", "netlist-graph"].includes(out.kind));
 const layout = (task) => task.outputs?.some((out) => out.kind === "layout");
-const simulation = (check) => ["simulation", "tests"].includes(check);
+const simulation = (check) =>
+  ["simulation", "tests", "replay-assessment"].includes(check);
 const formal = ({ check, definition }) =>
   check === "formal" ||
   (check === "lean-refinement" && definition.adapter === "leanhardware");
@@ -47,7 +48,7 @@ export function targetSummary(config, target) {
           (entry) =>
             simulation(entry.check) ||
             formal(entry) ||
-            entry.check === "equivalence",
+            ["equivalence", "wire-framing"].includes(entry.check),
         )
           ? ["verification"]
           : []),

@@ -1,16 +1,28 @@
 # ChipSim behavior changes
 
-## Expose current workflow guidance across agent entry points
+## OpenTitan testplans and verification campaigns
 
-`agent help`, `workbench tools`, and `design guide` advertise the same lifecycle planner and guide. `agent help` and `workbench tools` expose the intended installation's MCP version and inventory digest. Agents compare those values and the project root with the running server before use. Generated model context, prepared-project instructions and manufacturing bootstrap output now point to the live workflow entry points. The discovery and packed MCP tests cover the command descriptors, resource catalog and generated context. [Agent guide](AGENT_GUIDE.md) · [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
+- `opentitan_testplan` in `src/workbench/opentitan.js` stages an explicit Hjson import graph for pinned DVSim. It reports expanded test mappings and planned covergroups, with no execution. The parser tests reject traversal, missing imports, cycles and duplicate keys.
+- `verification_plan` in `src/workbench/verification.js` captures a bounded seed and parameter matrix plus optional proof targets. Review the returned starts. The [example SDK client](VERIFICATION.md) runs them serially under existing managed-job controls and reconnects by request ID.
+- `verification_status` verifies current inputs, tools and immutable results. It merges passing waveform witnesses by test and configuration. Failed or missing cells, unsupported coverage, unproven tasks and waivers stay visible. The SDK test in `test/verification.test.js` exercises reconnect, incomplete and complete matrices, optional SBY proof, source drift and corrupt evidence.
 
-## Resume interrupted bootstrap from the lifecycle planner
+## Archived replay evidence and one-shot gate runs
 
-When a project bootstrap has an incomplete durable receipt, `chipsim_workflow_plan` exposes the `bootstrapRecovery` record and recommends replay with the original request. The planner leaves the receipt, lock, and partially installed files intact. Native and source-free tests exercise recovery while preserving the project files. The installed native acceptance runner now uses the packed server for both netlist STA and Tiny Tapeout, including the optional LeanHardware release path. [Lifecycle guide](CHIP_LIFECYCLE.md) · [Native acceptance](MANUFACTURING.md#verification-and-implementation)
+- `input_bind` links a captured producer artifact or a resumable historical upload to its independent size and digest. Bound inputs carry provenance into reviewed plans. `artifact_read` pages binding bytes and `evidence_bundle` returns a verified ZIP for transport. The bridge test checks corrupt chunks, conflicting retries and bundle round trips.
+- `inspect_recorded` opens archive evidence without simulation. It reports a log-only recording or returns the requested VCD scope and timestamp window with X, Z and unavailable values preserved. The bridge test checks duplicate timestamps, missing scope and missing trace.
+- The `gate-replay` adapter runs a functional Icarus fixture with pinned sources, and `replay-check` assesses exact case IDs and recorded witnesses offline. One-shot grants are consumed before launch, and accepted requests reconnect through the original request ID. The SDK regression covers missing grants, reviewed-plan mismatch, concurrent duplicate submission, reconnect and retry refusal. [Workbench](WORKBENCH_MCP.md#inspect-archived-evidence-and-replay-mapped-netlists) · [Design contract](DESIGN.md#functional-gate-replay-and-recorded-witnesses)
 
-## Guide digital chip development by deliverable
+- `image-assemble` verifies a project-owned assembler, its binary, listing and row map against reviewed source and image digests. `wire-check` checks a declared response layout and CRC-16/CCITT-FALSE on positive and malformed frames. MCP fixture tests reject a mismatched image digest and an obsolete length convention.
+- Recorded edge windows report signed deviations, peak absolute jitter and the useful-bit/time ratio for fully witnessed windows. Replay bundles carry a local Markdown case summary. Fixture tests cover a late edge, an unknown signal and a truncated recording.
 
-Agents can call `chipsim_workflow_plan` to enter at requirements, an existing RTL or netlist target, signoff, or an external handoff. The planner uses the bound scope and current verified evidence to identify the next action and the specific deliverable that completes the request. It reads existing jobs, run records, and local or externally attributed dispositions. It performs zero setup, file edits, job submission, or lock recovery. See the [lifecycle playbooks and record format](CHIP_LIFECYCLE.md) and `src/workbench/lifecycle.js`. The MCP regressions cover scoped targets, frozen inputs, stale evidence, external records, and native release packaging.
+## Agent discovery on workspace connections
+
+The installed agent guides now start workspace discovery with
+`chipsim_workspace_projects`. They document how to select a handle, pass it
+to project tools, and compare the workspace inventory with installed help.
+The single-project connection keeps its own discovery sequence. See the
+[connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server).
+
 ## 2026-12-09 — Provision HDL debug tools for GitHub CI
 
 The source and MCP workflow uses `scripts/build-hdl-debug.sh` to build the pinned simulator observers before `npm run test:mcp`. This gives the clean Ubuntu runner the debug toolchain that the SDK tests need to inspect simulation failures and check nested HDL source freshness. See [qualification lanes](DEVELOPMENT.md#qualification-lanes).
@@ -30,6 +42,18 @@ The source and MCP workflow uses `scripts/build-hdl-debug.sh` to build the pinne
 
 - The optional LeanHardware profile replays upstream LeanSpec diagnosis from reviewed requirements, imports the same RTL used for manufacturing and requires a proof over all finite post-reset pin traces. The counter/XOR and FIFO pilots include designer approvals, independent testbenches, and intentional RTL defects.
 - The release service checks the proof top, sources, requirement evidence and supported elaboration before packaging. Failed imports, unresolved review and unproved obligations have separate diagnostics. See the [workflow and reproduction commands](LEANHARDWARE.md).
+
+## Expose current workflow guidance across agent entry points
+
+`agent help`, `workbench tools`, and `design guide` advertise the same lifecycle planner and guide. `agent help` and `workbench tools` expose the intended installation's MCP version and inventory digest. Agents compare those values and the project root with the running server before use. Generated model context, prepared-project instructions and manufacturing bootstrap output now point to the live workflow entry points. The discovery and packed MCP tests cover the command descriptors, resource catalog and generated context. [Agent guide](AGENT_GUIDE.md) · [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
+
+## Resume interrupted bootstrap from the lifecycle planner
+
+When a project bootstrap has an incomplete durable receipt, `chipsim_workflow_plan` exposes the `bootstrapRecovery` record and recommends replay with the original request. The planner leaves the receipt, lock, and partially installed files intact. Native and source-free tests exercise recovery while preserving the project files. The installed native acceptance runner now uses the packed server for both netlist STA and Tiny Tapeout, including the optional LeanHardware release path. [Lifecycle guide](CHIP_LIFECYCLE.md) · [Native acceptance](MANUFACTURING.md#verification-and-implementation)
+
+## Guide digital chip development by deliverable
+
+Agents can call `chipsim_workflow_plan` to enter at requirements, an existing RTL or netlist target, signoff, or an external handoff. The planner uses the bound scope and current verified evidence to identify the next action and the specific deliverable that completes the request. It reads existing jobs, run records, and local or externally attributed dispositions. It performs zero setup, file edits, job submission, or lock recovery. See the [lifecycle playbooks and record format](CHIP_LIFECYCLE.md) and `src/workbench/lifecycle.js`. The MCP regressions cover scoped targets, frozen inputs, stale evidence, external records, and native release packaging.
 
 ## 2026-12-05 — Preflight project bindings and frozen sources
 
@@ -1786,3 +1810,45 @@ That command refreshes capability discovery, not copied documentation.
 See [Development](DEVELOPMENT.md) for the contribution documentation contract.
 `src/agent/project.js` copies the log; prepare and install checks verify it is
 available in prepared projects and the installed package.
+
+## 1.0 development — Project routing and reviewed acceptance
+
+- Use `chipsim mcp --workspace FILE` to route explicit project handles from
+  one connection. Each handle selects a directory under the host's approved
+  roots. Project resources carry their handle and reject conflicting
+  selections. The SDK test runs jobs with the same request ID in two projects
+  and verifies their files, resources and persisted state stay separate.
+- `plan` checks optional reviewed input hashes against captured task inputs.
+  `job_start` can bind the reviewed plan ID and rejects drift before
+  accepting a new request. Accepted requests remain recoverable by request
+  ID. The review test covers omitted files, drift and replay.
+- `project_acceptance` checks the configured acceptance target, its reviewed
+  plan and all declared requirements. The programmable example exercises
+  both ADD and XOR on shared hardware and tests. The negative control
+  keeps ADD working while breaking XOR.
+- `workflow_progress` reads saved job states without rehashing
+  dependencies. Within target planning, instrumented HDL tool discovery
+  and verification share a single pass over the observer binaries.
+- `npm run typecheck` checks the workspace registry in CI using TypeScript
+  and JSDoc. The compiler is a development dependency.
+
+## 1.0 development — Repositories, tool bridge and workflow execution
+
+- `repository_catalog`, `repository_scan`, `workspace_scan` and
+  `github_search` expose public tool references, installed executable paths
+  and local or remote repository choices. Import uses an exact GitHub commit
+  into an empty directory and returns provenance. `project_init` creates
+  generic manifests without overwriting an existing project.
+- The `mcp-stdio` adapter captures a finite sequence of local text MCP
+  calls. Its status describes tool calls. Verifying chip behavior still
+  requires declared engineering evidence. The adapter test runs a generic
+  text server and preserves the specialized OpenROAD behavior and failure logs.
+- `standards_status` reports advisory and enforced evidence gaps. A change
+  to a selected standards file changes the acceptance and release graph.
+  Enforced gaps block acceptance and packaging.
+- `workflow_start`, `workflow_run_status`, `workflow_resume` and
+  `workflow_cancel` persist configured target, setup, acceptance, package
+  and manual stages. Tests cover decision records, a reviewed job, reconnect
+  without duplicate work and resuming after a handoff record.
+- The shipped MCP lock resolves `cross-spawn` 7.1.2. Verify the lock with
+  `npm audit --prefix extensions/mcp --omit=dev`.

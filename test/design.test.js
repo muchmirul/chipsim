@@ -510,6 +510,10 @@ for await (const line of lines) {
     continue;
   }
   if (q.params.name === 'malformed') { console.log('broken response'); continue; }
+  if (q.params.name === 'generic-text') {
+    console.log(JSON.stringify({jsonrpc:'2.0',id:q.id,result:{content:[{type:'text',text:'Tool complete'}]}}));
+    continue;
+  }
   const failed = ['fail','payload-failure'].includes(q.params.name);
   if (!failed) {
     await mkdir(q.params.arguments.directory,{recursive:true});
@@ -570,6 +574,29 @@ for await (const line of lines) {
   assert.ok(
     (await jobLogs(f.store, completed.id)).text.includes("server diagnostic"),
   );
+  f.config.tasks.sim.adapter = "mcp-stdio";
+  f.config.tasks.sim.options.requests = [
+    { name: "generic-text", arguments: {} },
+  ];
+  f.config.tasks.sim.outputs = [];
+  f.config.targets.sim.requiredChecks = ["sim:mcp"];
+  await writeFile(
+    join(f.root, "chipsim.design.json"),
+    JSON.stringify(f.config),
+  );
+  const generic = await finish(
+    f,
+    await startJob(f.root, "sim", { reuse: false }),
+  );
+  assert.equal(generic.ready, true);
+  f.config.tasks.sim.adapter = "openroad-mcp";
+  f.config.tasks.sim.options.requests = [
+    { name: "save", arguments: { directory: "{out}" } },
+  ];
+  f.config.tasks.sim.outputs = [
+    { path: "out/layout.odb", kind: "physical-database" },
+  ];
+  f.config.targets.sim.requiredChecks = ["sim:execution", "sim:outputs"];
   for (const name of ["fail", "malformed", "payload-failure", "truncated"]) {
     delete f.config.tasks.sim.tool;
     Object.assign(f.config.tasks.sim.options, f.config.tools.mcp);

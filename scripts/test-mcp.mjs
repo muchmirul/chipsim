@@ -4,6 +4,7 @@ const result = spawnSync(
   [
     "--test",
     new URL("../test/workbench-mcp.test.js", import.meta.url).pathname,
+    new URL("../test/replay-bridge.test.js", import.meta.url).pathname,
   ],
   { stdio: "inherit", env: { ...process.env, CHIPSIM_TEST_MCP: "1" } },
 );

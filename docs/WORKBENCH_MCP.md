@@ -1,5 +1,7 @@
 # Text-first engineering and MCP
 
+For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
+
 ChipSim keeps HDL, control programs, tests and constraints as project text. Its
 terminal and headless tools inspect captured execution and netlists. There is no
 browser UI and no second hardware language required. External decision systems
@@ -16,15 +18,15 @@ quickstart at `chipsim://guide/quickstart` and check its live inventory before
 using a recipe or tool. `chipsim://guide/recipes?topic=leanhardware` discovers the
 optional proof recipe on installations that support it.
 
-Open `chipsim_project({})` first. Confirm the returned `root` before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. For digital chip development, open `chipsim://guide/lifecycle` and call `chipsim_workflow_plan({})` to discover goals. For one-file scoring read `chipsim://guide/evolution`. Use the separately registered Pi Durable connection for persistent search and goal tracking when requested.
+On a workspace connection, call `chipsim_workspace_projects({})` first. Pass the selected handle as `project` to `chipsim_project` and subsequent project tools. On a single-project connection, call `chipsim_project({})`. Confirm the returned root before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. Read `chipsim://guide/lifecycle` for digital development and call `chipsim_workflow_plan` for the selected project. For one-file scoring read `chipsim://guide/evolution`. Use the separately registered Pi Durable connection for persistent search and goal tracking when requested.
 
 ### Check your connection's version
 
-This guide describes ChipSim `0.3.0` with **42 MCP tools** and
-`toolInventorySha256` `5435d68345283d3c1f80d64c342011d729b3a07ce38991821fb3136e19a90eb0`.
-Compare both `serverVersion` and `toolInventorySha256` in the `chipsim_project`
-result with current `agent help` → `connections.mcp.expectedIdentity` from the
-intended installation. Source checkouts can change their tools within the same
+This guide describes ChipSim `1.0.0` with **61 MCP tools** in single-project mode and
+`toolInventorySha256` `1c4e02dbbf086881c2867bc5329c0e24ea757205d82a76886d8166fd477f1975`.
+Workspace mode includes two additional tools and its own fingerprint. Compare
+`serverVersion` and `toolInventorySha256` with the matching `expectedIdentity`
+in installed help under `connections.mcp` or `connections.mcp.workspace`. Source checkouts can change their tools within the same
 package version. A running stdio server keeps the tool definitions it loaded at
 startup, while a guide read can pick up newer files from disk.
 
@@ -68,9 +70,10 @@ chipsim mcp --project /absolute/project/directory
 
 Configure an MCP client to launch `chipsim` with arguments
 `["mcp", "--project", "/absolute/project/directory"]`. Standard output is reserved
-for the SDK's stdio protocol. Diagnostic errors use stderr. Each server is bound
-to one explicit local directory; separate server processes isolate projects.
-The root may initially be empty. This is a local trusted development service:
+for the SDK's stdio protocol. Diagnostic errors use stderr. Use
+`--project DIRECTORY` for one explicit root or `--workspace FILE` for multiple
+registered roots. A project directory may initially be empty. This is a local
+trusted development service:
 authored task commands execute with the user's permissions. Root-bound file tools
 are not a sandbox for HDL tools or arbitrary declared task commands.
 
@@ -378,3 +381,147 @@ Use `candidate_create` with a stable `requestId` to recover the same candidate a
 ## Reviewed Lean evidence in a manufacturing run
 
 Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.
+
+## Connect to several projects
+
+Use `chipsim mcp --workspace /absolute/path/to/workspace.json` for one
+connection to several project directories. The host provides the workspace
+file. Entries resolve beside that file unless given as absolute paths.
+
+```json
+{
+  "format": "chipsim-workspace",
+  "version": 1,
+  "roots": ["/home/me/designs"],
+  "projects": {
+    "counter": "/home/me/designs/counter",
+    "fifo": "/home/me/designs/fifo"
+  }
+}
+```
+
+Call `chipsim_workspace_projects` for the handles and connection identity.
+Pass `project` on each project operation. For example, call
+`chipsim_project({"project":"fifo"})` and confirm the resulting root and
+runtime fingerprint. Project resource URIs carry `?project=fifo`. Job IDs,
+request IDs, candidate IDs and artifact IDs resolve inside the selected
+project. Workspace directories must exist within the approved roots, use
+canonical paths without symlinks, and be disjoint. Start the server again
+after editing its workspace file. Use `chipsim workbench tools --workspace`
+to compare the workspace inventory digest. Use
+`chipsim workbench TOOL --workspace FILE --input JSON` for the same operations
+from a shell. Single-project mode continues to use `--project DIRECTORY`.
+
+## Review a target and check project acceptance
+
+1. Call `plan` for the desired target. Include any reviewed source pins in
+   `expectedFiles`. Each pin must appear in the captured task graph with the
+   expected digest. A matching file elsewhere in the directory is insufficient.
+2. Review the captured task definitions, inputs, tool identities and
+   dependencies. Send its plan ID as `expectedPlan` in `job_start`. ChipSim
+   captures the current plan under the project lock and rejects a mismatch
+   before accepting the job. Replay an accepted request with the same
+   arguments to recover it.
+3. Poll `workflow_progress` for saved job state. This query skips freshness
+   checks. Use `checks` for the chosen target or `project_acceptance` for the
+   current design's configured `acceptanceTarget`. The latter requires a
+   reviewed plan, a currently passing run and evidence for every declared
+   requirement. For quick development, `job_start` also accepts requests
+   without a reviewed plan. A passing quick target is reported as
+   `target-passed` in `workflow_status`.
+
+The programmable example has separate quick simulation and two-program
+acceptance targets. Acceptance uses the same RTL and testbench for ADD and
+XOR, with one required simulation result from each program.
+
+## Find designs and attach tools
+
+Use `repository_catalog` to search bundled starters, public repositories and
+tool profiles. Executable paths report availability. Use `workspace_scan`
+with a zero-based approved root index to find local repositories and known
+manifests. Use `repository_scan` for a selected project. `github_search`
+sends an explicit query to the GitHub repository search API.
+
+To import, select a registered empty project directory and pass an exact
+40-character commit and the GitHub `owner/repository` to `project_import`.
+The operation keeps the Git checkout and import receipt. Review the checked
+out source, build files and profiles, then explicitly enable execution using
+`project_enable_imported_tools` with the imported commit. Repositories with
+symlinks or submodules need a separate local preparation step. For generic
+RTL projects, `project_init` creates editable design and lock manifests. Use
+the local scan and input recipes to choose source order, top, constraints
+and independent tests before running.
+
+Use the existing `command` adapter for programs that take an argument
+array. Use `mcp-stdio` for a local server. Set the executable, argument array
+and any environment overrides in a tool profile. Declare the server inputs
+and the finite list of tool calls in the task options. The transcript and
+text or structured results are available as evidence. An `mcp` check
+means the specified text-protocol calls completed successfully. Engineering
+checks must interpret their outputs or use a specialized adapter.
+
+## Select industry evidence requirements
+
+A project may include `chipsim.standards.json`. For example, the following
+profile uses two project requirements as evidence for the research template.
+
+```json
+{
+  "format": "chipsim-standards",
+  "version": 1,
+  "profiles": [{
+    "id": "research",
+    "mode": "advisory",
+    "requirements": {
+      "reproducibility": ["REP-1"],
+      "experiment-verification": ["TEST-1"]
+    }
+  }]
+}
+```
+
+Use `standards_status` to list the built-in templates and inspect the mapping.
+Choose disabled, advisory or enforced per profile. Enforced gaps block project
+acceptance and manufacturing packaging. Define an array of obligation IDs for
+a custom profile. The templates organize evidence under user-selected
+engineering objectives. Refer to the applicable source standards and
+qualified reviewers for product-specific interpretations and signoff.
+
+## Run a configured sequence
+
+Define the sequence in `chipsim.workflow.json`.
+
+```json
+{
+  "format": "chipsim-workflow",
+  "version": 1,
+  "stages": [
+    {"id":"scope","kind":"decision","prompt":"Record the agreed test scope"},
+    {"id":"check","kind":"target","target":"acceptance"},
+    {"id":"review","kind":"acceptance"},
+    {"id":"handoff","kind":"handoff","prompt":"Record the delivery receipt"}
+  ]
+}
+```
+
+Call `workflow_start` with a stable request ID. Use `workflow_resume` with
+its `workflow` ID to advance. For target stages supply the reviewed
+`expectedPlan`. For a setup stage name its manufacturing `profile` and
+supply `setup: true` when ready to run it. A decision, edit or handoff stage
+needs a nonempty local record with its path and SHA-256. A package stage
+requires a preceding acceptance stage and completed release target. A
+workflow stores stage outcomes and job requests, so a new connection can
+call `workflow_run_status` and resume the same run. Inspect failed jobs
+before using `retry: true` with the required updated approval.
+
+## Inspect archived evidence and replay mapped netlists
+
+Start with workspace discovery and preflight against independent root, revision and file pins. Use `inspect_recorded` when the evidence was collected by an earlier run.
+
+1. Call `input_bind` with a stable `requestId`, a logical relative `path`, `kind`, an independently pinned `sha256` and `bytes`. Supply `artifact` to bind a captured producer artifact in the selected project. Otherwise supply `original` identifying the originating run and file, then stream base64 `data` in chunks of at most 64 KiB with `offset` and optional `chunkSha256`. Omit data to query the durable offset and set `finish: true` when all bytes are present. For mapped Verilog also include `top`. ChipSim checks the module declaration in netlists up to 64 MiB. Other uploads support up to 2 GiB. The logical path is metadata.
+2. Pass the returned binding IDs to `inspect_recorded` as `netlist`, `log`, `reports` or `waveform`. For a VCD window set the fully qualified `scope` or `signals`, and decimal `start` and `end` in the captured timebase. The response includes recorded changes, preceding values when available, and the last recorded timestamp. Same-timestamp changes reflect the final dump values. X and Z stay distinct and unavailable signals stay null. For a log-only record, pass the documented `missingTraceReason`. FST stays downloadable and returns an unsupported-reader status. A VCD alone cannot certify capture completeness or identify simulator sample regions.
+3. Retrieve bindings and archives using `artifact_read`. Verify each `chunkSha256` and the overall digest. `evidence_bundle` packages the verified closure of a run or binding as an evidence ZIP, with a 256 MiB payload budget and Python 3. Use `evidence_import` to inspect it on another compatible installation. Uploaded inputs identify their original evidence and remain outside the managed run list.
+
+For a new approved functional replay, declare a `gate-replay` task with a pinned mapped-netlist `inputBindings` entry and a harness/cell source inventory. Review `plan` and then start with `expectedPlan`, the operator-granted `requestId` and `reuse: false`. Gate replay automatically requires a one-shot grant. Other scored targets can declare `approval: "one-shot"`. Use the target's approved case list and `replay-assessment` check. Inspect the actual case subset and waveform witnesses after a failure. [Design manifest and grant format](DESIGN.md#functional-gate-replay-and-recorded-witnesses)
+
+For program-image assembly, offline wire fixtures and edge measurements, use the [declared design adapters](DESIGN.md#image-and-wire-fixtures). A qualified project must provide independent protocol peers, decoder expectations and any sealed evaluator or timed-simulation backend.

@@ -1,6 +1,7 @@
 import { loadDesign, planDesign } from "./project.js";
 import { listJobs, evaluateChecks } from "./jobs.js";
 import { verifyEvidence } from "./evidence.js";
+import { standardsReport } from "../workbench/standards.js";
 import { identity } from "./store.js";
 import { summarizeRequirementEvidence } from "../manufacturing/coverage.js";
 
@@ -187,6 +188,58 @@ export async function checksForTarget(path, target, runId, existingSummary) {
       run.state === "completed" &&
       evaluated.required.length > 0 &&
       evaluated.required.every((r) => r.verdict === "pass"),
+  };
+}
+
+export async function projectAcceptance(path, runId) {
+  const { config, store } = await loadDesign(path);
+  const target = config.acceptanceTarget ?? null;
+  if (!target)
+    return {
+      target,
+      ready: false,
+      status: "blocked",
+      blockers: ["Declare an acceptanceTarget in chipsim.design.json"],
+    };
+  const summary = await projectSummary(path, {
+    target,
+    runId,
+    latestOnly: !runId,
+    recoverJobs: false,
+  });
+  const checks = await checksForTarget(path, target, runId, summary);
+  const blockers = [];
+  if (!checks.ready)
+    blockers.push(checks.reason ?? "Current target checks are incomplete");
+  const run = checks.run && (await store.get(checks.run, "run"));
+  if (!run?.reviewedPlan || run.reviewedPlan !== run.plan)
+    blockers.push("Submit the reviewed execution plan with expectedPlan");
+  const coverage = summarizeRequirementEvidence(
+    config.engineering?.requirements ?? [],
+    checks.requirementResults ?? [],
+  );
+  if (coverage.status !== "covered")
+    blockers.push(
+      "Verified evidence is required for every declared requirement",
+    );
+  const standards = await standardsReport(path, {
+    declared: (config.engineering?.requirements ?? []).map(({ id }) => id),
+    covered: coverage.covered,
+  });
+  blockers.push(
+    ...standards.blockers.map(
+      (name) => "Standards obligation lacks evidence: " + name,
+    ),
+  );
+  return {
+    target,
+    run: checks.run ?? null,
+    ready: !blockers.length,
+    status: blockers.length ? "blocked" : "accepted",
+    blockers,
+    coverage,
+    standards,
+    required: checks.required,
   };
 }
 

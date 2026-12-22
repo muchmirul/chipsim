@@ -1,16 +1,19 @@
 # Plan digital chip development through MCP
 
+For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
+
 Use the lifecycle planner to choose a deliverable and inspect what the selected project already proves. Current `chipsim agent help` lists all three entry points under `connections.lifecycle`.
 
 | Connection | Discover outcomes | Plan a timing deliverable |
 | --- | --- | --- |
-| MCP | `chipsim_workflow_plan({})` | `chipsim_workflow_plan({goal:"timing",target:"sta"})` |
+| MCP workspace | `chipsim_workspace_projects({})`, then `chipsim_workflow_plan({project:"HANDLE"})` | `chipsim_workflow_plan({project:"HANDLE",goal:"timing",target:"sta"})` |
+| Single-project MCP | `chipsim_workflow_plan({})` | `chipsim_workflow_plan({goal:"timing",target:"sta"})` |
 | Native Pi or TypeScript prime-agent tools | `chipsim_workbench_workflow_plan({project:"/absolute/project"})` | `chipsim_workbench_workflow_plan({project:"/absolute/project",goal:"timing",target:"sta"})` |
 | CLI | `chipsim workbench workflow_plan --project /absolute/project` | `chipsim workbench workflow_plan --project /absolute/project --input '{"goal":"timing","target":"sta"}'` |
 
-On MCP, start with `chipsim_project({})` and the live tool list. Confirm the bound directory and compare `serverVersion` and `toolInventorySha256` with `chipsim agent help` → `connections.mcp.expectedIdentity` from the intended installation. Read `chipsim://guide/lifecycle` through `resources/read` or `chipsim_resource_read`. Its JSON catalog links to each stage playbook with dependencies, roles, entry evidence, actions, exit criteria, and recovery. Use native `chipsim_workbench_resource_read` or CLI `workbench resource_read` to read the same URIs with an explicit project. [Connection and reload instructions](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
+On workspace MCP, find the handle with `chipsim_workspace_projects` and confirm its root with `chipsim_project`. On single-project MCP, call `chipsim_project({})`. Compare `serverVersion` and `toolInventorySha256` with the matching workspace or single-project identity in `chipsim agent help`. Read `chipsim://guide/lifecycle` through `resources/read` or `chipsim_resource_read`. Its JSON catalog links to each stage playbook with dependencies, roles, entry evidence, actions, exit criteria, and recovery. Use native `chipsim_workbench_resource_read` or CLI `workbench resource_read` to read the same URIs with an explicit project. [Connection and reload instructions](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
 
-If the user provides an expected binding or frozen sources, check them with `chipsim_project_preflight`. You can pass the same expectations as `preflight` to the planner. Supply independently obtained values and include the integration top in the frozen files. A mismatch returns a blocked plan with the diagnostic and no runnable steps. An older server can confirm the root with `chipsim_project` and compare candidate file hashes through `chipsim_file_read`. A different project needs a connection bound to that directory. [Project preflight](WORKBENCH_MCP.md#check-a-known-project-or-frozen-source-set)
+If the user provides an expected binding or frozen sources, check them with `chipsim_project_preflight`. You can pass the same expectations as `preflight` to the planner. Supply independently obtained values and include the integration top in the frozen files. A mismatch returns a blocked plan with the diagnostic and no runnable steps. An older server can confirm the root with `chipsim_project` and compare candidate file hashes through `chipsim_file_read`. Select a different configured handle in workspace mode. In single-project mode, connect to the intended directory. [Project preflight](WORKBENCH_MCP.md#check-a-known-project-or-frozen-source-set)
 
 ## Choose the deliverable
 

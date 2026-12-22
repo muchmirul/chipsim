@@ -1,6 +1,9 @@
 import { receiveEvidence } from "./evidence-import.js";
+import { bundleEvidence } from "./evidence-bundle.js";
+import { bindInput } from "./input-binding.js";
+import { inspectRecorded } from "./recorded.js";
 import { artifactReader } from "./artifact-transfer.js";
-import { workflowStatus } from "./workflow.js";
+import { workflowProgress, workflowStatus } from "./workflow.js";
 import { projectPreflight } from "./preflight.js";
 import {
   lifecycleResource,
@@ -13,9 +16,11 @@ import { dirname, join, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   loadDesign,
+  initDesign,
   planDesign,
   orderTasks,
-  executable,
+  runtimeIdentity,
+  toolIdentity,
 } from "../design/project.js";
 import { Store, localPath, json } from "../design/store.js";
 import {
@@ -32,7 +37,11 @@ import {
   verifyEvidence,
   exportEvidence,
 } from "../design/evidence.js";
-import { checksForTarget, compareRuns } from "../design/service.js";
+import {
+  checksForTarget,
+  compareRuns,
+  projectAcceptance,
+} from "../design/service.js";
 import { adapters } from "../design/adapters.js";
 import { workbenchIdentity, workbenchTools, validate } from "./schema.js";
 import { agentDocumentation, agentGuideResources } from "../agent/discovery.js";
@@ -121,73 +130,142 @@ const planSummary = ({ plan, snapshot }) => ({
     task: t.task,
     fingerprint: t.fingerprint,
     needs: t.needs,
+    definition: t.definition,
+    profile: t.profile,
+    dependencies: t.dependencies,
     tools: t.tools,
-    inputs: t.inputs.map(({ path, sha256, generated }) => ({
+    inputs: t.inputs.map(({ path, sha256, generated, binding, bytes }) => ({
       path,
       sha256,
       generated,
+      ...(binding ? { binding, bytes } : {}),
     })),
   })),
 });
-export async function createWorkbench(path) {
+export async function workbenchResult(operation) {
+  try {
+    const output = await operation();
+    if (Buffer.byteLength(JSON.stringify(output)) > 524288)
+      throw problem(
+        "RESPONSE_LIMIT",
+        "Response exceeds 512 KiB; use a narrower query or smaller page",
+      );
+    return envelope(output);
+  } catch (error) {
+    return {
+      format: "chipsim-workbench-result",
+      version: 1,
+      ok: false,
+      error: {
+        code:
+          typeof error.code === "string" && error.code
+            ? error.code
+            : "WORKBENCH_ERROR",
+        message: error.message,
+        ...(error.details ? { details: error.details } : {}),
+      },
+    };
+  }
+}
+export async function createWorkbench(path, options) {
   const root = await realpath(path);
   if (!(await lstat(root)).isDirectory())
     throw new Error("--project requires an existing project directory");
+  return bindWorkbench(root, options);
+}
+/** @param {string | null} root @param {{project?: string, identity?: typeof workbenchIdentity}} [options] */
+export function bindWorkbench(
+  root,
+  { project, identity = workbenchIdentity } = {},
+) {
   const readArtifact = artifactReader();
   const uri = (kind, id, candidate, benchmarkJob) => {
     const args = new URLSearchParams();
+    if (project) args.set("project", project);
     if (candidate) args.set("candidate", candidate);
     if (benchmarkJob) args.set("benchmarkJob", benchmarkJob);
     return `chipsim://project/${kind}/${encodeURIComponent(id)}${args.size ? "?" + args : ""}`;
   };
+  /** @param {string} name @param {Record<string, unknown>} args @param {{signal?: AbortSignal}} [options] */
   async function call(name, args = {}, { signal } = {}) {
-    try {
+    return workbenchResult(async () => {
       const tool = workbenchTools.find((t) => t.name === name);
       if (!tool)
         throw problem("UNKNOWN_TOOL", "Unknown workbench tool: " + name);
       try {
         validate(tool.inputSchema, args);
-      } catch (e) {
-        throw problem("INVALID_ARGUMENTS", e.message);
+      } catch (error) {
+        throw problem("INVALID_ARGUMENTS", error.message);
       }
-      let output;
-      if (name === "project_preflight") {
-        output = await projectPreflight(root, args);
-      } else {
-        let active = await candidateRoot(root, args.candidate);
-        if (args.benchmarkJob) {
-          const { benchmarkInspectionProject } =
-            await import("../benchmark/service.js");
-          args = { ...args };
-          active = await benchmarkInspectionProject(
-            new Store(active),
-            args.benchmarkJob,
-            name,
-            args,
+      if (name === "repository_catalog" || name === "github_search") {
+        const catalog = await import("../catalog/repositories.js");
+        return name === "repository_catalog"
+          ? catalog.toolCatalog(args.query)
+          : catalog.searchRepositories(args, signal);
+      }
+      if (!root)
+        throw problem("PROJECT_REQUIRED", "Choose a workspace project");
+      if (name === "project_preflight") return projectPreflight(root, args);
+      if (
+        name === "project_import" ||
+        name === "project_enable_imported_tools"
+      ) {
+        if (args.candidate || args.benchmarkJob)
+          throw problem(
+            "INVALID_ARGUMENTS",
+            "Repository operations require the primary project",
           );
-        }
-        output = await perform(name, args, active, new Store(active), signal);
+        const catalog = await import("../catalog/repositories.js");
+        return name === "project_import"
+          ? catalog.importRepository(root, args, signal)
+          : withProjectLock(root, () =>
+              catalog.enableImportedTools(root, args.commit),
+            );
       }
-      if (Buffer.byteLength(JSON.stringify(output)) > 524288)
-        throw problem(
-          "RESPONSE_LIMIT",
-          "Response exceeds 512 KiB; use a narrower query or smaller page",
+      if (
+        [
+          "plan",
+          "verification_plan",
+          "job_start",
+          "job_retry",
+          "benchmark_start",
+          "benchmark_prepare",
+          "environment_setup",
+          "release_package",
+          "workflow_resume",
+        ].includes(name)
+      ) {
+        const { importReceipt } = await import("../catalog/repositories.js");
+        const imported = await importReceipt(root);
+        if (imported && imported.toolsEnabled !== true)
+          throw problem(
+            "IMPORTED_TOOLS_DISABLED",
+            "Review the imported sources and tool profiles before enabling execution",
+            { commit: imported.commit },
+          );
+      }
+      let active = await candidateRoot(root, args.candidate);
+      if (args.benchmarkJob) {
+        const { benchmarkInspectionProject } =
+          await import("../benchmark/service.js");
+        active = await benchmarkInspectionProject(
+          new Store(active),
+          args.benchmarkJob,
+          name,
+          args,
         );
-      return envelope(output);
-    } catch (e) {
-      return {
-        format: "chipsim-workbench-result",
-        version: 1,
-        ok: false,
-        error: {
-          code: typeof e.code === "string" && e.code ? e.code : "WORKBENCH_ERROR",
-          message: e.message,
-          ...(e.details ? { details: e.details } : {}),
-        },
-      };
-    }
+      }
+      return perform(name, args, active, new Store(active), signal);
+    });
   }
   async function perform(name, a, active, store, signal) {
+    if (name === "repository_scan")
+      return (await import("../catalog/repositories.js")).localRepositories(
+        active,
+        a,
+      );
+    if (name === "project_init")
+      return withProjectLock(active, () => initDesign(active));
     if (name.startsWith("benchmark_")) {
       const { prepareBenchmark, startBenchmark, benchmarkResult } =
         await import("../benchmark/service.js");
@@ -218,6 +296,10 @@ export async function createWorkbench(path) {
       return manufacturingTool(active, name, a);
     }
     if (name === "evidence_import") return receiveEvidence(active, store, a);
+    if (name === "evidence_bundle") return bundleEvidence(store, a.id);
+    if (name === "input_bind") return bindInput(active, store, a);
+    if (name === "inspect_recorded")
+      return inspectRecorded(store, a, readArtifact);
     if (name === "environment_check") {
       const result = {
         adapters: Object.keys(adapters),
@@ -226,21 +308,42 @@ export async function createWorkbench(path) {
       };
       if (a.target) {
         const { config } = await loadDesign(active);
+        if (!Object.hasOwn(config.targets, a.target))
+          throw problem(
+            "TARGET_UNAVAILABLE",
+            "No declared target for the selected workflow",
+            { target: a.target },
+          );
         for (const id of orderTasks(config, a.target)) {
           const definition = config.tasks[id],
             profile = config.tools?.[definition.tool];
           const entry = { task: id, adapter: definition.adapter, tools: [] };
+          if (definition.adapter === "gate-replay") {
+            entry.features = {
+              fourState: true,
+              mode: "functional",
+              sdf: false,
+              sampleRegions: false,
+            };
+            entry.inputs = [
+              ...(definition.inputBindings ?? []).map(
+                ({ path, sha256, id }) => ({ path, sha256, binding: id }),
+              ),
+              ...definition.options.sources,
+            ];
+          }
           try {
             const command = profile?.command || definition.options?.command;
             const commands = command
               ? [[command]]
               : await adapters[definition.adapter].tools(definition, active);
-            for (const [command] of commands) {
-              const path = await executable(command);
+            for (const [command, versionArgs] of commands) {
+              const fingerprint = await toolIdentity(command, versionArgs, {
+                probe: false,
+              });
               entry.tools.push({
-                command,
-                path: path || null,
-                available: !!path,
+                ...fingerprint,
+                path: fingerprint.path ?? null,
               });
             }
           } catch (error) {
@@ -269,6 +372,37 @@ export async function createWorkbench(path) {
       return result;
     }
     if (name === "artifact_read") return readArtifact(store, a);
+    if (
+      [
+        "workflow_start",
+        "workflow_run_status",
+        "workflow_resume",
+        "workflow_cancel",
+      ].includes(name)
+    ) {
+      const run = await import("./workflow-run.js");
+      if (name === "workflow_start")
+        return run.workflowStart(active, a.requestId);
+      if (name === "workflow_run_status")
+        return run.workflowRunStatus(active, a.workflow);
+      if (name === "workflow_resume") return run.workflowResume(active, a);
+      return run.workflowCancel(active, a.workflow);
+    }
+    if (name === "workflow_progress") return workflowProgress(active, a);
+    if (name === "standards_status") {
+      const { standardsReport } = await import("./standards.js");
+      const config = (await loadDesign(active).catch(() => null))?.config;
+      const requirements = config?.engineering?.requirements ?? [];
+      const acceptance =
+        config?.acceptanceTarget && (await projectAcceptance(active, a.run));
+      return (
+        acceptance?.standards ??
+        standardsReport(active, {
+          declared: requirements.map(({ id }) => id),
+        })
+      );
+    }
+    if (name === "project_acceptance") return projectAcceptance(active, a.run);
     if (name === "workflow_status") return workflowStatus(active, a);
     if (name === "workflow_plan") return workflowPlan(root, active, a);
     if (name === "resource_read") return resource(a.uri, a.candidate);
@@ -279,16 +413,27 @@ export async function createWorkbench(path) {
       } catch (e) {
         diagnostic = e.message;
       }
-      const current = await revision(active);
+      let current, revisionDiagnostic;
+      try {
+        current = await revision(active);
+      } catch (error) {
+        revisionDiagnostic = error.message;
+      }
       return {
-        ...workbenchIdentity,
+        ...identity,
+        runtime: await runtimeIdentity(),
         root: active,
+        ...(project ? { projectHandle: project } : {}),
         candidate: a.candidate || null,
         id: config?.id,
         name: config?.name,
         engineering: config?.engineering || null,
-        revision: current.id,
-        fileCount: current.inputs.length,
+        repositoryImport: await (
+          await import("../catalog/repositories.js")
+        ).importReceipt(root),
+        revision: current?.id ?? null,
+        fileCount: current?.inputs.length ?? null,
+        revisionDiagnostic,
         targets: config?.targets || {},
         diagnostic,
         capabilities: {
@@ -330,20 +475,51 @@ export async function createWorkbench(path) {
       );
       return { revision: r.id, fileCount: r.inputs.length };
     }
+    if (name === "opentitan_testplan")
+      return (await import("./opentitan.js")).openTitanPlan(active, a, signal);
+    if (name === "verification_plan" || name === "verification_status") {
+      const { planCampaign, campaignStatus } =
+        await import("./verification.js");
+      return withProjectLock(active, () =>
+        name === "verification_plan"
+          ? planCampaign(active, store, a, signal)
+          : campaignStatus(active, store, a.campaign, signal),
+      );
+    }
     if (name === "validate" || name === "plan")
-      return withProjectLock(active, async () => ({
-        valid: true,
-        ...planSummary(
-          await planDesign(active, a.target, {
-            capture: name === "plan",
-            probe: name === "plan",
-          }),
-        ),
-      }));
+      return withProjectLock(active, async () => {
+        const captured = await planDesign(active, a.target, {
+          capture: name === "plan",
+          probe: name === "plan",
+          verifyCapabilities: name === "plan",
+        });
+        if (a.expectedFiles) {
+          const inputs = new Map(
+            captured.snapshot.inputs.map((input) => [input.path, input.sha256]),
+          );
+          const mismatches = a.expectedFiles.filter(
+            ({ path, sha256 }) => inputs.get(path) !== sha256,
+          );
+          if (mismatches.length)
+            throw problem(
+              "PLAN_INPUT_MISMATCH",
+              "Reviewed files are absent from the target or have changed",
+              {
+                files: mismatches.map(({ path, sha256 }) => ({
+                  path,
+                  expected: sha256,
+                  actual: inputs.get(path) ?? null,
+                })),
+              },
+            );
+        }
+        return { valid: true, ...planSummary(captured) };
+      });
     if (name === "job_start")
       return startJob(active, a.target, {
         requestId: a.requestId,
         reuse: a.reuse ?? true,
+        expectedPlan: a.expectedPlan,
       });
     if (name === "job_status") {
       if (!!a.job === !!a.requestId)
@@ -357,8 +533,10 @@ export async function createWorkbench(path) {
           if (e.code === "ENOENT") return null;
           throw e;
         });
-        if (!binding) return { state: "unknown" };
-        id = binding.id;
+        const { approvalJobForRequest } =
+          await import("../design/job-approval.js");
+        id = binding?.id ?? (await approvalJobForRequest(store, a.requestId));
+        if (!id) return { state: "unknown" };
       }
       return a.waitMs
         ? waitJob(store, id, { timeoutMs: a.waitMs, signal })
@@ -381,6 +559,7 @@ export async function createWorkbench(path) {
           path: r.path,
           kind: r.kind,
           bytes: r.payload.bytes,
+          sha256: r.payload.sha256,
           snapshot: r.snapshot,
           resource: uri("artifacts", r.id, a.candidate, a.benchmarkJob),
         })),
@@ -559,6 +738,7 @@ export async function createWorkbench(path) {
     }
     throw problem("UNKNOWN_TOOL", name);
   }
+  /** @param {string} value @param {string} [candidate] */
   async function resource(value, candidate) {
     const parsed = new URL(value);
     if (parsed.protocol !== "chipsim:")
@@ -643,10 +823,12 @@ export async function createWorkbench(path) {
       };
     if (parsed.host !== "project")
       throw new Error("Unknown resource authority");
+    if (!root) throw problem("PROJECT_REQUIRED", "Choose a workspace project");
     const [kind, ...parts] = parsed.pathname.slice(1).split("/");
     const id = decodeURIComponent(parts.join("/"));
     const args = {};
     for (const [key, val] of parsed.searchParams) {
+      if (key === "project" && val === project) continue;
       if (!["candidate", "offset", "limit", "benchmarkJob"].includes(key))
         throw new Error("Unknown resource parameter");
       args[key] = ["candidate", "benchmarkJob"].includes(key)

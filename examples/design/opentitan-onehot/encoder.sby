@@ -1,0 +1,14 @@
+[options]
+mode prove
+depth 2
+
+[engines]
+abc pdr
+
+[script]
+read -formal -sv prim_onehot_enc.sv properties.sv
+prep -top properties
+
+[files]
+prim_onehot_enc.sv
+properties.sv
