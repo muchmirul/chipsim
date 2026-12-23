@@ -9,6 +9,8 @@ project and evidence contracts, and source layout. Use `chipsim agent help`
 for the installed copy or read `chipsim://guide/agent` on MCP. The following
 guides cover the selected workflow in depth.
 
+- [FIFO repair episodes](docs/RL_ENVIRONMENT.md) covers optional CPU agent
+  controls, independent scoring and replay over the workbench or stdio MCP.
 - `docs/AGENT_CONNECTIONS.md`: choose CLI, Pi/prime-agent native tools or the
   optional MCP stdio server. Installed `agent help` returns current `connections`,
   documentation and example paths. Keep `src/agent/discovery.js`, generated

@@ -412,6 +412,15 @@ try {
     return parsed;
   };
   const help = await cli(["help"]);
+  if (process.platform !== "win32") {
+    const rl = JSON.parse((await run(binary, ["rl", "help"], { cwd })).stdout);
+    assert.equal(rl.result.guide, help.connections.mcp.resources.rl);
+    assert.equal(rl.result.task, "fifo-stall-v1");
+    assert.match(
+      await readFile(help.documentation["RL_ENVIRONMENT.md"], "utf8"),
+      /chipsim rl demo/,
+    );
+  }
   const work = await cli([
     "work-start",
     cwd,

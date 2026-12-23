@@ -1,5 +1,7 @@
 # ChipSim
 
+Run a [FIFO repair episode](docs/RL_ENVIRONMENT.md) with `chipsim rl demo NEW_FOLDER`. The optional CPU controller uses the local workbench or MCP, checks the submitted RTL independently and saves replay evidence.
+
 [Verification campaigns](docs/VERIFICATION.md) bring OpenTitan Hjson testplans, seed matrices, waveform witnesses and scoped proof checks to the CLI, native hosts and MCP. Try the pinned OpenTitan encoder example with Icarus and optional SymbiYosys.
 
 Use [archived evidence inspection](docs/WORKBENCH_MCP.md#inspect-archived-evidence-and-replay-mapped-netlists) to recover historical logs and four-state VCD windows, or prepare a separately approved functional replay from a digest-bound netlist.

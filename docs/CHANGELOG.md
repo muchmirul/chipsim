@@ -1,5 +1,30 @@
 # ChipSim behavior changes
 
+## FIFO repair episodes
+
+- **Reproducible attempts.** A normal workbench session has no policy budget or
+  terminal score. [`chipsim rl reset` and `step`](RL_ENVIRONMENT.md) give one
+  FIFO project a call limit, deadline, source digest and durable request receipts.
+  Resume an interrupted edit or simulation with identical arguments. Stale writes
+  and attempts to edit the testbench are denied and recorded. Only the RTL body
+  is editable. The optional POSIX supervisor in `extensions/rl/chipsim_rl/episode.py`
+  uses the current local workbench or MCP with the existing tool inventory.
+- **Independent grading and replay.** Passing the public test can hide broken
+  parameter cases. `chipsim rl grade` checks the sealed RTL against the independent
+  queue in `fifo.py`. Operator cancellation and infrastructure failures are
+  unscored. `chipsim rl replay` checks an externally pinned archive, optionally
+  running the same actions in a new project. `test/rl-environment.test.js` covers
+  faulty repairs, source drift, duplicate requests, recovery and changed evidence.
+- **Agent integration.** `vf-validate chipsim_fifo` exercises artifact transfer
+  into a separate Docker grader. `extensions/rl/test_verifiers.py` checks
+  concurrent toolsets, a public-only repair and an unavailable simulator.
+  Public simulation runs on the trusted controller host. The optional dependencies
+  stay outside the CLI and the existing learner.
+- **Legacy comparison.** `chipsim rl expression GROUP_DIR` checks stored v5
+  qualification groups without regenerating actions. `expression.py` rejects
+  mismatched rewards or advantages. `test_episode.py` checks a rejected call and
+  token masks. Imported examples and the FIFO demo are development controls.
+
 ## OpenTitan testplans and verification campaigns
 
 - `opentitan_testplan` in `src/workbench/opentitan.js` stages an explicit Hjson import graph for pinned DVSim. It reports expanded test mappings and planned covergroups, with no execution. The parser tests reject traversal, missing imports, cycles and duplicate keys.

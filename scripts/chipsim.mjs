@@ -2,8 +2,8 @@
 import { documentProfiles } from "../src/model/profiles/index.js";
 import { readFile } from "node:fs/promises";
 import { existsSync, realpathSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { delimiter, dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { TuiState } from "../src/tui/state.js";
 import { TerminalApp } from "../src/tui/app.js";
 import { screenText } from "../src/tui/render.js";
@@ -11,6 +11,24 @@ import { normalizeParameters } from "../src/model/engine.js";
 import { views } from "../src/tui/views.js";
 import { AgentMonitor } from "../src/tui/agent-monitor.js";
 export async function main(args = process.argv.slice(2)) {
+  if (args[0] === "rl") {
+    const { spawnSync } = await import("node:child_process");
+    const script = new URL("../extensions/rl/run.py", import.meta.url);
+    const child = spawnSync(
+      "python3",
+      ["-B", "-E", "-s", fileURLToPath(script), ...args.slice(1)],
+      {
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          PATH: dirname(process.execPath) + delimiter + process.env.PATH,
+        },
+      },
+    );
+    if (child.error) throw child.error;
+    process.exitCode = child.status ?? 1;
+    return;
+  }
   if (args[0] === "leanhardware")
     return (await import("../src/leanhardware/cli.js")).main(args.slice(1));
   if (args[0] === "workbench")
@@ -64,7 +82,7 @@ export async function main(args = process.argv.slice(2)) {
   if (args.includes("--help") || args.includes("-h")) {
     process.stdout.write(usage);
     process.stdout.write(
-      "Agent guide: chipsim agent help (connections.startHere, installed guides and examples).\nWorkbench tools: chipsim workbench tools · workbench TOOL --project DIRECTORY --input JSON.\nDigital chip workflow: chipsim workbench workflow_plan --project DIRECTORY · see docs/CHIP_LIFECYCLE.md.\nMCP stdio server: chipsim mcp --project DIRECTORY (optional SDK installation; see AGENT_CONNECTIONS.md).\nCSV tables: chipsim table registers|stimulus · table help.\nProject commands: chipsim design commands · design guide [TOPIC] · design status --project PROJECT · design help · job · artifact · checks.\nBenchmarks: chipsim benchmark help · benchmarks, evaluation, reports, comparison and reproduction.\nLeanHardware: chipsim leanhardware --help · reviewed specs and proof-gated manufacturing profiles.\nModel context: chipsim agent context CHIP_OR_PREPARED_PROJECT · PDF search, validation and trace artifacts without a TTY.\n",
+      "Agent guide: chipsim agent help (connections.startHere, installed guides and examples).\nWorkbench tools: chipsim workbench tools · workbench TOOL --project DIRECTORY --input JSON.\nDigital chip workflow: chipsim workbench workflow_plan --project DIRECTORY · see docs/CHIP_LIFECYCLE.md.\nMCP stdio server: chipsim mcp --project DIRECTORY (optional SDK installation; see AGENT_CONNECTIONS.md).\nCSV tables: chipsim table registers|stimulus · table help.\nProject commands: chipsim design commands · design guide [TOPIC] · design status --project PROJECT · design help · job · artifact · checks.\nFIFO repair episodes: chipsim rl help (optional Python 3).\nBenchmarks: chipsim benchmark help · benchmarks, evaluation, reports, comparison and reproduction.\nLeanHardware: chipsim leanhardware --help · reviewed specs and proof-gated manufacturing profiles.\nModel context: chipsim agent context CHIP_OR_PREPARED_PROJECT · PDF search, validation and trace artifacts without a TTY.\n",
     );
     return;
   }
