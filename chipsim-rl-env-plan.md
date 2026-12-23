@@ -6,6 +6,11 @@
 
 ## Implementation on `rl-env`
 
+The [P0 development controls](extensions/rl/EVIDENCE.md) extend the original
+FIFO with 26 scripted hardware assignments. See the [curriculum](plan-temp.md)
+for the remaining gates. New task prototypes are excluded from policy updates
+and held-out scoring.
+
 The [operator guide](docs/RL_ENVIRONMENT.md) covers `chipsim rl demo`, individual
 actions, archive replay and the optional Prime Verifiers v1 taskset. The controller
 calls the existing workbench directly or via ChipSim MCP stdio. Only the restricted

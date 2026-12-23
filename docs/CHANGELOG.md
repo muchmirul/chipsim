@@ -1,5 +1,28 @@
 # ChipSim behavior changes
 
+## Clocked hardware curriculum
+
+- **Additional assignments.** To exercise skills beyond a single FIFO edit,
+  [`rl curriculum list`](RL_ENVIRONMENT.md#p0-curriculum) exposes CPU development
+  tasks with RTL, bus writes, test vectors and structured diagnoses as distinct
+  submissions. `extensions/rl/curriculum/episode.py` binds receipts to an
+  episode and digest. Its isolated Icarus runner uses Docker for public and
+  private jobs. The original FIFO contracts and replay files stay unchanged.
+- **Fault controls.** `curriculum qualify` verifies reference designs, checks
+  legal stream traffic and reduces witnessed faults. `bank-check` compares
+  a local CSV-backed program with RTL readbacks for two storage registers.
+  `extensions/rl/test_curriculum.py` covers timer priority, producer behavior,
+  interrupted jobs and public-only repairs. Enable the Docker lane explicitly.
+- **Agent comparison.** `extensions/rl/parity.mjs` drives fixed actions
+  through two installed extension loaders. `solver.ts` adds only public
+  instructions and one action tool. It leaves the workbench inventory unchanged.
+  `curriculum report` replays pinned episodes and separates scripted controls
+  from supplied actor traces. It performs no training.
+- **Split preparation.** `audit-split` rejects shared declared lineage and
+  duplicated configurations. `freeze-pool` snapshots operator-provided private
+  inputs only after checking their hashes. The split tests cover changed input,
+  duplicate seeds and leakage. A snapshot does not certify eligibility.
+
 ## FIFO repair episodes
 
 - **Agent instructions.** When coordinating an experiment from the `rl-env`

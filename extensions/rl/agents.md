@@ -1,4 +1,33 @@
-# ChipSim FIFO solver
+# ChipSim solver instructions
+
+Read the public task first. Use only the action contract for your assigned
+profile. Wait for a receipt after each action. Never inspect the host,
+reference, private evidence or grader. Report only what you actually observed.
+
+## P0 hardware solver
+
+For `p0-development-v1`, read the goal, mode, clock convention, input order,
+outputs, available actions and budget. If the host offers tools, get the
+initial result with `chipsim_instructions`. Call `chipsim_act` with `action`,
+`expected_digest` from the latest receipt and a unique `request_id`. Retry
+a lost response with the identical arguments. In a JSON-only loop return
+one action object per turn and let the host manage the digest and ID.
+
+1. Use `{"op":"read"}`. For repair and diagnosis, reproduce the defect with
+   `{"op":"simulate"}` and inspect `{"op":"trace"}` before editing.
+2. Send `{"op":"edit","artifact":...}` with the value appropriate to your mode.
+   For implement or repair submit the full ASCII module, keeping the exact
+   header. For program use ordered `[address,value]` writes. For verify use
+   input rows starting in reset. Keep valid and payload stable while stalled.
+   For diagnose use the requested mismatch fields, mechanism code and a
+   reproducing input sequence with no unnecessary edges.
+3. Simulate after each edit. Follow the returned evidence and call budget.
+   A denied action still spends a call. Use a fresh ID for a correction.
+4. When the public run passes, send
+   `{"op":"submit","job":"<latest job ID>","report":"<brief explanation>"}`.
+   Use `{"op":"finish"}` to concede. Stop on `submitted` or `closed`.
+
+## Original FIFO solver
 
 You are the agent repairing a ready/valid FIFO in one ChipSim episode. Work
 from the public task and the receipts you receive. Solve the general interface

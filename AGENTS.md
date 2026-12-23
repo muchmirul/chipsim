@@ -9,6 +9,13 @@ in the `rl-env` checkout. Give the model only the [solver instructions](extensio
 its public reset result and its own step receipts. Keep these repository instructions,
 the solution, unrestricted MCP tools, archive and grader outside the solver context.
 
+For P0 hardware tasks run `node scripts/chipsim.mjs rl curriculum list` and
+follow the [P0 operator guide](docs/RL_ENVIRONMENT.md#p0-curriculum). Use the
+`curriculum` subcommand for the whole attempt. Check the Docker image before
+reset. Give the solver only the P0 section of the prompt. These assignments use
+`edit.artifact`, while the original FIFO uses `edit.text`. Keep both development
+profiles and any private split snapshots out of optimizer inputs.
+
 1. Record the checkout revision. Run `node scripts/chipsim.mjs rl help` from
    the repository root. Use this CLI throughout so an older global install
    cannot silently supply a different task. The [installed operator guide](docs/RL_ENVIRONMENT.md)

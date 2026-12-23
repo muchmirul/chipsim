@@ -4,7 +4,21 @@
 
 **Goal.** Teach an agent to turn a specification into working hardware, program it, diagnose failures from evidence and verify the result independently. Start with small clocked circuits. Use a programmable interrupt timer as the first end-to-end project. Eventually require the agent to integrate RTL, firmware and verification across a complete subsystem.
 
-## Starting point and immediate decision
+## Implementation status on `rl-env`
+
+The [P0 runner](docs/RL_ENVIRONMENT.md#p0-curriculum) at `d55c47b` provides
+26 development assignments across six circuits. Timer assignments A–E run
+on CPU. The [control report](extensions/rl/EVIDENCE.md) covers the 28 witnessed
+mutations, scoped register experiment, compliant FIFO traffic, package replay
+and host-loader comparisons. The original FIFO replay fixtures remain unchanged.
+
+The new tasks are scripted development controls. They do not qualify an
+eligible training pool. The private manifest tools check declared split
+boundaries and source bytes. They require independently authored designs.
+The clean-machine, model-transfer, optimizer and later integration gates
+below remain open.
+
+## Starting point and immediate decision (planning baseline)
 
 The branch has one [FIFO repair episode](docs/RL_ENVIRONMENT.md), local and MCP transports, an optional Prime Verifiers integration and [two public replay controls](test/fixtures/rl-fifo-v1/README.md). A correct repair earns 1. A repair that passes the public test but fails the private queue earns 0. Both fixtures belong to development. Keep `fifo-stall-v1` at `trainingEligible=false`. Its scripts, traces, seeds and solutions must stay out of training and held-out scoring.
 
@@ -137,6 +151,16 @@ These are capacity targets for the first module curriculum. Count each eligible 
 Eight fresh attempts per configuration would produce up to 13,200 trajectories in one pass. Start with a small balanced subset and measure valid actions, mixed outcomes, runtime and storage before expanding. Split by design lineage, functional equivalence and fault family before generating variants. Keep renamed RTL, derived programs and equivalent mutants together. A clean held-out design must never be used to tune prompts, rewards or checkpoints.
 
 ## Order of execution
+
+Development checks completed on the implementation branch are recorded
+separately from the acceptance gates.
+
+- [x] Rerun both original FIFO controls on the same host and validate the original Prime Verifiers taskset.
+- [x] Compare fixed actions through both installed JavaScript extension loaders, including duplicate requests.
+- [x] Implement and test P0 references, witnessed defects, timer A–E, edge diagnostics, isolated execution, private split checks and scoring replay.
+- [x] Replay all 26 scripted P0 controls with a separately installed package on the same host.
+
+### Acceptance gates
 
 - [ ] **Reproduce the FIFO controls.** Have a second operator replay both public fixtures on a clean installation. Record tool pins, outcomes, exclusions and the first divergence. Confirm that the private grader rejects the public-only repair.
 - [ ] **Check client parity.** Replay fixed actions through Prime Agent and a second client such as Pi. Compare observations, budgets, job binding and grades. Verify the Prime Verifiers adapter independently. Keep host-supplied repairs and reports out of unassisted scores.

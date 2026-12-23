@@ -2,7 +2,7 @@
 
 **Current capability on `rl-env`** — An agent can inspect, simulate, repair and
 submit a FIFO. ChipSim grades its actual RTL and preserves the attempt for replay.
-The only module task, `fifo-stall-v1`, reports `split=development` and
+The original `fifo-stall-v1` and new `p0-development-v1` profiles report `split=development` and
 `trainingEligible=false`. Use it to test the agent loop and scoring. This branch
 has no optimizer or `chipsim rl train` command.
 
@@ -12,6 +12,17 @@ has no optimizer or `chipsim rl train` command.
 | Model solving one episode | [Solver context](extensions/rl/agents.md), public reset result and its own step receipts |
 | Operator checking reproducibility | [Replay controls and expected results](test/fixtures/rl-fifo-v1/README.md) |
 | Engineer connecting a learner | [Training handoff](#training-handoff) and [acceptance gates](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates) |
+
+### Choose the correct profile
+
+- Use the [P0 operator guide](docs/RL_ENVIRONMENT.md#p0-curriculum) for the
+  26 new assignments. Discover them with `node scripts/chipsim.mjs rl curriculum list`.
+  A first end-to-end control is `node scripts/chipsim.mjs rl curriculum demo "$(mktemp -d)/timer" --family timer --mode program`.
+  Build the Docker image first. See [measured controls](extensions/rl/EVIDENCE.md).
+- Sections 1–4 below walk through the original FIFO task, which retains its
+  native and MCP transports. Pass only the corresponding section of the solver
+  instructions. The P0 runner uses separate commands and accepts a typed
+  `artifact` field for edits.
 
 ### Task to give a coding agent
 

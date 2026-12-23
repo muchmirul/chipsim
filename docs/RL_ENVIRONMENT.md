@@ -1,4 +1,136 @@
-# FIFO repair episodes
+# ChipSim hardware episodes
+
+## P0 curriculum
+
+Run `chipsim rl curriculum list` to discover six circuits and 26 development
+assignments. In a checkout use `node scripts/chipsim.mjs` in place of `chipsim`.
+The existing `chipsim rl demo` still runs the [original FIFO](#fifo-repair-episodes).
+Both profiles are development-only. Use the registered task and action schema
+from reset. The original FIFO uses `edit.text`. P0 uses `edit.artifact`.
+
+| Family | What the independent model checks |
+| --- | --- |
+| `counter` | Reset, load priority, enable, saturation and wraparound |
+| `fsm` | Request, completion, acknowledgement and recovery from illegal state |
+| `buffer`, `fifo` | One or four entries, acceptance, order, stalls and full replacement |
+| `bank` | Aligned 32-bit bus, masks, read-only pins and write-one-to-clear flags |
+| `timer` | Prescaler, period, one-shot and periodic operation, masking and pending interrupts |
+
+### Run the controls
+
+Use POSIX, Python 3.10+, Node 22.13+ and Docker. Build the image once from the
+package root. P0 runs public and private HDL in separate disposable containers
+by image ID. They have no network or host mounts, a read-only root, an
+unprivileged process and bounded CPU, memory, processes and scratch space.
+The independent model runs on the host. Only use a trusted operator environment.
+No model provider, GPU or MCP dependency is required for these commands.
+
+```bash
+docker build -t chipsim-rl-grader:debian-v1 - < extensions/rl/Grader.Dockerfile
+work=$(mktemp -d)
+node scripts/chipsim.mjs rl curriculum list
+node scripts/chipsim.mjs rl curriculum qualify "$work/controls" --seed 7
+node scripts/chipsim.mjs rl curriculum bank-check "$work/transactions"
+node scripts/chipsim.mjs rl curriculum demo "$work/timer" --family timer --mode program > "$work/result.json"
+pin=$(jq -er '.result.sha256' "$work/result.json")
+node scripts/chipsim.mjs rl curriculum replay "$work/timer" --sha256 "$pin"
+node scripts/chipsim.mjs rl curriculum replay "$work/timer" --sha256 "$pin" --execute "$work/fresh"
+```
+
+The shell example uses `jq`. Keep the pin outside the episode. Execution replay
+requires matching implementation, Python and image pins. Offline replay rebuilds
+the decisions from the archived samples. A changed request, receipt, stimulus,
+submission or grade must fail verification. Outages and cancellations are
+unscored. Record a new attempt to test a restored runtime.
+
+`qualify` saves the reference, each mutation rule, input schedule, expected
+values, Icarus samples and reduced triggers by family. Each trigger must pass
+on the reference and reproduce the same first divergent signal and values on
+the mutant. Reduction stops when no single legal edge deletion preserves that
+mismatch. This does not establish the globally shortest input. Queue producers
+hold valid and data until acceptance or reset. The separately recorded
+`robustness_only` run deliberately changes stalled data and is excluded from
+normal scoring.
+
+`bank-check` executes the fixed `bank.chip` experiment on a developer-authored
+CSV storage model and replays its transactions on the bank RTL. It compares
+CTRL and DATA readbacks. The independent RTL checks separately cover pins,
+sticky flags and the timer. This experiment executes no CPU firmware.
+
+### Drive a fresh solver
+
+```bash
+node scripts/chipsim.mjs rl curriculum reset "$work/agent" --family counter --mode repair --seed 7 > "$work/start.json"
+digest=$(jq -er '.result.digest' "$work/start.json")
+node scripts/chipsim.mjs rl curriculum step "$work/agent" --digest "$digest" --id r1 --input '{"op":"read"}'
+```
+
+Pass the initial public result and the matching section of
+`extensions/rl/agents.md` to the solver. `chipsim rl instructions FOLDER` reads
+the original contract. Continue with `curriculum step`, the most recent
+`result.digest` and a fresh ID. A retry must use the identical ID, action and
+preceding digest. An interrupted job with a saved response reuses it. An
+unresolved launch is quarantined to avoid a second execution. Operator-only
+`curriculum cancel FOLDER` closes an open attempt. Preserve the archive even
+when the command exits nonzero.
+
+| Mode | Value of `artifact` in the edit action |
+| --- | --- |
+| `implement` | Complete ASCII RTL, up to 16,384 characters. Start with the returned header. A prior failure is unnecessary. |
+| `repair` | Complete corrected RTL. First simulate and inspect the faulty design with `trace`. |
+| `program` | For bank or timer only, a list of aligned `[address,value]` writes per the goal. The host applies reset and probes the response. |
+| `verify` | 1–128 legal input rows in the order of `inputs`, starting in reset. The reference must pass and every retained hidden mutant must diverge. |
+| `diagnose` | After simulating and tracing, supply `cycle`, `signal`, `expected`, `actual`, `cause` from the provided codes and a reduced `trigger` of at most 64 rows. |
+
+`simulate` returns a public job. `trace` returns up to 16 edge samples.
+`logs` returns the verdict and witness. For diagnosis the public check accepts
+a well-formed answer for grading. The grader checks the cause and reproducer.
+Use `submit` with the latest passing job and a nonempty report of up to 1,024
+characters. Any edit invalidates old evidence. For a submitted or closed attempt
+run `chipsim rl curriculum grade FOLDER`. Read `result.result.reward` and
+`result.result.outcome`. A verified pass earns 1. A completed failure earns 0.
+A simulator outage or cancellation earns null. A public pass alone is insufficient.
+
+### Client and dataset checks
+
+The optional `extensions/rl/solver.ts` extension registers just
+`chipsim_instructions` and `chipsim_act` for the absolute directory bound by
+`CHIPSIM_RL_EPISODE` at load time. Use a fresh isolated host per solver.
+Disable all other tools and repository context in the harness. Loading this
+extension alone cannot restrict a host that already provides shell or file access.
+The original Verifiers taskset below remains scoped to `fifo-stall-v1`.
+
+From a checkout, run `node extensions/rl/parity.mjs NEW_DIR PRIME_PACKAGE PI_PACKAGE`
+with the package roots containing `dist/core/extensions/loader.js`. This runs
+both archived FIFO action sequences via MCP and a timer configuration through
+the two native loaders. It maps fresh identifiers, checks duplicate requests
+and compares observations, call budgets and grades. The test uses assisted
+actions. It does not run a model, ACP session or optimizer.
+
+`curriculum report FILE.json` takes an array of objects with `folder` and
+the external `sha256` for each completed P0 attempt. It replays each archive
+and groups costs, outcomes, first valid calls, denials and verification
+detections by task and origin. For model attempts include `client`, `policy`,
+`assisted` and `turns` in the private input. Each turn contains exact input IDs
+`prefix`, generated `ids`, `logp`, emitted JSON string `output` and prefix-zero,
+completion-one `mask`. Optional `replayedLogp` is compared within 0.00001.
+The caller must supply independently recomputed probabilities. Preserve raw
+model requests and responses in the trainer. The report cannot attest to the
+model identity, tokenizer or optimizer state.
+
+`curriculum audit-split FILE.json` checks a curator-provided array of assignments.
+Each row declares `configuration`, `family`, `mode`, `split`, `lineage`,
+`equivalence`, `faultFamily` and `source` (lowercase SHA-256 of the RTL bytes).
+Family labels are `registers`, `fsm`, `ready-valid`, `fifo`, `arbiter`, `pipeline`,
+`memory` and `verification`. Keep related assignments together. Changing a seed
+does not create another assignment. Review equivalence classes manually.
+`curriculum freeze-pool FILE.json --out NEW_DIR` also requires each row's
+`path` relative to the manifest and all three splits (`train`, `development`,
+`held-out`). It checks source bytes before writing separate snapshots.
+Use only trusted private manifests. This creates an **ineligible candidate**
+for review. It supplies no private designs or permission to update weights.
+
+## FIFO repair episodes
 
 Use `chipsim rl help` for the action fields and `chipsim://guide/rl` for this guide.
 The CPU development task `fifo-stall-v1` derives a broken design from the

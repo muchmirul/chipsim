@@ -1,8 +1,11 @@
 # ChipSim
 
 For agent development in the `rl-env` checkout, start with the [training runbook](documentation.md).
-Give the model the [solver instructions](extensions/rl/agents.md). The current
-FIFO task supports testing and grading agent actions. It is excluded from weight updates.
+Discover the [P0 curriculum](docs/RL_ENVIRONMENT.md#p0-curriculum) with
+`chipsim rl curriculum list`. The 26 assignments cover counters, handshakes,
+queues, a register bank and an interrupt timer. Give the model only the relevant
+[solver instructions](extensions/rl/agents.md). These are development controls
+excluded from weight updates.
 
 Run a [FIFO repair episode](docs/RL_ENVIRONMENT.md) with `chipsim rl demo NEW_FOLDER`. The optional CPU controller uses the local workbench or MCP, checks the submitted RTL independently and saves replay evidence.
 
