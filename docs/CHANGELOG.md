@@ -2,6 +2,13 @@
 
 ## FIFO repair episodes
 
+- **Agent instructions.** When coordinating an experiment from the `rl-env`
+  checkout, use the root `AGENTS.md` and `documentation.md`. The separate
+  `extensions/rl/agents.md` prompt gives the solver only the action protocol.
+  The [installed guide](RL_ENVIRONMENT.md#give-the-solver-its-context) includes
+  a shorter prompt for MCP hosts. The documented walkthrough uses existing
+  controller commands, preserves retry receipts and leaves weights unchanged.
+  The replay controls in `test/rl-environment.test.js` cover both reward outcomes.
 - **Reproducible attempts.** A normal workbench session has no policy budget or
   terminal score. [`chipsim rl reset` and `step`](RL_ENVIRONMENT.md) give one
   FIFO project a call limit, deadline, source digest and durable request receipts.

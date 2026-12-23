@@ -1,5 +1,9 @@
 # ChipSim
 
+For agent development in the `rl-env` checkout, start with the [training runbook](documentation.md).
+Give the model the [solver instructions](extensions/rl/agents.md). The current
+FIFO task supports testing and grading agent actions. It is excluded from weight updates.
+
 Run a [FIFO repair episode](docs/RL_ENVIRONMENT.md) with `chipsim rl demo NEW_FOLDER`. The optional CPU controller uses the local workbench or MCP, checks the submitted RTL independently and saves replay evidence.
 
 [Verification campaigns](docs/VERIFICATION.md) bring OpenTitan Hjson testplans, seed matrices, waveform witnesses and scoped proof checks to the CLI, native hosts and MCP. Try the pinned OpenTitan encoder example with Icarus and optional SymbiYosys.

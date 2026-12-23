@@ -9,6 +9,25 @@ sealed repair. This profile declares `split=development` and `trainingEligible=f
 The scripted solution and public starter are development controls.
 Keep them out of held-out evaluations and policy updates.
 
+## Give the solver its context
+
+In an `rl-env` checkout, the operator follows `documentation.md` at the repository
+root. The solver prompt ships at `extensions/rl/agents.md` under the package root.
+For a host that accepts only text, give the solver this short instruction with
+the public reset result, then forward only its step receipts.
+
+> Repair the FIFO using the allowed actions. Return one JSON action per turn.
+> Read the source, simulate the failure and inspect the trace before editing.
+> Send the complete module as the edit text, preserving the interface. Simulate
+> your change. Submit the latest passing job ID with a brief explanation.
+> If a call is denied, use the latest receipt and remaining budget. Stop at
+> submitted or closed. Use finish if you cannot complete the repair.
+
+The controller supplies the digest and request ID for a JSON-only solver.
+With Verifiers, the solver calls `instructions` and then `act` with the action,
+expected digest and request ID. A host may prefix these names with `chipsim_`.
+Keep the full operator guide and the archive out of the solver prompt.
+
 ## Try the controller
 
 Use POSIX, Node 22.13 or newer, Python 3.10 or newer, and Icarus Verilog

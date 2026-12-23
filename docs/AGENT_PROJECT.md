@@ -1,6 +1,6 @@
 # Programming and modeling this chip
 
-Run a [FIFO repair episode](docs/RL_ENVIRONMENT.md) with `chipsim rl demo NEW_FOLDER`. The optional CPU controller uses the local workbench or MCP, checks the submitted RTL independently and saves replay evidence. Read `chipsim://guide/rl` over MCP.
+Run a [FIFO repair episode](docs/RL_ENVIRONMENT.md) with `chipsim rl demo NEW_FOLDER`. The optional CPU controller uses the local workbench or MCP, checks the submitted RTL independently and saves replay evidence. Read `chipsim://guide/rl` over MCP. For an agent attempt, use the [solver instructions](docs/RL_ENVIRONMENT.md#give-the-solver-its-context) and keep grading evidence private.
 
 Start with [the ChipSim agent guide](docs/AGENT_GUIDE.md),
 [the agent quickstart](docs/AGENT_QUICKSTART.md) and

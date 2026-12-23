@@ -2,6 +2,34 @@
 
 ChipSim is a local TUI hardware behavior workbench. The terminal is the only interactive frontend; headless commands support coding agents, reproducible runs and terminal artifacts. Do not add a browser frontend, web server, HTML simulation, or web build toolchain. Keep the six supplied architecture examples usable, and make new document-backed models use the same inspection, waveform, and trace interface.
 
+## When asked to train an agent on ChipSim
+
+You are coordinating the experiment. Start with [the training runbook](documentation.md)
+in the `rl-env` checkout. Give the model only the [solver instructions](extensions/rl/agents.md),
+its public reset result and its own step receipts. Keep these repository instructions,
+the solution, unrestricted MCP tools, archive and grader outside the solver context.
+
+1. Record the checkout revision. Run `node scripts/chipsim.mjs rl help` from
+   the repository root. Use this CLI throughout so an older global install
+   cannot silently supply a different task. The [installed operator guide](docs/RL_ENVIRONMENT.md)
+   is also available through `chipsim://guide/rl`.
+2. Validate the CPU environment in a fresh private directory with
+   `node scripts/chipsim.mjs rl demo "$(mktemp -d)/control"`. Expect six calls
+   and verified reward 1. Check the [replay controls](test/fixtures/rl-fifo-v1/README.md)
+   for the public-only repair that must score zero.
+3. For an agent attempt, use a fresh `rl reset` and map one model action to
+   one `rl step`, or use the Prime Verifiers taskset. Preserve IDs, digests
+   and receipts across retries. Grade only the sealed submission or inspect a
+   closed episode. Count infrastructure errors separately from model failures.
+4. Check the split and eligibility before handing any result to a learner.
+   `fifo-stall-v1` is development-only. Never train on these examples or
+   change their flag. If asked for weight updates, report the missing training
+   profile and the outstanding [acceptance gates](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates).
+   Preserve any existing NoHalt training run, model service and checkpoints.
+5. Report source revision, transport, scripted or model-generated actions,
+   assistance, calls, terminal outcome, reward, archive pin and optimizer
+   update count. Clearly label skipped checks and missing dependencies.
+
 ## Read first
 
 Start with the [ChipSim agent guide](docs/AGENT_GUIDE.md) for the workflow map,
