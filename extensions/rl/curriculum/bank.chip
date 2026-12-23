@@ -1,0 +1,16 @@
+# Local CSV storage model. Exercise preserved low bits and masked writes.
+model csv-p0
+read CTRL into reset_ctrl
+expect $reset_ctrl == 0
+write CTRL 0xFFFFFFF1
+write DATA 0xA5
+read CTRL into control
+expect $control == 1
+read DATA into first
+expect $first == 165
+write DATA 0x100
+read DATA into second
+expect $second == 0
+read CTRL into preserved
+expect $preserved == 1
+halt

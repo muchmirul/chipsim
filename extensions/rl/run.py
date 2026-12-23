@@ -1,4 +1,4 @@
-"""Headless CPU controls for one ChipSim FIFO repair episode."""
+"""Headless CPU controls for ChipSim FIFO and hardware curriculum episodes."""
 
 import argparse
 import json
@@ -7,15 +7,28 @@ import sys
 from pathlib import Path
 
 from chipsim_rl import fifo
-from chipsim_rl.episode import cancel, grade, reset, step
+from chipsim_rl.episode import cancel, grade, load, reset, step
 from chipsim_rl.expression import import_group
 from chipsim_rl.replay import execute, offline, scripted, summary
 
 
 def main():
+    if sys.argv[1:2] == ["curriculum"]:
+        from curriculum.cli import main as curriculum_main
+
+        return curriculum_main(sys.argv[2:])
     parser = argparse.ArgumentParser(prog="chipsim rl", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("reset", "demo", "step", "cancel", "grade", "replay", "expression"):
+    for name in (
+        "instructions",
+        "reset",
+        "demo",
+        "step",
+        "cancel",
+        "grade",
+        "replay",
+        "expression",
+    ):
         cmd = sub.add_parser(name)
         cmd.add_argument("folder", type=Path)
         if name in ("reset", "demo", "replay"):
@@ -39,12 +52,19 @@ def main():
             "task": fifo.TASK,
             "actions": fifo.ACTIONS,
             "goal": fifo.GOAL,
-            "commands": list(sub.choices),
+            "commands": [*sub.choices, "curriculum"],
+            "curriculum": "chipsim rl curriculum list",
             "guide": "chipsim://guide/rl",
             "usage": "chipsim rl demo NEW_FOLDER [--transport mcp]",
         }
     args = parser.parse_args()
     root = args.folder.resolve()
+    if args.command in ("instructions", "step", "grade", "cancel", "replay"):
+        state = load(root)
+        if args.command == "instructions":
+            return state["initial"]
+        if state["initial"]["task"] != fifo.TASK:
+            raise ValueError("use rl curriculum for P0 episodes")
     if args.command == "reset":
         return reset(
             root,

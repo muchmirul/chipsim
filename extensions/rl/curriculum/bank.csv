@@ -1,0 +1,3 @@
+name,address,mode,reset,mask
+CTRL,0,rw,0,15
+DATA,4,rw,0,255
