@@ -17,8 +17,10 @@ samples, durable receipts, a private queue and binary rewards. The Verifiers
 adapter uses separate Docker runtimes for submission and grading. Public simulation
 still runs on the controller host. Keep this worker isolated for untrusted RTL.
 
-Stage 4b requires a second operator on a clean machine. A same-host package replay
-is only a preliminary check. Keep the client comparison, on-policy learning,
+The [stage 4b replay kit](test/fixtures/rl-fifo-v1/README.md) includes a correct
+repair and a public-only repair. Both replayed from the installed package on
+the same host with six calls apiece and rewards of 1 and 0 respectively.
+Stage 4b still requires a second operator on a clean machine. Keep the client comparison, on-policy learning,
 additional task families and optional PufferLib experiments behind the gates below.
 
 ## Starting point

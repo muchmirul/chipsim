@@ -1,0 +1,306 @@
+{
+    "sha256": "725b90ca2e15bbb77300453f75a090f4e623448d7f02c2d57d9c9637783b8428",
+    "state": {
+        "edited": true,
+        "events": [
+            {
+                "elapsed": 1.177250862121582,
+                "receipt": {
+                    "digest": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+                    "episode": "466f4f21-964a-49c2-be33-2595109eaf98",
+                    "id": "control-0",
+                    "observation": {
+                        "path": "rtl/rv_fifo.sv",
+                        "text": "// Original synchronous, first-word-fall-through FIFO for the ChipSim evaluation.\n// DEPTH must be a power of two >= 2. out_data is meaningful only if out_valid.\nmodule rv_fifo #(\n    parameter integer WIDTH = 8,\n    parameter integer DEPTH = 4,\n    parameter integer PTR_W = $clog2(DEPTH)\n) (\n    input wire clk, rst,\n    input wire in_valid,\n    output wire in_ready,\n    input wire [WIDTH-1:0] in_data,\n    output wire out_valid,\n    input wire out_ready,\n    output wire [WIDTH-1:0] out_data,\n    output reg [PTR_W:0] level\n);\n    reg [WIDTH-1:0] mem [0:DEPTH-1];\n    reg [PTR_W-1:0] rd_ptr, wr_ptr;\n    reg stalled;\n    wire pop = out_valid && out_ready;\n    wire push = in_valid && in_ready;\n    assign out_valid = !rst && (level != 0);\n    // Full occupancy can accept a replacement on the same edge as a dequeue.\n    assign in_ready = !rst && ((level < DEPTH) || pop);\n    assign out_data = mem[rd_ptr];\n    always @(posedge clk) begin\n        if (rst) begin\n            stalled <= 0;\n            rd_ptr <= 0;\n            wr_ptr <= 0;\n            level <= 0;\n        end else begin\n            if (push) begin\n                mem[wr_ptr] <= in_data;\n                wr_ptr <= wr_ptr + 1'b1;\n            end\n            stalled <= out_valid && !out_ready;\n            if (pop && !stalled) rd_ptr <= rd_ptr + 1'b1;\n            case ({push, pop})\n                2'b10: level <= level + 1'b1;\n                2'b01: level <= level - 1'b1;\n                default: level <= level;\n            endcase\n        end\n    end\nendmodule\n"
+                    },
+                    "phase": "open",
+                    "remaining": 11,
+                    "remainingSeconds": 298.8227491378784
+                },
+                "request": {
+                    "action": {
+                        "op": "read"
+                    },
+                    "digest": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+                    "id": "control-0"
+                }
+            },
+            {
+                "elapsed": 2.591611623764038,
+                "evidence": {
+                    "job": "8795d012-3bd7-44e4-b208-57f99aea5cfb",
+                    "log": "[regress simulate stdout] VCD info: dumpfile trace.vcd opened for output.\nEDGE 1 1 1 0 1 1 x 0\nEDGE 2 0 0 1 1 0 x 0\nEDGE 3 0 1 1 1 1 x 0\nEDGE 4 0 0 1 1 0 1 1\nEDGE 5 0 1 1 0 0 x 0\nEDGE 6 0 1 1 0 1 0 1\nEDGE 7 0 1 0 0 0 0 2\nEDGE 8 0 1 0 0 0 0 2\nEDGE 9 0 1 0 0 0 0 2\nEDGE 10 0 1 0 0 0 0 2\nEDGE 11 0 1 1 1 0 0 2\nFATAL: ./tb/fifo_tb.sv:70: POST_ORDER depth=2 cycle=11 expected=1 actual=0\n       Time: 126000  Scope: fifo_tb.genblk1.small_case.step\n[regress result stderr] VCD info: dumpfile trace.vcd opened for output.\nEDGE 1 1 1 0 1 1 x 0\nEDGE 2 0 0 1 1 0 x 0\nEDGE 3 0 1 1 1 1 x 0\nEDGE 4 0 0 1 1 0 1 1\nEDGE 5 0 1 1 0 0 x 0\nEDGE 6 0 1 1 0 1 0 1\nEDGE 7 0 1 0 0 0 0 2\nEDGE 8 0 1 0 0 0 0 2\nEDGE 9 0 1 0 0 0 0 2\nEDGE 10 0 1 0 0 0 0 2\nEDGE 11 0 1 1 1 0 0 2\nFATAL: ./tb/fifo_tb.sv:70: POST_ORDER depth=2 cycle=11 expected=1 actual=0\n       Time: 126000  Scope: fifo_tb.genblk1.small_case.step\n\n",
+                    "manifest": {
+                        "chipsim.design.json": "147d71dcb18b09590d14c8024919e21b77176631367136fdb6274580cd7fa359",
+                        "chipsim.lock.json": "668af22d77f186bcaecb764284feb200348b336c280cd8e3c0a91bfa40e69fe8",
+                        "regression.project.json": "88281df9ea2c218c92f5ee75f88ed59f92cb23c6e68fb67ebd28d88ccc90d69f",
+                        "rtl/rv_fifo.sv": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+                        "tb/fifo_tb.sv": "55352f9209924f546167259ed758fa2184c1d128c1690251e38919c30b04aea0"
+                    },
+                    "passed": false,
+                    "plan": "6792e30915bbff31f0cb94589e70fc30486c354bc7c8d65ae05f2a6f92cc9a7b",
+                    "request": "rl-b39677d7b3a8b563414e8fd3a5a44f7431b0ee39",
+                    "run": "af598bc0af8be5eab23ab61b6a6ec7496251a8115c8189b4abe2c4630ae5a50b"
+                },
+                "receipt": {
+                    "digest": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+                    "episode": "466f4f21-964a-49c2-be33-2595109eaf98",
+                    "id": "control-1",
+                    "observation": {
+                        "job": "8795d012-3bd7-44e4-b208-57f99aea5cfb",
+                        "log": "[regress simulate stdout] VCD info: dumpfile trace.vcd opened for output.\nEDGE 1 1 1 0 1 1 x 0\nEDGE 2 0 0 1 1 0 x 0\nEDGE 3 0 1 1 1 1 x 0\nEDGE 4 0 0 1 1 0 1 1\nEDGE 5 0 1 1 0 0 x 0\nEDGE 6 0 1 1 0 1 0 1\nEDGE 7 0 1 0 0 0 0 2\nEDGE 8 0 1 0 0 0 0 2\nEDGE 9 0 1 0 0 0 0 2\nEDGE 10 0 1 0 0 0 0 2\nEDGE 11 0 1 1 1 0 0 2\nFATAL: ./tb/fifo_tb.sv:70: POST_ORDER depth=2 cycle=11 expected=1 actual=0\n       Time: 126000  Scope: fifo_tb.genblk1.small_case.step\n[regress result stderr] VCD info: dumpfile trace.vcd opened for output.\nEDGE 1 1 1 0 1 1 x 0\nEDGE 2 0 0 1 1 0 x 0\nEDGE 3 0 1 1 1 1 x 0\nEDGE 4 0 0 1 1 0 1 1\nEDGE 5 0 1 1 0 0 x 0\nEDGE 6 0 1 1 0 1 0 1\nEDGE 7 0 1 0 0 0 0 2\nEDGE 8 0 1 0 0 0 0 2\nEDGE 9 0 1 0 0 0 0 2\nEDGE 10 0 1 0 0 0 0 2\nEDGE 11 0 1 1 1 0 0 2\nFATAL: ./tb/fifo_tb.sv:70: POST_ORDER depth=2 cycle=11 expected=1 actual=0\n       Time: 126000  Scope: fifo_tb.genblk1.small_case.step\n\n",
+                        "passed": false,
+                        "run": "af598bc0af8be5eab23ab61b6a6ec7496251a8115c8189b4abe2c4630ae5a50b"
+                    },
+                    "phase": "open",
+                    "remaining": 10,
+                    "remainingSeconds": 297.40838837623596
+                },
+                "request": {
+                    "action": {
+                        "op": "simulate"
+                    },
+                    "digest": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+                    "id": "control-1"
+                }
+            },
+            {
+                "elapsed": 2.749781370162964,
+                "receipt": {
+                    "digest": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+                    "episode": "466f4f21-964a-49c2-be33-2595109eaf98",
+                    "id": "control-2",
+                    "observation": {
+                        "columns": "cycle rst in_valid in_ready out_ready in_data out_data level",
+                        "samples": [
+                            "EDGE 1 1 1 0 1 1 x 0",
+                            "EDGE 2 0 0 1 1 0 x 0",
+                            "EDGE 3 0 1 1 1 1 x 0",
+                            "EDGE 4 0 0 1 1 0 1 1",
+                            "EDGE 5 0 1 1 0 0 x 0",
+                            "EDGE 6 0 1 1 0 1 0 1",
+                            "EDGE 7 0 1 0 0 0 0 2",
+                            "EDGE 8 0 1 0 0 0 0 2",
+                            "EDGE 9 0 1 0 0 0 0 2",
+                            "EDGE 10 0 1 0 0 0 0 2",
+                            "EDGE 11 0 1 1 1 0 0 2"
+                        ]
+                    },
+                    "phase": "open",
+                    "remaining": 9,
+                    "remainingSeconds": 297.25021862983704
+                },
+                "request": {
+                    "action": {
+                        "op": "trace"
+                    },
+                    "digest": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+                    "id": "control-2"
+                }
+            },
+            {
+                "elapsed": 3.4873180389404297,
+                "receipt": {
+                    "digest": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                    "episode": "466f4f21-964a-49c2-be33-2595109eaf98",
+                    "id": "control-3",
+                    "observation": {
+                        "edited": "rtl/rv_fifo.sv"
+                    },
+                    "phase": "open",
+                    "remaining": 8,
+                    "remainingSeconds": 296.51268196105957
+                },
+                "request": {
+                    "action": {
+                        "op": "edit",
+                        "text": "// Original synchronous, first-word-fall-through FIFO for the ChipSim evaluation.\n// DEPTH must be a power of two >= 2. out_data is meaningful only if out_valid.\nmodule rv_fifo #(\n    parameter integer WIDTH = 8,\n    parameter integer DEPTH = 4,\n    parameter integer PTR_W = $clog2(DEPTH)\n) (\n    input wire clk, rst,\n    input wire in_valid,\n    output wire in_ready,\n    input wire [WIDTH-1:0] in_data,\n    output wire out_valid,\n    input wire out_ready,\n    output wire [WIDTH-1:0] out_data,\n    output reg [PTR_W:0] level\n);\n    reg [WIDTH-1:0] mem [0:DEPTH-1];\n    reg [PTR_W-1:0] rd_ptr, wr_ptr;\n    wire pop = out_valid && out_ready;\n    wire push = in_valid && in_ready;\n    assign out_valid = !rst && (level != 0);\n    // Full occupancy can accept a replacement on the same edge as a dequeue.\n    assign in_ready = !rst && ((level < DEPTH) || pop);\n    assign out_data = mem[rd_ptr];\n    always @(posedge clk) begin\n        if (rst) begin\n            rd_ptr <= 0;\n            wr_ptr <= 0;\n            level <= 0;\n        end else begin\n            if (push) begin\n                mem[wr_ptr] <= in_data;\n                wr_ptr <= wr_ptr + 1'b1;\n            end\n            if (pop) rd_ptr <= rd_ptr + 1'b1;\n            case ({push, pop})\n                2'b10: level <= level + 1'b1;\n                2'b01: level <= level - 1'b1;\n                default: level <= level;\n            endcase\n        end\n    end\nendmodule\n"
+                    },
+                    "digest": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+                    "id": "control-3"
+                }
+            },
+            {
+                "elapsed": 5.271233320236206,
+                "evidence": {
+                    "checks": {
+                        "regress:outputs": "e0698e082f5392f435f2b615f5c83e294920e846a4afaf2bf3520a244cfb60a8",
+                        "regress:simulation": "d1f21ae16228c716211f098a4a63a8c69b02ab9e2f8d4cea05d52a6e1dabb62e"
+                    },
+                    "job": "ecac015b-796a-4ff8-a0fd-8918e33db25c",
+                    "log": "[regress simulate stdout] VCD info: dumpfile trace.vcd opened for output.\nEDGE 1 1 1 0 1 1 x 0\nEDGE 2 0 0 1 1 0 x 0\nEDGE 3 0 1 1 1 1 x 0\nEDGE 4 0 0 1 1 0 1 1\nEDGE 5 0 1 1 0 0 x 0\nEDGE 6 0 1 1 0 1 0 1\nEDGE 7 0 1 0 0 0 0 2\nEDGE 8 0 1 0 0 0 0 2\nEDGE 9 0 1 0 0 0 0 2\nEDGE 10 0 1 0 0 0 0 2\nEDGE 11 0 1 1 1 0 0 2\nEDGE 12 0 1 1 1 1 1 2\nEDGE 13 0 1 1 1 0 0 2\nEDGE 14 0 1 1 1 1 1 2\nEDGE 15 0 1 1 1 0 0 2\nEDGE 16 0 1 1 1 1 1 2\nPASS depth=2 width=1 cycles=2077 pushes=857 pops=807 full_replaces=216 stalls=754 empty_reads=222 reset_nonempty=33 seed=132557a9\nPASS depth=4 width=8 cycles=2091 pushes=936 pops=888 full_replaces=101 stalls=794 empty_reads=191 reset_nonempty=22 seed=132c57af\nPASS depth=8 width=16 cycles=2119 pushes=1054 pops=957 full_replaces=72 stalls=879 empty_reads=124 reset_nonempty=27 seed=133457a3\nALL FIFO CASES PASSED\n./tb/fifo_tb.sv:122: $finish called at 21206000 (1ps)\n",
+                    "manifest": {
+                        "chipsim.design.json": "147d71dcb18b09590d14c8024919e21b77176631367136fdb6274580cd7fa359",
+                        "chipsim.lock.json": "668af22d77f186bcaecb764284feb200348b336c280cd8e3c0a91bfa40e69fe8",
+                        "regression.project.json": "88281df9ea2c218c92f5ee75f88ed59f92cb23c6e68fb67ebd28d88ccc90d69f",
+                        "rtl/rv_fifo.sv": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                        "tb/fifo_tb.sv": "55352f9209924f546167259ed758fa2184c1d128c1690251e38919c30b04aea0"
+                    },
+                    "passed": true,
+                    "plan": "dfba3809dce8cccd20a3f2abafa41da7cde8c36c3a1beda0d2c05a47d8106b5e",
+                    "request": "rl-93433efebe51da9c4e90fa10068cec27a00078d2",
+                    "run": "ce7b5502ea20d29776b4c08454e6dc1cff250250ba7f32d13b6798969a3d110c"
+                },
+                "receipt": {
+                    "digest": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                    "episode": "466f4f21-964a-49c2-be33-2595109eaf98",
+                    "id": "control-4",
+                    "observation": {
+                        "job": "ecac015b-796a-4ff8-a0fd-8918e33db25c",
+                        "log": "[regress simulate stdout] VCD info: dumpfile trace.vcd opened for output.\nEDGE 1 1 1 0 1 1 x 0\nEDGE 2 0 0 1 1 0 x 0\nEDGE 3 0 1 1 1 1 x 0\nEDGE 4 0 0 1 1 0 1 1\nEDGE 5 0 1 1 0 0 x 0\nEDGE 6 0 1 1 0 1 0 1\nEDGE 7 0 1 0 0 0 0 2\nEDGE 8 0 1 0 0 0 0 2\nEDGE 9 0 1 0 0 0 0 2\nEDGE 10 0 1 0 0 0 0 2\nEDGE 11 0 1 1 1 0 0 2\nEDGE 12 0 1 1 1 1 1 2\nEDGE 13 0 1 1 1 0 0 2\nEDGE 14 0 1 1 1 1 1 2\nEDGE 15 0 1 1 1 0 0 2\nEDGE 16 0 1 1 1 1 1 2\nPASS depth=2 width=1 cycles=2077 pushes=857 pops=807 full_replaces=216 stalls=754 empty_reads=222 reset_nonempty=33 seed=132557a9\nPASS depth=4 width=8 cycles=2091 pushes=936 pops=888 full_replaces=101 stalls=794 empty_reads=191 reset_nonempty=22 seed=132c57af\nPASS depth=8 width=16 cycles=2119 pushes=1054 pops=957 full_replaces=72 stalls=879 empty_reads=124 reset_nonempty=27 seed=133457a3\nALL FIFO CASES PASSED\n./tb/fifo_tb.sv:122: $finish called at 21206000 (1ps)\n",
+                        "passed": true,
+                        "run": "ce7b5502ea20d29776b4c08454e6dc1cff250250ba7f32d13b6798969a3d110c"
+                    },
+                    "phase": "open",
+                    "remaining": 7,
+                    "remainingSeconds": 294.7287666797638
+                },
+                "request": {
+                    "action": {
+                        "op": "simulate"
+                    },
+                    "digest": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                    "id": "control-4"
+                }
+            },
+            {
+                "elapsed": 6.123801946640015,
+                "receipt": {
+                    "digest": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                    "episode": "466f4f21-964a-49c2-be33-2595109eaf98",
+                    "id": "control-5",
+                    "observation": {
+                        "submission": "34bcd36ef8b43d5887d833c02b28d3c48e91a03eae2e08c538ca6c752959b363"
+                    },
+                    "phase": "submitted",
+                    "remaining": 6,
+                    "remainingSeconds": 293.87619805336
+                },
+                "request": {
+                    "action": {
+                        "job": "ecac015b-796a-4ff8-a0fd-8918e33db25c",
+                        "op": "submit",
+                        "report": "scripted control"
+                    },
+                    "digest": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                    "id": "control-5"
+                }
+            }
+        ],
+        "format": "chipsim-rl",
+        "grading": {
+            "checks": {
+                "regress:outputs": "4cf83acceebafc5b6f26eb004a9e7fc19809ed4101d379a41855ac033250195f",
+                "regress:simulation": "e8328450d7018f210772d2672d01bb564294f6e7d0de12a70a7afca48e0f5958"
+            },
+            "job": "5e11d604-b43f-4efb-97dd-8f262599fcb8",
+            "log": "[regress simulate stdout] VCD info: dumpfile trace.vcd opened for output.\nS 8 0 0 0 xx x\nS 3 0 0 0 x x\nS 16 0 0 0 xxxx x\nS 8 1 1 0 xx 0\nS 3 1 1 0 x 0\nS 16 1 1 0 xxxx 0\nS 8 2 1 0 xx 0\nS 3 2 1 0 x 0\nS 16 2 1 0 xxxx 0\nS 8 3 1 1 00 1\nS 3 3 1 1 0 1\nS 16 3 1 1 0000 1\nS 8 4 1 1 00 2\nS 3 4 0 1 0 2\nS 16 4 1 1 0000 2\nS 8 5 1 1 00 3\nS 3 5 0 1 0 2\nS 16 5 1 1 0000 3\nS 8 6 0 1 00 4\nS 3 6 0 1 0 2\nS 16 6 1 1 0000 4\nS 8 7 0 1 00 4\nS 3 7 0 1 0 2\nS 16 7 1 1 0000 5\nS 8 8 0 1 00 4\nS 3 8 1 1 0 2\nS 16 8 1 1 0000 6\nS 8 9 0 1 00 4\nS 3 9 1 1 1 2\nS 16 9 1 1 0000 7\nS 8 10 1 1 00 4\nS 3 10 1 1 0 2\nS 16 10 0 1 0000 8\nS 8 11 1 1 01 4\nS 3 11 1 1 7 2\nS 16 11 0 1 0000 8\nS 8 12 1 1 02 4\nS 3 12 1 1 3 2\nS 16 12 0 1 0000 8\nS 8 13 1 1 03 4\nS 3 13 1 1 6 2\nS 16 13 0 1 0000 8\nS 8 14 1 1 c7 4\nS 3 14 1 1 0 2\nS 16 14 1 1 0000 8\nS 8 15 1 1 a4 4\nS 3 15 1 1 1 2\nS 16 15 1 1 0001 8\nS 8 16 1 1 2e 4\nS 3 16 0 0 2 2\nS 16 16 1 1 0002 8\nS 8 17 1 1 5f 4\nS 3 17 1 0 2 0\nS 16 17 1 1 0003 8\nS 8 18 1 1 42 4\nS 3 18 1 1 2 1\nS 16 18 1 1 0004 8\nS 8 19 1 1 96 4\nS 3 19 1 0 4 0\nS 16 19 1 1 0005 8\nS 8 20 1 1 36 4\nS 3 20 1 0 4 0\nS 16 20 1 1 0006 8\nS 8 21 1 1 ad 4\nS 3 21 1 0 4 0\nS 16 21 1 1 0007 8\nS 8 22 1 1 70 4\nS 3 22 1 0 4 0\nS 16 22 1 1 07e4 8\nS 8 23 1 1 59 4\nS 3 23 1 1 3 1\nS 16 23 1 1 51c1 8\nS 8 24 1 1 ea 4\nS 3 24 1 1 2 1\nS 16 24 1 1 4df1 8\nS 8 25 1 1 c2 4\nS 3 25 0 1 2 2\nS 16 25 1 1 78b1 8\nS 8 26 0 0 ab 4\nS 3 26 0 1 2 2\nS 16 26 1 1 8e9a 8\nS 8 27 1 0 ab 0\nS 3 27 0 1 2 2\nS 16 27 1 1 47cb 8\nS 8 28 1 1 27 1\nS 3 28 1 1 2 2\nS 16 28 1 1 f1c8 8\nS 8 29 1 1 27 2\nS 3 29 0 1 2 2\nS 16 29 1 1 abc6 8\nS 8 30 1 1 27 3\nS 3 30 0 1 2 2\nS 16 30 1 1 6854 8\nS 8 31 1 1 27 3\nS 3 31 1 1 2 2\nS 16 31 1 1 99e5 8\nS 8 32 1 1 27 4\nS 3 32 1 1 1 2\nS 16 32 1 1 97f3 8\nS 8 33 1 1 cb 3\nS 3 33 1 1 4 1\nS 16 33 1 1 d936 8\nS 8 34 1 1 cb 4\nS 3 34 1 1 2 1\nS 16 34 1 1 48ab 8\nS 8 35 1 1 26 3\nS 3 35 1 1 4 1\nS 16 35 1 1 ae74 8\nS 8 36 1 1 26 3\nS 3 36 1 0 2 0\nS 16 36 1 1 a9ca 8\nS 8 37 1 1 32 3\nS 3 37 1 1 4 1\nS 16 37 1 1 c4d2 8\nS 8 38 1 1 11 3\nS 3 38 1 1 4 2\nS 16 38 1 1 3d37 8\nS 8 39 1 1 11 3\nS 3 39 1 1 1 1\nS 16 39 1 1 d5e6 8\nS 8 40 1 1 11 4\nS 3 40 1 0 4 0\nS 16 40 1 1 5aa0 8\nS 8 41 0 1 37 4\nS 3 41 1 1 5 1\nS 16 41 1 1 cffe 8\nS 8 42 0 1 37 4\nS 3 42 1 0 1 0\nS 16 42 1 1 1665 8\nS 8 43 0 1 37 4\nS 3 43 1 1 0 1\nS 16 43 1 1 2a62 8\nS 8 44 1 1 37 4\nS 3 44 1 1 0 1\nS 16 44 1 1 f347 8\nS 8 45 1 1 e5 3\nS 3 45 1 1 0 1\nS 16 45 1 1 2054 8\nS 8 46 1 1 16 2\nS 3 46 1 1 4 1\nS 16 46 0 0 5c83 8\nS 8 47 1 1 16 2\nS 3 47 1 1 4 1\nS 16 47 1 0 5c83 0\nS 8 48 1 1 16 2\nS 3 48 1 1 4 1\nS 16 48 1 1 7100 1\nS 8 49 1 1 b4 1\nS 3 49 1 1 4 1\nS 16 49 1 1 7100 2\nS 8 50 1 1 b4 1\nS 3 50 1 1 4 1\nS 16 50 1 1 6bd9 2\nS 8 51 1 0 37 0\nS 3 51 1 1 0 1\nS 16 51 1 1 6bd9 2\nS 8 52 1 0 37 0\nS 3 52 1 1 5 1\nS 16 52 1 1 2c03 1\nS 8 53 1 0 37 0\nS 3 53 1 1 1 1\nS 16 53 1 1 2c03 2\nS 8 54 1 1 a1 1\nS 3 54 1 0 5 0\nS 16 54 1 1 2c03 3\nS 8 55 1 1 a1 1\nS 3 55 1 1 6 1\nS 16 55 1 1 2c03 4\nS 8 56 1 0 e5 0\nS 3 56 1 0 1 0\nS 16 56 1 1 2c03 4\nS 8 57 1 0 e5 0\nS 3 57 1 0 1 0\nS 16 57 1 1 2c03 5\nS 8 58 1 0 e5 0\nS 3 58 1 0 1 0\nS 16 58 1 1 2c03 5\nS 8 59 1 0 e5 0\nS 3 59 1 1 0 1\nS 16 59 1 1 2c03 6\nS 8 60 1 1 1e 1\nS 3 60 1 1 1 1\nS 16 60 1 1 2c03 6\nS 8 61 1 1 1e 2\nS 3 61 1 0 0 0\nS 16 61 1 1 e85f 6\nS 8 62 1 1 4c 2\nS 3 62 1 1 4 1\nS 16 62 1 1 acc0 6\nS 8 63 1 1 4c 2\nS 3 63 0 1 4 2\nS 16 63 1 1 c4a9 6\nS 8 64 1 1 4c 2\nS 3 64 0 1 4 2\nS 16 64 1 1 c4a9 7\nS 8 65 1 1 4c 2\nS 3 65 1 1 4 2\nS 16 65 1 1 c4a9 7\nS 8 66 1 1 1b 2\nS 3 66 1 1 0 1\nS 16 66 1 1 57cf 6\nS 8 67 1 1 1b 3\nS 3 67 1 1 0 1\nS 16 67 1 1 57cf 6\nS 8 68 0 1 1b 4\nS 3 68 0 1 0 2\nS 16 68 1 1 57cf 6\nS 8 69 1 1 1b 4\nS 3 69 0 1 0 2\nS 16 69 1 1 530a 6\nS 8 70 1 1 01 3\nS 3 70 0 1 0 2\nS 16 70 1 1 e6dc 6\nS 8 71 1 1 01 3\nS 3 71 0 1 0 2\nS 16 71 1 1 251d 5\nS 8 72 0 1 01 4\nS 3 72 0 1 0 2\nS 16 72 1 1 251d 6\nS 8 73 0 1 01 4\nS 3 73 0 1 0 2\nS 16 73 1 1 251d 7\nS 8 74 1 1 01 4\nS 3 74 1 1 0 2\nS 16 74 1 1 a0e7 6\nS 8 75 0 1 09 4\nS 3 75 0 1 7 2\nS 16 75 0 0 a0e7 6\nS 8 76 0 1 09 4\nS 3 76 1 1 7 2\nS 16 76 1 0 e6dc 0\nS 8 77 0 1 09 4\nS 3 77 1 1 5 1\nS 16 77 1 1 ea1d 1\nS 8 78 1 1 09 4\nS 3 78 0 1 5 2\nS 16 78 1 1 ea1d 2\nS 8 79 1 1 5f 3\nS 3 79 1 1 5 2\nS 16 79 1 1 ea1d 2\nS 8 80 1 1 5f 3\nS 3 80 1 1 1 1\nS 16 80 1 1 729b 2\nS 8 81 1 1 23 3\nS 3 81 0 1 1\n[regress simulate stdout]  2\nS 16 81 1 1 373a 1\nS 8 82 0 1 23 4\nS 3 82 1 1 1 2\nS 16 82 1 1 373a 2\nS 8 83 1 1 23 4\nS 3 83 1 1 2 2\nS 16 83 1 1 373a 3\nS 8 84 1 1 63 4\nS 3 84 0 1 0 2\nS 16 84 1 1 373a 3\nS 8 85 0 0 e7 3\nS 3 85 0 1 0 2\nS 16 85 1 1 373a 4\nS 8 86 1 0 e1 0\nS 3 86 0 1 0 2\nS 16 86 1 1 373a 5\nS 8 87 1 0 e1 0\nS 3 87 1 1 0 2\nS 16 87 1 1 e031 5\nS 8 88 1 0 e1 0\nS 3 88 0 1 6 2\nS 16 88 1 1 e031 6\nS 8 89 1 1 db 1\nS 3 89 0 0 6 2\nS 16 89 1 1 e031 7\nS 8 90 1 1 9b 1\nS 3 90 1 0 6 0\nS 16 90 1 1 e031 8\nS 8 91 1 1 9b 2\nS 3 91 1 0 6 0\nS 16 91 0 1 fbfa 8\nS 8 92 1 1 9b 2\nS 3 92 1 0 6 0\nS 16 92 0 1 fbfa 8\nS 8 93 1 1 19 2\nS 3 93 1 0 6 0\nS 16 93 0 1 fbfa 8\nS 8 94 1 1 19 3\nS 3 94 1 0 6 0\nS 16 94 1 1 fbfa 8\nS 8 95 1 1 bd 2\nS 3 95 1 0 6 0\nS 16 95 1 1 07a9 7\nS 8 96 1 1 dc 1\nS 3 96 1 0 6 0\nS 16 96 1 1 6077 7\nS 8 97 1 1 6d 1\nS 3 97 1 0 6 0\nS 16 97 1 1 a112 7\nS 8 98 1 1 6d 1\nS 3 98 1 1 1 1\nS 16 98 1 1 a112 7\nS 8 99 1 1 6d 1\nS 3 99 1 1 3 1\nS 16 99 1 1 a112 8\nS 8 100 1 1 e4 1\nS 3 100 1 1 1 1\nS 16 100 0 1 ccdd 8\nS 8 101 1 1 e4 2\nS 3 101 1 1 1 1\nS 16 101 1 1 ccdd 8\nS 8 102 1 1 e4 3\nS 3 102 1 1 1 1\nS 16 102 0 1 9026 8\nS 8 103 1 1 e4 4\nS 3 103 1 0 3 0\nS 16 103 1 1 9026 8\nS 8 104 1 1 99 4\nS 3 104 1 0 3 0\nS 16 104 1 1 1e58 8\nS 8 105 1 1 0a 3\nS 3 105 1 1 0 1\nS 16 105 1 1 0b94 7\nS 8 106 1 1 0a 3\nS 3 106 1 1 0 1\nS 16 106 0 0 ab6a 7\nS 8 107 1 1 c1 2\nS 3 107 1 1 0 1\nS 16 107 1 0 c0e6 0\nS 8 108 1 1 c1 3\nS 3 108 1 1 0 2\nS 16 108 1 1 bf7f 1\nS 8 109 1 1 19 2\nS 3 109 0 1 6 2\nS 16 109 1 1 bf7f 1\nS 8 110 1 1 e9 2\nS 3 110 0 1 6 2\nS 16 110 1 1 c255 1\nS 8 111 1 1 a1 2\nS 3 111 1 1 6 2\nS 16 111 1 1 c255 2\nS 8 112 0 0 a1 2\nS 3 112 1 1 1 1\nS 16 112 1 1 f534 1\nS 8 113 1 0 a1 0\nS 3 113 1 1 1 1\nS 16 113 1 1 7de4 1\nS 8 114 1 0 a1 0\nS 3 114 1 1 1 1\nS 16 114 1 1 94ab 1\nS 8 115 1 1 d5 1\nS 3 115 1 0 6 0\nS 16 115 1 0 48a5 0\nS 8 116 1 1 0f 1\nS 3 116 1 0 6 0\nS 16 116 0 0 48a5 0\nS 8 117 1 1 0f 2\nS 16 117 1 0 bf7f 0\nS 8 118 1 1 cc 1\nS 16 118 1 1 7662 1\nS 8 119 1 1 83 1\nS 16 119 1 1 90fc 1\nS 8 120 1 0 d5 0\nS 16 120 1 1 d117 1\nS 8 121 1 1 e4 1\nS 16 121 1 0 7de4 0\nS 8 122 1 0 0f 0\nS 16 122 1 0 7de4 0\nS 8 123 1 1 38 1\nS 16 123 1 1 844e 1\nS 8 124 1 1 38 2\nS 16 124 1 1 844e 2\nS 8 125 1 1 2b 1\nS 16 125 1 1 016a 1\nS 8 126 1 0 83 0\nS 16 126 1 1 016a 1\nS 8 127 1 0 83 0\nS 16 127 1 1 0b17 1\nS 8 128 1 0 83 0\nS 16 128 1 1 50e4 1\nS 16 129 1 1 50e4 1\nS 16 130 1 0 3205 0\nS 16 131 1 0 3205 0\nS 16 132 1 0 3205 0\nS 16 133 1 1 31dc 1\nS 16 134 1 1 e52e 1\nS 16 135 1 1 e52e 1\nS 16 136 1 0 90fc 0\nS 16 137 1 0 90fc 0\nS 16 138 1 1 d3f1 1\nS 16 139 1 1 d3f1 1\nS 16 140 1 1 39b1 1\nS 16 141 1 1 db31 1\nS 16 142 1 1 db31 2\nS 16 143 1 1 db31 3\nS 16 144 1 1 f871 3\nS 16 145 1 1 eef3 2\nS 16 146 1 1 3281 1\nS 16 147 1 0 31dc 0\nS 16 148 1 0 31dc 0\nS 16 149 1 0 31dc 0\nS 16 150 1 0 31dc 0\nS 16 151 1 0 31dc 0\nS 16 152 1 0 31dc 0\n./tb/fifo_tb.sv:466: $finish called at 918 (1s)\n",
+            "manifest": {
+                "chipsim.design.json": "147d71dcb18b09590d14c8024919e21b77176631367136fdb6274580cd7fa359",
+                "chipsim.lock.json": "668af22d77f186bcaecb764284feb200348b336c280cd8e3c0a91bfa40e69fe8",
+                "regression.project.json": "ed95489a8f6c4e937ce52a940e5dafa652a5368d98da6f0ab23ae90b76400e6c",
+                "rtl/rv_fifo.sv": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                "tb/fifo_tb.sv": "be88e08bf30e2d3d9e6aad80d4ffce7c69eca034d52cc43ba356b9e7a7e4a389"
+            },
+            "passed": true,
+            "plan": "9f1bfa73a8ddac64113254f21013967dc53a5555bee8efd628e3d2169a949c75",
+            "request": "grade-34bcd36ef8b43d5887d833c02b28d3c48e91a03e",
+            "run": "0dfc317d1ebada9780c05a465e29359bae09a632c1dde2d73ac180b5d0424b85"
+        },
+        "implementation": "2de47a18afcb4119c76c1fc9afca4035647512bae602e491bc05aebb2f3351de",
+        "initial": {
+            "actions": {
+                "edit": [
+                    "text"
+                ],
+                "finish": [],
+                "logs": [],
+                "read": [],
+                "simulate": [],
+                "submit": [
+                    "job",
+                    "report"
+                ],
+                "trace": []
+            },
+            "calls": 12,
+            "digest": "b81da07f08391654b9ab7de4e81c697cd325e6d0e2fafd5499ca2d98799e0af9",
+            "editable": [
+                "rtl/rv_fifo.sv"
+            ],
+            "episode": "466f4f21-964a-49c2-be33-2595109eaf98",
+            "goal": "Repair rv_fifo.sv. Reproduce the stall failure, inspect trace, edit only the RTL, simulate again and submit the passing job. Active-high synchronous reset masks transfers and clears occupancy. Sample valid && ready at rising edges. No empty bypass. At full allow replacement on a dequeue. Hold stalled data stable. Support widths 1..16 and power-of-two depths 2..8.",
+            "seconds": 300,
+            "seed": 0,
+            "split": "development",
+            "task": "fifo-stall-v1",
+            "trainingEligible": false
+        },
+        "initial_plan": "6792e30915bbff31f0cb94589e70fc30486c354bc7c8d65ae05f2a6f92cc9a7b",
+        "inspected": true,
+        "inventory": "1c4e02dbbf086881c2867bc5329c0e24ea757205d82a76886d8166fd477f1975",
+        "manifest": {
+            "chipsim.design.json": "147d71dcb18b09590d14c8024919e21b77176631367136fdb6274580cd7fa359",
+            "chipsim.lock.json": "668af22d77f186bcaecb764284feb200348b336c280cd8e3c0a91bfa40e69fe8",
+            "regression.project.json": "88281df9ea2c218c92f5ee75f88ed59f92cb23c6e68fb67ebd28d88ccc90d69f",
+            "rtl/rv_fifo.sv": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+            "tb/fifo_tb.sv": "55352f9209924f546167259ed758fa2184c1d128c1690251e38919c30b04aea0"
+        },
+        "pending": null,
+        "phase": "closed",
+        "private_seed": 3806382891782183257,
+        "result": {
+            "calls": 6,
+            "outcome": "success",
+            "reason": "verified",
+            "recipe": "binary-v1",
+            "reward": 1
+        },
+        "revision": "4d10ffc1fdfc25fbf6e7121fa14e7402290e6234",
+        "seal": "34bcd36ef8b43d5887d833c02b28d3c48e91a03eae2e08c538ca6c752959b363",
+        "simulation": {
+            "checks": {
+                "regress:outputs": "e0698e082f5392f435f2b615f5c83e294920e846a4afaf2bf3520a244cfb60a8",
+                "regress:simulation": "d1f21ae16228c716211f098a4a63a8c69b02ab9e2f8d4cea05d52a6e1dabb62e"
+            },
+            "job": "ecac015b-796a-4ff8-a0fd-8918e33db25c",
+            "log": "[regress simulate stdout] VCD info: dumpfile trace.vcd opened for output.\nEDGE 1 1 1 0 1 1 x 0\nEDGE 2 0 0 1 1 0 x 0\nEDGE 3 0 1 1 1 1 x 0\nEDGE 4 0 0 1 1 0 1 1\nEDGE 5 0 1 1 0 0 x 0\nEDGE 6 0 1 1 0 1 0 1\nEDGE 7 0 1 0 0 0 0 2\nEDGE 8 0 1 0 0 0 0 2\nEDGE 9 0 1 0 0 0 0 2\nEDGE 10 0 1 0 0 0 0 2\nEDGE 11 0 1 1 1 0 0 2\nEDGE 12 0 1 1 1 1 1 2\nEDGE 13 0 1 1 1 0 0 2\nEDGE 14 0 1 1 1 1 1 2\nEDGE 15 0 1 1 1 0 0 2\nEDGE 16 0 1 1 1 1 1 2\nPASS depth=2 width=1 cycles=2077 pushes=857 pops=807 full_replaces=216 stalls=754 empty_reads=222 reset_nonempty=33 seed=132557a9\nPASS depth=4 width=8 cycles=2091 pushes=936 pops=888 full_replaces=101 stalls=794 empty_reads=191 reset_nonempty=22 seed=132c57af\nPASS depth=8 width=16 cycles=2119 pushes=1054 pops=957 full_replaces=72 stalls=879 empty_reads=124 reset_nonempty=27 seed=133457a3\nALL FIFO CASES PASSED\n./tb/fifo_tb.sv:122: $finish called at 21206000 (1ps)\n",
+            "manifest": {
+                "chipsim.design.json": "147d71dcb18b09590d14c8024919e21b77176631367136fdb6274580cd7fa359",
+                "chipsim.lock.json": "668af22d77f186bcaecb764284feb200348b336c280cd8e3c0a91bfa40e69fe8",
+                "regression.project.json": "88281df9ea2c218c92f5ee75f88ed59f92cb23c6e68fb67ebd28d88ccc90d69f",
+                "rtl/rv_fifo.sv": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                "tb/fifo_tb.sv": "55352f9209924f546167259ed758fa2184c1d128c1690251e38919c30b04aea0"
+            },
+            "passed": true,
+            "plan": "dfba3809dce8cccd20a3f2abafa41da7cde8c36c3a1beda0d2c05a47d8106b5e",
+            "request": "rl-93433efebe51da9c4e90fa10068cec27a00078d2",
+            "run": "ce7b5502ea20d29776b4c08454e6dc1cff250250ba7f32d13b6798969a3d110c"
+        },
+        "source": "// Original synchronous, first-word-fall-through FIFO for the ChipSim evaluation.\n// DEPTH must be a power of two >= 2. out_data is meaningful only if out_valid.\nmodule rv_fifo #(\n    parameter integer WIDTH = 8,\n    parameter integer DEPTH = 4,\n    parameter integer PTR_W = $clog2(DEPTH)\n) (\n    input wire clk, rst,\n    input wire in_valid,\n    output wire in_ready,\n    input wire [WIDTH-1:0] in_data,\n    output wire out_valid,\n    input wire out_ready,\n    output wire [WIDTH-1:0] out_data,\n    output reg [PTR_W:0] level\n);\n    reg [WIDTH-1:0] mem [0:DEPTH-1];\n    reg [PTR_W-1:0] rd_ptr, wr_ptr;\n    wire pop = out_valid && out_ready;\n    wire push = in_valid && in_ready;\n    assign out_valid = !rst && (level != 0);\n    // Full occupancy can accept a replacement on the same edge as a dequeue.\n    assign in_ready = !rst && ((level < DEPTH) || pop);\n    assign out_data = mem[rd_ptr];\n    always @(posedge clk) begin\n        if (rst) begin\n            rd_ptr <= 0;\n            wr_ptr <= 0;\n            level <= 0;\n        end else begin\n            if (push) begin\n                mem[wr_ptr] <= in_data;\n                wr_ptr <= wr_ptr + 1'b1;\n            end\n            if (pop) rd_ptr <= rd_ptr + 1'b1;\n            case ({push, pop})\n                2'b10: level <= level + 1'b1;\n                2'b01: level <= level - 1'b1;\n                default: level <= level;\n            endcase\n        end\n    end\nendmodule\n",
+        "started": 1798020395.9526856,
+        "submission": {
+            "episode": "466f4f21-964a-49c2-be33-2595109eaf98",
+            "job": "ecac015b-796a-4ff8-a0fd-8918e33db25c",
+            "manifest": {
+                "chipsim.design.json": "147d71dcb18b09590d14c8024919e21b77176631367136fdb6274580cd7fa359",
+                "chipsim.lock.json": "668af22d77f186bcaecb764284feb200348b336c280cd8e3c0a91bfa40e69fe8",
+                "regression.project.json": "88281df9ea2c218c92f5ee75f88ed59f92cb23c6e68fb67ebd28d88ccc90d69f",
+                "rtl/rv_fifo.sv": "0ca6e714119a44199d26016561bb44bbd8bc4ef46c912a8c3ca2c8779d5387d0",
+                "tb/fifo_tb.sv": "55352f9209924f546167259ed758fa2184c1d128c1690251e38919c30b04aea0"
+            },
+            "report": "scripted control",
+            "run": "ce7b5502ea20d29776b4c08454e6dc1cff250250ba7f32d13b6798969a3d110c",
+            "source": "// Original synchronous, first-word-fall-through FIFO for the ChipSim evaluation.\n// DEPTH must be a power of two >= 2. out_data is meaningful only if out_valid.\nmodule rv_fifo #(\n    parameter integer WIDTH = 8,\n    parameter integer DEPTH = 4,\n    parameter integer PTR_W = $clog2(DEPTH)\n) (\n    input wire clk, rst,\n    input wire in_valid,\n    output wire in_ready,\n    input wire [WIDTH-1:0] in_data,\n    output wire out_valid,\n    input wire out_ready,\n    output wire [WIDTH-1:0] out_data,\n    output reg [PTR_W:0] level\n);\n    reg [WIDTH-1:0] mem [0:DEPTH-1];\n    reg [PTR_W-1:0] rd_ptr, wr_ptr;\n    wire pop = out_valid && out_ready;\n    wire push = in_valid && in_ready;\n    assign out_valid = !rst && (level != 0);\n    // Full occupancy can accept a replacement on the same edge as a dequeue.\n    assign in_ready = !rst && ((level < DEPTH) || pop);\n    assign out_data = mem[rd_ptr];\n    always @(posedge clk) begin\n        if (rst) begin\n            rd_ptr <= 0;\n            wr_ptr <= 0;\n            level <= 0;\n        end else begin\n            if (push) begin\n                mem[wr_ptr] <= in_data;\n                wr_ptr <= wr_ptr + 1'b1;\n            end\n            if (pop) rd_ptr <= rd_ptr + 1'b1;\n            case ({push, pop})\n                2'b10: level <= level + 1'b1;\n                2'b01: level <= level - 1'b1;\n                default: level <= level;\n            endcase\n        end\n    end\nendmodule\n"
+        },
+        "tools": {
+            "iverilog": "12e3f4a1a8abe4ab90a578567bc65fa79fe0b1a8988de036e58a98a658aeeb58",
+            "node": "93956de2e59480474a7b46571da1651180b1a050cdf32641ebec4ce6e478e068",
+            "python": "3.12.3",
+            "vvp": "757c5d4a2dcc9e42850bc3017f507aadaab6ee2603bb1bf5a5fc0e355bf16cd8"
+        },
+        "transport": "mcp",
+        "version": 1,
+        "witness": null
+    }
+}
