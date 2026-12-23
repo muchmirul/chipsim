@@ -6,21 +6,48 @@
 
 ## Implementation status on `rl-env`
 
-The [P0 runner](docs/RL_ENVIRONMENT.md#p0-curriculum) at `d55c47b` provides
-26 development assignments across six circuits. Timer assignments A–E run
-on CPU. The [control report](extensions/rl/EVIDENCE.md) covers the 28 witnessed
-mutations, scoped register experiment, compliant FIFO traffic, package replay
-and host-loader comparisons. The original FIFO replay fixtures remain unchanged.
+**23 December 2026 · P0 development checks passed. P0 training has yet to start.**
+See the [P0–P3 status table](README.md#rl-curriculum-progress) and the
+[control report](extensions/rl/EVIDENCE.md) for implementation `d55c47b`.
 
-The new tasks are scripted development controls. They do not qualify an
-eligible training pool. The private manifest tools check declared split
-boundaries and source bytes. They require independently authored designs.
-The clean-machine, model-transfer, optimizer and later integration gates
-below remain open.
+- The [P0 runner](docs/RL_ENVIRONMENT.md#p0-curriculum) covers a counter,
+  handshake FSM, one-entry buffer, FIFO, register bank and interrupt timer.
+  All 26 scripted solutions passed in 128 actions. Independent checks exposed
+  all 28 injected faults. The six circuits are the current subset of P0.
+- The same operator replayed all 26 episodes from an installed package on
+  the same machine. Prime Agent and Pi extension loaders agreed on three
+  scripted sequences. Independent reproduction and live model trials remain open.
+- Timer assignments A–E run on CPU. Native firmware and integration (F–G)
+  remain planned. The 1,650 configurations and 13,200 trajectories below
+  are targets. No approved private training pool exists for this curriculum.
+- Both `p0-development-v1` and `fifo-stall-v1` have `trainingEligible=false`.
+  These controls produced zero optimizer updates. The separate NoHalt
+  expression experiment does not establish P0 hardware competency.
+
+## Readiness at each level
+
+Develop and test P0–P3 environments in parallel as dependencies allow.
+Apply the following two decisions separately to each level.
+
+| Decision | Evidence required |
+| --- | --- |
+| Can training begin on this level? | Independently reproduce the correct and faulty controls. Verify grading, isolation and client behavior. Review disjoint training, development and held-out tasks. Validate token masks, probability replay, checkpoint restore and rollback. Obtain approval for the training profile. |
+| Has the model passed this level? | Evaluate a frozen checkpoint on unseen tasks. Measure verified solves by family, valid tool use and unsupported claims. Check earlier skills for regressions and record the checkpoint and evidence. |
+
+For P0, first qualify its environment. For P1–P3, begin training only when
+the new environment is ready **and** the model has passed the preceding
+level. Evaluate P3 against its own integration criteria. During later training,
+retain earlier skills using eligible training examples from previous levels.
+Keep held-out tasks separate.
+
+**Passing thresholds are still undecided.** Before evaluation, record the
+minimum solve rate by family, tool-use requirements, sample size and allowed
+regression on earlier levels. Link the results and checkpoint before marking
+a model as passed. A scripted control cannot satisfy this decision.
 
 ## Starting point and immediate decision (planning baseline)
 
-The branch has one [FIFO repair episode](docs/RL_ENVIRONMENT.md), local and MCP transports, an optional Prime Verifiers integration and [two public replay controls](test/fixtures/rl-fifo-v1/README.md). A correct repair earns 1. A repair that passes the public test but fails the private queue earns 0. Both fixtures belong to development. Keep `fifo-stall-v1` at `trainingEligible=false`. Its scripts, traces, seeds and solutions must stay out of training and held-out scoring.
+The original branch baseline had one [FIFO repair episode](docs/RL_ENVIRONMENT.md), local and MCP transports, an optional Prime Verifiers integration and [two public replay controls](test/fixtures/rl-fifo-v1/README.md). A correct repair earns 1. A repair that passes the public test but fails the private queue earns 0. Both fixtures belong to development. Keep `fifo-stall-v1` at `trainingEligible=false`. Its scripts, traces, seeds and solutions must stay out of training and held-out scoring.
 
 Continue the frozen NoHalt expression experiment under its existing review rules. Develop and qualify the module environment separately on CPU. Do not switch the simulator, reward or task distribution inside the running experiment. A new training profile needs its own task split, run ID, pins, output directory and approval. The current branch has no optimizer.
 
@@ -167,6 +194,6 @@ separately from the acceptance gates.
 - [ ] **Qualify a separate training profile.** Add a private task split, independent controls and isolation for untrusted execution. Run a small frozen-weight transfer comparison on new development tasks using the original parent and eligible Phase 1 checkpoints. Keep the public FIFO out of the comparison.
 - [ ] **Validate the learning path.** Prove action masking, sampled probabilities, checkpoint restoration and rollback on the new profile before approved weight updates. Use fresh on-policy groups. Report uniform groups and failures. Preserve the Phase 1 baseline for regression checks.
 - [ ] **Expand P0 in order.** Qualify the counter and FSM, FIFO variants, programmable register bank, timer and verification tasks. Each needs a known-good reference, witnessed mutants, deterministic grading and independent replay. Reuse the existing FIFO as a development control.
-- [ ] **Advance to integration.** Introduce P1–P3 families only after their prerequisites pass. Publish an evidence report for each family with its scope, revisions, costs, regressions and remaining limits.
+- [ ] **Advance training through P1–P3.** Develop later families alongside earlier ones. Apply the [two readiness decisions](#readiness-at-each-level) before advancing training. Publish an evidence report for each family with its scope, revisions, costs, regressions and remaining limits.
 
 **Decision gate.** Judge transfer by independently verified hardware outcomes, including programming and verification tasks. Keep the current expression checkpoint as a control. If a new agent fails before using a tool, correct the interface or supervision in a separate experiment before scaling training. If actions are valid but designs fail, expand the relevant hardware cases and counterexamples.

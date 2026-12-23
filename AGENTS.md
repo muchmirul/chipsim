@@ -4,6 +4,12 @@ ChipSim is a local TUI hardware behavior workbench. The terminal is the only int
 
 ## When asked to train an agent on ChipSim
 
+Check the [branch status](README.md#rl-curriculum-progress) and
+[readiness criteria](plan-temp.md#readiness-at-each-level) first. Track
+environment implementation, training approval and demonstrated model skill
+separately. When a milestone changes, update the status table and link the
+supporting evidence. Keep scripted controls out of model pass rates.
+
 You are coordinating the experiment. Start with [the training runbook](documentation.md)
 in the `rl-env` checkout. Give the model only the [solver instructions](extensions/rl/agents.md),
 its public reset result and its own step receipts. Keep these repository instructions,

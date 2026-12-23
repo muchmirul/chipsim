@@ -1,10 +1,14 @@
 # Using ChipSim as an agent training environment
 
-**Current capability on `rl-env`** — An agent can inspect, simulate, repair and
-submit a FIFO. ChipSim grades its actual RTL and preserves the attempt for replay.
-The original `fifo-stall-v1` and new `p0-development-v1` profiles report `split=development` and
-`trainingEligible=false`. Use it to test the agent loop and scoring. This branch
+**Current capability on `rl-env`** — [P0 development exercises run on CPU](README.md#rl-curriculum-progress).
+P1–P3 are planned. The original `fifo-stall-v1` and new `p0-development-v1`
+profiles report `split=development` and `trainingEligible=false`. Use them to
+test the agent loop and scoring. No P0 model has passed evaluation. This branch
 has no optimizer or `chipsim rl train` command.
+
+Check [environment and model readiness](plan-temp.md#readiness-at-each-level)
+separately. Developing a later level can proceed while earlier levels are being
+qualified. Report scripted outcomes and model outcomes separately.
 
 | Who is running | What to give them |
 | --- | --- |

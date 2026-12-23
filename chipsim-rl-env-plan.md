@@ -25,8 +25,13 @@ still runs on the controller host. Keep this worker isolated for untrusted RTL.
 The [stage 4b replay kit](test/fixtures/rl-fifo-v1/README.md) includes a correct
 repair and a public-only repair. Both replayed from the installed package on
 the same host with six calls apiece and rewards of 1 and 0 respectively.
-Stage 4b still requires a second operator on a clean machine. Keep the client comparison, on-policy learning,
-additional task families and optional PufferLib experiments behind the gates below.
+**Current milestone — stage 4b awaits a second operator on a clean machine.**
+Fixed actions matched across the two extension loaders. Matched model trials,
+training eligibility and learner validation remain open. These numbered stages
+track environment qualification. P0–P3 describe curriculum difficulty.
+Later task families can be prototyped in parallel while training follows the
+[readiness decisions for each level](plan-temp.md#readiness-at-each-level).
+See [current progress](README.md#rl-curriculum-progress).
 
 ## Starting point
 

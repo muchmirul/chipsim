@@ -1,11 +1,27 @@
 # ChipSim
 
-For agent development in the `rl-env` checkout, start with the [training runbook](documentation.md).
-Discover the [P0 curriculum](docs/RL_ENVIRONMENT.md#p0-curriculum) with
-`chipsim rl curriculum list`. The 26 assignments cover counters, handshakes,
-queues, a register bank and an interrupt timer. Give the model only the relevant
-[solver instructions](extensions/rl/agents.md). These are development controls
-excluded from weight updates.
+## RL curriculum progress
+
+**23 December 2026 · `rl-env`** — P0 runs on CPU. No level is ready for
+model training. The [26 successful P0 runs](extensions/rl/EVIDENCE.md)
+used scripted solutions. Model performance on these tasks remains unknown.
+
+| Level | RL environment | Ready for training? | Model progress |
+| --- | --- | --- | --- |
+| P0 · Foundations | 26 development assignments across six circuits | No, qualification pending | No P0 weight updates or held-out evaluation |
+| P1 · Digital engineering | Planned · arbiters, pipelines, memory and buses | No | Unassessed |
+| P2 · Advanced hardware | Planned · DMA, firmware, clock crossings and formal verification | No | Unassessed |
+| P3 · System integration | Planned · processor, bus, memory and peripheral subsystems | No | Unassessed |
+
+**Next check** — A second operator needs to [replay both FIFO controls](test/fixtures/rl-fifo-v1/README.md)
+on a clean machine. P1–P3 development can proceed in parallel. Training advances
+one level at a time under the [readiness criteria](plan-temp.md#readiness-at-each-level).
+
+## Using ChipSim
+
+To try the [P0 curriculum](docs/RL_ENVIRONMENT.md#p0-curriculum), run
+`chipsim rl curriculum list`. Follow the [training runbook](documentation.md)
+and give the model only the relevant [solver instructions](extensions/rl/agents.md).
 
 Run a [FIFO repair episode](docs/RL_ENVIRONMENT.md) with `chipsim rl demo NEW_FOLDER`. The optional CPU controller uses the local workbench or MCP, checks the submitted RTL independently and saves replay evidence.
 
