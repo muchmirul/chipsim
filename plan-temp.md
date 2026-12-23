@@ -1,0 +1,148 @@
+# ChipSim RL curriculum for hardware design, verification and programmability
+
+**Planning baseline — 23 December 2026, branch `rl-env`, revision `631379f`.** This document proposes the task curriculum. The [environment plan](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates) governs readiness and the [operator runbook](documentation.md) describes what works today.
+
+**Goal.** Teach an agent to turn a specification into working hardware, program it, diagnose failures from evidence and verify the result independently. Start with small clocked circuits. Use a programmable interrupt timer as the first end-to-end project. Eventually require the agent to integrate RTL, firmware and verification across a complete subsystem.
+
+## Starting point and immediate decision
+
+The branch has one [FIFO repair episode](docs/RL_ENVIRONMENT.md), local and MCP transports, an optional Prime Verifiers integration and [two public replay controls](test/fixtures/rl-fifo-v1/README.md). A correct repair earns 1. A repair that passes the public test but fails the private queue earns 0. Both fixtures belong to development. Keep `fifo-stall-v1` at `trainingEligible=false`. Its scripts, traces, seeds and solutions must stay out of training and held-out scoring.
+
+Continue the frozen NoHalt expression experiment under its existing review rules. Develop and qualify the module environment separately on CPU. Do not switch the simulator, reward or task distribution inside the running experiment. A new training profile needs its own task split, run ID, pins, output directory and approval. The current branch has no optimizer.
+
+## First five priorities
+
+| Order | Foundation | First deliverable | Evidence that it works |
+| --- | --- | --- | --- |
+| 1 | Sequential logic and finite state machines | A resettable counter and a request/acknowledge controller | An independent cycle model detects off-by-one transitions, missed enables, reset priority errors and illegal state recovery |
+| 2 | Ready/valid and FIFO | A family of independently authored queues and one-entry buffers | A reference queue detects loss, duplication, reordering, unstable stalled data and incorrect full or empty behavior |
+| 3 | Programmable register bank | A small memory-mapped peripheral and a configuration experiment | A bus monitor verifies address decoding, reset values, masks, access permissions and side effects |
+| 4 | Programmable timer with interrupts | Timer RTL, register-level program and independent interrupt monitor | A private schedule verifies exact event cycles, masking, acknowledgement and reconfiguration |
+| 5 | Fault injection and verification | Reusable fault generators and tasks where the agent writes tests | Correct designs pass. Each retained fault has a reproducible witness. Hidden mutants measure detection independently |
+
+Build the fault generator alongside the first counter. Reuse it for each subsequent family. Introduce one new difficulty at a time so a failure can be attributed to the circuit, program, test or interface.
+
+## Curriculum and progression
+
+| Priority | Tasks | Skills and acceptance criteria |
+| --- | --- | --- |
+| P0 | Registers, shift registers, counters, FSMs | Clocked state, reset, enable, saturation, rollover and concurrent events. Compare pre-edge inputs and settled post-edge state separately. |
+| P0 | Ready/valid buffers and FIFOs | Exercise stalls, wraparound, full replacement, simultaneous push/pop and reset during traffic. Verify every accepted word against a queue. |
+| P0 | GPIO, register maps and timers | Program an existing device, implement a compatible peripheral and diagnose software-visible timing faults. |
+| P0 | Waveform debugging and testbench generation | Find the first divergence, cite cycle and signal, then produce a reproducer. Require tests to pass correct designs and expose hidden faults. |
+| P1 | Fixed-priority and round-robin arbiters | Mutual exclusion, fairness under documented assumptions and bounded service where the contract promises it. |
+| P1 | Pipelined datapaths, SRAM and register files | Latency, throughput, bubbles, flushes, hazards, byte enables and specified read-during-write behavior. |
+| P1 | PWM, UART, SPI, APB and AXI-Lite | Program timing and modes, handle backpressure and verify transactions against independent monitors. |
+| P1 | Programmable FSMs, instruction decoders, microcoded engines and drivers | Define legal control words, load programs, check illegal instructions and compare each retired operation with a reference interpreter. |
+| P2 | Interrupt controllers, DMA and RISC-V peripherals | Coordinate priorities, acknowledgements, bounds, data movement and actual compiled firmware with matching RTL or an emulator. |
+| P2 | Clock domain crossing and asynchronous FIFOs | Exercise independent clocks, resets and pointer crossings. Require structural checks and relevant properties. Digital simulation alone cannot establish metastability safety. |
+| P2 | Formal verification, synthesis and PPA | Prove scoped invariants and inspect counterexamples. Compare power, performance and area only after functional qualification under a pinned flow. |
+| P3 | Multi-file subsystems | Integrate a processor, bus, memory, interrupts and peripherals. Run an application and independently check the externally observable result. |
+
+## Six ways to exercise the same hardware
+
+Keep the specification fixed across modes. Change the writable artifact, available observations and grading rule. Reserve related variants for the same data split.
+
+| Mode | Agent output | Independent decision |
+| --- | --- | --- |
+| Implement | Synthesizable RTL from a public interface and timing contract | Compile and compare against hidden transactions and a reference implementation |
+| Repair | Reproducer, RTL patch and fresh passing job | Confirm the initial defect, grade the submitted source digest and rerun regression cases |
+| Diagnose | First divergent signal, cycle, expected and actual values, cause and minimal trigger | Reproduce the witness and check whether the proposed mechanism explains the fault |
+| Verify | Self-checking testbench or stimulus sequence | Pass correct RTL and detect independently confirmed hidden defects. Report coverage separately |
+| Prove | Assertions, assumptions and proof configuration | Reject vacuous or contradictory assumptions. Record proof depth, scope, witnesses and unresolved properties |
+| Optimize | Functionally equivalent candidate with measured cost | Verify equivalence first, then measure improvement under identical constraints, libraries and tool versions |
+
+Programming cuts across these modes. A task can freeze the hardware and ask for a program, freeze the driver and ask for compatible RTL, or permit both in a co-design task. An external monitor must still enforce the original specification.
+
+## Programmability track
+
+| Layer | Proposed exercise | Observable result |
+| --- | --- | --- |
+| Register-level experiments | Use [`.chip` programs](docs/PROGRAMMING.md) on compatible models to drive GPIO, configure a timer, poll status and acknowledge interrupts | Time-stamped register transactions, pin transitions and checked expectations |
+| Programmable hardware | Build a runtime-configurable datapath or sequencer with an explicit loader and declared control-word format | Compare the loaded image, decoded operations, state transitions and outputs with an independent interpreter |
+| Native firmware | Compile a C or assembly driver with a pinned cross-toolchain for a selected CPU platform | Bind ELF or HEX to the target and verify bus transactions, interrupt service and device outputs |
+| Hardware-software co-design | Integrate a driver, RTL peripheral and bus interface under one public contract | Cross-test candidate firmware against reference hardware and candidate RTL against a reference driver before testing the pair |
+
+Keep the experiment language, finite program images and native firmware distinct. Use the [register bank model](docs/REGISTER_BANKS.md) for early programming exercises. Add and qualify a bus driver that applies equivalent transactions to RTL before claiming model-to-RTL parity. A source-level experiment does not establish firmware execution.
+
+## First end-to-end project — programmable interrupt timer
+
+The following is a proposed reference specification. Freeze its semantics before generating tasks. Use a single clock, aligned 32-bit register accesses, one accepted transaction per rising edge and active-high synchronous reset. Reserved bits read zero and ignore writes. Reject unmapped and misaligned accesses without side effects.
+
+| Offset | Register | Access | Reset | Defined behavior |
+| --- | --- | --- | --- | --- |
+| `0x00` | CTRL | RW | 0 | Bit 0 enables counting. Bit 1 selects periodic mode. Bit 2 is a write-one soft reset pulse and reads zero. |
+| `0x04` | PRESCALE | RW | 0 | Generate one tick every PRESCALE + 1 enabled clock edges. |
+| `0x08` | PERIOD | RW | 0 | Expire on a tick when the old COUNT equals PERIOD. |
+| `0x0C` | COUNT | RO | 0 | Current count. Ignore writes. |
+| `0x10` | IRQ_ENABLE | RW | 0 | Bit 0 gates the interrupt output. |
+| `0x14` | IRQ_STATUS | RW1C | 0 | Bit 0 records a sticky expiry. Writing one clears it unless a new expiry occurs on the same edge. |
+
+- Hard reset wins over all operations. Soft reset clears enable, count, divider phase and pending status. Preserve mode, timing registers and interrupt enable. Ignore the other CTRL bits on a soft reset write.
+- Enable takes effect on the next rising edge after the write. A CTRL write without soft reset applies bits 0 and 1, clears phase and count and suppresses counting on its write edge. Disabling leaves pending status intact. Accept timing writes only while disabled. Ignore them while enabled.
+- On a non-expiring tick increment COUNT. On expiry clear COUNT and phase, set pending status and clear enable in one-shot mode. Periodic operation continues. IRQ equals `IRQ_ENABLE[0] && IRQ_STATUS[0]`, independent of the counter enable.
+- Score reads against pre-edge state and outputs after the edge settles. Record the clock convention in each fixture. Include simultaneous status acknowledgement and expiry, pending interrupt unmasking, zero timing values and reset during counting.
+
+**Worked control.** Program PRESCALE = 1, PERIOD = 3, IRQ_ENABLE = 1 and CTRL = 3. Label the enable write edge 0. Ticks occur on edges 2, 4, 6 and 8. The first expiry asserts IRQ at edge 8. Acknowledge on edge 9 and expect IRQ low. The next expiry is edge 16. An acknowledgement on edge 16 must leave IRQ high. Verify the same event schedule independently of the agent's report.
+
+| Assignment | What the solver can change | Evidence for acceptance |
+| --- | --- | --- |
+| A. Implement | Timer RTL | Correct register semantics and expiry schedule under hidden configurations |
+| B. Program | Configuration sequence | Required event frequency and mode using legal writes only |
+| C. Repair | Faulty RTL | Reproduced fault and a passing sealed revision |
+| D. Verify | Testbench | Detect hidden timer faults without false alarms on correct designs |
+| E. Diagnose | Report and reproducer | Earliest divergence and correct explanation of the missed or repeated IRQ |
+| F. Write a driver | Firmware | Native execution configures, handles, acknowledges and stops the peripheral |
+| G. Integrate | Driver and RTL | Both cross-tests and the combined system pass independent end-to-end checks |
+
+Build A–E on CPU first. F and G require the target CPU, compiler and execution adapter to be qualified separately.
+
+## Fault generation and stimulus
+
+1. Start from a reviewed known-good design and a separately written oracle. Record the implementation, mutation rule, parameters and generator seed.
+2. Inject one defect per initial case. For FIFOs vary pointer advancement, wraparound, reset, duplication, simultaneous transfers, occupancy boundaries, data corruption and parameter limits. For timers vary divider and period comparisons, enable timing, register masks, interrupt gating and clear priority.
+3. Prove that the reference passes and the mutant fails on the same legal stimulus. Reduce the failing sequence while preserving the witness. Exclude equivalent, uncompilable or unreachable mutants from functional repair scoring. Keep compile repairs as a separate family.
+4. Freeze the vectors, expected behavior and first observable mismatch. Keep the solution and private witnesses inaccessible to the solver. Rerun the witness after any change to the task generator or toolchain.
+5. Test the grader against an unchanged mutant, a correct repair, a public-only workaround, a stale pass after editing, a foreign job and a broken simulator. A timeout caused by the solver exhausting its budget differs from an infrastructure outage.
+
+**FIFO stimulus correction.** In the current [vector generator](extensions/rl/chipsim_rl/fifo.py), new input data can be drawn on successive stalled cycles. Add a separate protocol-compliant producer that holds valid and payload stable until acceptance or reset. Check the producer with assertions. Use uniquely tagged words as well as repeated values. Cover full-queue replacement and no empty bypass where the specification requires them. Keep adversarial input changes in a separately labeled robustness profile. Preserve the existing public replay fixtures unchanged.
+
+## Episode, evidence and scoring
+
+Use one lifecycle across task families. Reset a fresh workspace, inspect the public contract, reproduce or implement, simulate, inspect logs and waveforms, edit, rerun, submit an immutable candidate, grade independently and replay. Allow implementation from a blank starter without requiring a pre-existing failure. Expose only the actions needed for the assignment.
+
+- Keep operator instructions, credentials, reference solutions, hidden seeds and grading programs outside the solver context. Isolate untrusted compilation and simulation as well as grading. The current public simulation runs on the controller host.
+- Bind every submission to the task, source manifest, candidate, toolchain, job and final report. Reject stale evidence and cross-episode references. Preserve raw IDs even when testing alternative display labels.
+- Log the exact model inputs, actions, observations, denials, seeds, budgets, timing, tools and version hashes. Track host assistance separately. Confirm that a duplicate request cannot execute twice.
+- Begin with binary correctness. Award 1 for verified success and 0 for a completed failure, unsupported claim or exhausted budget. Quarantine infrastructure errors without a training score. For verification tasks freeze required mutant detections and reference-pass conditions before collection.
+- Report solve rate by family and mode, regression failures, unsupported claims, first valid action, calls, tokens, wall time per verified solve including failures, and infrastructure exclusions. For test generation also report distinct faults detected and false alarms.
+- Recompute scores from archived evidence. Separately reproduce functional outcomes from fresh executions on a second clean machine. Treat new model samples as a statistical comparison across seeds.
+
+## Proposed training pool
+
+These are capacity targets for the first module curriculum. Count each eligible configuration once by primary assignment. Keep development, replay fixtures and sealed evaluation additional and disjoint. A new seed alone does not create a new design.
+
+| Primary family | Configurations |
+| --- | ---: |
+| Registers, counters and programmable peripherals | 150 |
+| FSMs | 200 |
+| Ready/valid interfaces | 200 |
+| FIFOs | 300 |
+| Arbiters | 150 |
+| Pipelined datapaths | 200 |
+| Memory controllers | 150 |
+| Verification and debugging | 300 |
+| **Total** | **1,650** |
+
+Eight fresh attempts per configuration would produce up to 13,200 trajectories in one pass. Start with a small balanced subset and measure valid actions, mixed outcomes, runtime and storage before expanding. Split by design lineage, functional equivalence and fault family before generating variants. Keep renamed RTL, derived programs and equivalent mutants together. A clean held-out design must never be used to tune prompts, rewards or checkpoints.
+
+## Order of execution
+
+- [ ] **Reproduce the FIFO controls.** Have a second operator replay both public fixtures on a clean installation. Record tool pins, outcomes, exclusions and the first divergence. Confirm that the private grader rejects the public-only repair.
+- [ ] **Check client parity.** Replay fixed actions through Prime Agent and a second client such as Pi. Compare observations, budgets, job binding and grades. Verify the Prime Verifiers adapter independently. Keep host-supplied repairs and reports out of unassisted scores.
+- [ ] **Qualify a separate training profile.** Add a private task split, independent controls and isolation for untrusted execution. Run a small frozen-weight transfer comparison on new development tasks using the original parent and eligible Phase 1 checkpoints. Keep the public FIFO out of the comparison.
+- [ ] **Validate the learning path.** Prove action masking, sampled probabilities, checkpoint restoration and rollback on the new profile before approved weight updates. Use fresh on-policy groups. Report uniform groups and failures. Preserve the Phase 1 baseline for regression checks.
+- [ ] **Expand P0 in order.** Qualify the counter and FSM, FIFO variants, programmable register bank, timer and verification tasks. Each needs a known-good reference, witnessed mutants, deterministic grading and independent replay. Reuse the existing FIFO as a development control.
+- [ ] **Advance to integration.** Introduce P1–P3 families only after their prerequisites pass. Publish an evidence report for each family with its scope, revisions, costs, regressions and remaining limits.
+
+**Decision gate.** Judge transfer by independently verified hardware outcomes, including programming and verification tasks. Keep the current expression checkpoint as a control. If a new agent fails before using a tool, correct the interface or supervision in a separate experiment before scaling training. If actions are valid but designs fail, expand the relevant hardware cases and counterexamples.
