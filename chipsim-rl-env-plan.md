@@ -1,10 +1,16 @@
 # ChipSim as a reproducible reinforcement learning environment
 
-**Status — CPU prototype, updated 23 December 2026.** The first deliverable is a headless FIFO repair task that two independent operators can run, grade and replay without training a model. The second is a matched comparison through Prime Agent and Pi. A trainer can use the environment once those checks pass.
+**Status — CPU prototype, updated 24 December 2026.** The first deliverable is a headless FIFO repair task that two independent operators can run, grade and replay without training a model. The second is a matched comparison through Prime Agent and Pi. Training also requires a qualified grader and the [readiness checks](plan-temp.md#readiness-at-each-level).
 
 **Stack decision.** Build one ChipSim episode controller and one independent grader. Start with a scripted client on CPU. Use Prime Verifiers v1 for the first external integration and the existing NoHalt learner for the first local Inkling training run. Keep the framework adapters separate so another trainer can use the same tasks, grading rules and evidence.
 
 ## Implementation on `rl-env`
+
+The [digital design audit](rl-foundations-audit.md) found six faulty P0
+implementations that received full credit at reproducible seeds. Keep v1 as
+a development baseline. Before using P0 for stage 6, version the corrected
+grader and [verify the new controls](rl-foundations-audit.md#first-acceptance-gate).
+Stage 7 development can proceed alongside independent reproduction.
 
 The [P0 development controls](extensions/rl/EVIDENCE.md) extend the original
 FIFO with 26 scripted hardware assignments. See the [curriculum](plan-temp.md)
@@ -146,7 +152,15 @@ Keep [PRIME-RL](https://docs.primeintellect.ai/prime-rl/overview) as a future sc
 | 4b. Reproduce independently | Replay command, small public archive, environment lock and comparison report | A second operator reproduces the controls on a clean machine. A changed source, toolchain or receipt is detected |
 | 5. Compare clients | Prime Agent and Pi under fixed budgets | Scripted actions yield equivalent observations, budgets and grades. Document client differences and run matched development trials before training |
 | 6. Run a bounded RL experiment | Fresh on-policy sessions with the local NoHalt learner and independent evaluation | Verify model action masks, probability replay, checkpoint restore and split isolation. Report mixed and uniform groups, held-out results and failure costs |
-| 7. Expand hardware coverage | Sequential RTL, multi-file integration, verification authoring, formal properties, synthesis and power, performance and area tasks | Each new profile passes its own controls and independent replay. Require functional correctness before optimizing measured hardware objectives |
+| 7. Expand hardware coverage | Combinational and clocked primitives, multi-file integration, compiled firmware, verification, synthesis, physical implementation and local release | Each new profile passes its own controls and independent replay. Require functional correctness before optimizing measured hardware objectives |
+
+Use [separate task contracts](rl-foundations-audit.md#proposed-progression-and-references)
+for settled combinational outputs, clocked traces and multi-file projects.
+Declare allowed files, observable signals, sampling times, parameter ranges,
+required tools and checks in each contract. Reuse workbench targets through
+restricted actions. Bind each check to the submitted source, constraints and
+tool versions. An edit invalidates affected downstream results. Keep fast
+simulation, proof and full physical runs on separate budgets.
 
 For verification-authoring tasks, score tests against private faulty implementations and a correct reference. For formal tasks, record assumptions, proof scope, bounds and witnesses. For physical metrics, pin the flow, library, constraints and measurement units. A simulation pass alone cannot establish a proof or physical sign-off.
 

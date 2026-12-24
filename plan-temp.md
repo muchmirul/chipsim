@@ -2,11 +2,14 @@
 
 **Planning baseline — 23 December 2026, branch `rl-env`, revision `631379f`.** This document proposes the task curriculum. The [environment plan](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates) governs readiness and the [operator runbook](documentation.md) describes what works today.
 
-**Goal.** Teach an agent to turn a specification into working hardware, program it, diagnose failures from evidence and verify the result independently. Start with small clocked circuits. Use a programmable interrupt timer as the first end-to-end project. Eventually require the agent to integrate RTL, firmware and verification across a complete subsystem.
+**Goal.** Teach an agent to turn a specification into working hardware, program it, diagnose failures from evidence and verify the result independently. Start with combinational logic and arithmetic, then add storage and clocked circuits. Use a programmable interrupt timer as the first end-to-end project. Eventually require the agent to integrate RTL, firmware and verification across a complete subsystem.
 
 ## Implementation status on `rl-env`
 
-**23 December 2026 · P0 development checks passed. P0 training has yet to start.**
+**24 December 2026 · P0 grading needs correction before training.** The
+[foundations audit](rl-foundations-audit.md) found one false reward in each
+family. Additional directed tests caught all six defects. These tests are
+separate from the live grader. The results below describe the original controls.
 See the [P0–P3 status table](README.md#rl-curriculum-progress) and the
 [control report](extensions/rl/EVIDENCE.md) for implementation `d55c47b`.
 
@@ -51,7 +54,17 @@ The original branch baseline had one [FIFO repair episode](docs/RL_ENVIRONMENT.m
 
 Continue the frozen NoHalt expression experiment under its existing review rules. Develop and qualify the module environment separately on CPU. Do not switch the simulator, reward or task distribution inside the running experiment. A new training profile needs its own task split, run ID, pins, output directory and approval. The current branch has no optimizer.
 
-## First five priorities
+## Foundations before expansion
+
+First close the [grading gaps](rl-foundations-audit.md#first-acceptance-gate).
+Then add a combinational interface, small exhaustive arithmetic tasks and
+clocked storage tests. Keep the six current circuits as development controls.
+Introduce multi-file builds at P1 and carry the timer from RTL to compiled
+firmware, subsystem verification and a scoped local release at P3. See the
+[audit and tool references](rl-foundations-audit.md#proposed-progression-and-references)
+for the proposed checks and limits.
+
+### Original five development priorities
 
 | Order | Foundation | First deliverable | Evidence that it works |
 | --- | --- | --- | --- |
@@ -67,10 +80,15 @@ Build the fault generator alongside the first counter. Reuse it for each subsequ
 
 | Priority | Tasks | Skills and acceptance criteria |
 | --- | --- | --- |
+| P0 | Boolean gates, muxes, decoders, encoders and truth tables | Derive a complete function from a specification. Check bit ordering and reject missing or conflicting cases without requiring a clock. |
+| P0 | Adders, comparators, shifters and ALU | Verify widths, signedness, carry, overflow and truncation. Exhaust small inputs and test held-out parameter values. |
+| P0 | Flip-flops, ROM and small synchronous RAM | Specify reset, enable, read latency and collisions. Check structurally for unintended storage, loops and undriven outputs. |
 | P0 | Registers, shift registers, counters, FSMs | Clocked state, reset, enable, saturation, rollover and concurrent events. Compare pre-edge inputs and settled post-edge state separately. |
 | P0 | Ready/valid buffers and FIFOs | Exercise stalls, wraparound, full replacement, simultaneous push/pop and reset during traffic. Verify every accepted word against a queue. |
 | P0 | GPIO, register maps and timers | Program an existing device, implement a compatible peripheral and diagnose software-visible timing faults. |
 | P0 | Waveform debugging and testbench generation | Find the first divergence, cite cycle and signal, then produce a reproducer. Require tests to pass correct designs and expose hidden faults. |
+| P1 | Architecture and budgets | Compare serial and pipelined implementations with a fixed workload, latency and throughput requirements. Revisit area and clock estimates after synthesis at P2. |
+| P1 | Hierarchical RTL and parameterized reusable blocks | Bind sources to a manifest, test multiple widths and depths, check port compatibility and keep expected results independent of generated interfaces. |
 | P1 | Fixed-priority and round-robin arbiters | Mutual exclusion, fairness under documented assumptions and bounded service where the contract promises it. |
 | P1 | Pipelined datapaths, SRAM and register files | Latency, throughput, bubbles, flushes, hazards, byte enables and specified read-during-write behavior. |
 | P1 | PWM, UART, SPI, APB and AXI-Lite | Program timing and modes, handle backpressure and verify transactions against independent monitors. |
@@ -79,6 +97,8 @@ Build the fault generator alongside the first counter. Reuse it for each subsequ
 | P2 | Clock domain crossing and asynchronous FIFOs | Exercise independent clocks, resets and pointer crossings. Require structural checks and relevant properties. Digital simulation alone cannot establish metastability safety. |
 | P2 | Formal verification, synthesis and PPA | Prove scoped invariants and inspect counterexamples. Compare power, performance and area only after functional qualification under a pinned flow. |
 | P3 | Multi-file subsystems | Integrate a processor, bus, memory, interrupts and peripherals. Run an application and independently check the externally observable result. |
+| P3 | Physical implementation and engineering changes | Pin the target and constraints. Check mapped behavior, placement, clocks, routing, setup and hold, DRC and LVS. Repair a late failure and regenerate downstream evidence. Add scan checks on supported targets. |
+| P3 | Local release and bring-up diagnosis | Rebuild a scoped archive, verify provenance and diagnose supplied traces. Record external manufacturing and sample evidence separately. |
 
 ## Six ways to exercise the same hardware
 
@@ -152,7 +172,7 @@ Build A–E on CPU first. F and G require the target CPU, compiler and execution
 
 Use one lifecycle across task families. Reset a fresh workspace, inspect the public contract, reproduce or implement, simulate, inspect logs and waveforms, edit, rerun, submit an immutable candidate, grade independently and replay. Allow implementation from a blank starter without requiring a pre-existing failure. Expose only the actions needed for the assignment.
 
-- Keep operator instructions, credentials, reference solutions, hidden seeds and grading programs outside the solver context. Isolate untrusted compilation and simulation as well as grading. The current public simulation runs on the controller host.
+- Keep operator instructions, credentials, reference solutions, hidden seeds and grading programs outside the solver context. Isolate untrusted compilation and simulation as well as grading. The original FIFO public simulation runs on the controller host. P0 uses the Docker runner for public and private simulation.
 - Bind every submission to the task, source manifest, candidate, toolchain, job and final report. Reject stale evidence and cross-episode references. Preserve raw IDs even when testing alternative display labels.
 - Log the exact model inputs, actions, observations, denials, seeds, budgets, timing, tools and version hashes. Track host assistance separately. Confirm that a duplicate request cannot execute twice.
 - Begin with binary correctness. Award 1 for verified success and 0 for a completed failure, unsupported claim or exhausted budget. Quarantine infrastructure errors without a training score. For verification tasks freeze required mutant detections and reference-pass conditions before collection.
@@ -161,7 +181,7 @@ Use one lifecycle across task families. Reset a fresh workspace, inspect the pub
 
 ## Proposed training pool
 
-These are capacity targets for the first module curriculum. Count each eligible configuration once by primary assignment. Keep development, replay fixtures and sealed evaluation additional and disjoint. A new seed alone does not create a new design.
+These original capacity targets exclude the newly proposed primitive and physical tasks. Revisit the allocation after measuring their pilot costs. Count each eligible configuration once by primary assignment. Keep development, replay fixtures and sealed evaluation additional and disjoint. A new seed alone does not create a new design.
 
 | Primary family | Configurations |
 | --- | ---: |
@@ -189,11 +209,12 @@ separately from the acceptance gates.
 
 ### Acceptance gates
 
+- [ ] **Close false rewards.** Pass the [directed controls and generator coverage checks](rl-foundations-audit.md#first-acceptance-gate) under a versioned grader before collecting P0 training data.
 - [ ] **Reproduce the FIFO controls.** Have a second operator replay both public fixtures on a clean installation. Record tool pins, outcomes, exclusions and the first divergence. Confirm that the private grader rejects the public-only repair.
 - [ ] **Check client parity.** Replay fixed actions through Prime Agent and a second client such as Pi. Compare observations, budgets, job binding and grades. Verify the Prime Verifiers adapter independently. Keep host-supplied repairs and reports out of unassisted scores.
 - [ ] **Qualify a separate training profile.** Add a private task split, independent controls and isolation for untrusted execution. Run a small frozen-weight transfer comparison on new development tasks using the original parent and eligible Phase 1 checkpoints. Keep the public FIFO out of the comparison.
 - [ ] **Validate the learning path.** Prove action masking, sampled probabilities, checkpoint restoration and rollback on the new profile before approved weight updates. Use fresh on-policy groups. Report uniform groups and failures. Preserve the Phase 1 baseline for regression checks.
-- [ ] **Expand P0 in order.** Qualify the counter and FSM, FIFO variants, programmable register bank, timer and verification tasks. Each needs a known-good reference, witnessed mutants, deterministic grading and independent replay. Reuse the existing FIFO as a development control.
+- [ ] **Expand P0 in order.** Qualify logic, arithmetic and small storage, then the counter and FSM, FIFO variants, programmable register bank, timer and verification tasks. Each needs a known-good reference, witnessed mutants, deterministic grading and independent replay. Reuse the existing FIFO as a development control.
 - [ ] **Advance training through P1–P3.** Develop later families alongside earlier ones. Apply the [two readiness decisions](#readiness-at-each-level) before advancing training. Publish an evidence report for each family with its scope, revisions, costs, regressions and remaining limits.
 
 **Decision gate.** Judge transfer by independently verified hardware outcomes, including programming and verification tasks. Keep the current expression checkpoint as a control. If a new agent fails before using a tool, correct the interface or supervision in a separate experiment before scaling training. If actions are valid but designs fail, expand the relevant hardware cases and counterexamples.

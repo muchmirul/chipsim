@@ -5,6 +5,11 @@
 and a separate offline npm installation on the same Ubuntu x86-64 host.
 All actions were scripted. No model, training data or optimizer was used.
 
+**24 December follow-up.** The [grading audit](../../rl-foundations-audit.md#what-the-grader-missed)
+found six additional faulty designs that received full credit on selected
+seeds. The original control counts below still describe the recorded run.
+The counter rejection test can fail when random traffic omits the trigger.
+
 ## Reference and fault checks
 
 | Circuit | Reference cycles | Compiling faults exposed | Total edges in reduced triggers | Elapsed seconds |

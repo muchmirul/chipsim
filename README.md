@@ -2,18 +2,24 @@
 
 ## RL curriculum progress
 
-**23 December 2026 · `rl-env`** — P0 runs on CPU. No level is ready for
+**24 December 2026 · `rl-env`** — P0 runs on CPU. No level is ready for
 model training. The [26 successful P0 runs](extensions/rl/EVIDENCE.md)
 used scripted solutions. Model performance on these tasks remains unknown.
 
 | Level | RL environment | Ready for training? | Model progress |
 | --- | --- | --- | --- |
-| P0 · Foundations | 26 development assignments across six circuits | No, qualification pending | No P0 weight updates or held-out evaluation |
+| P0 · Foundations | 26 development assignments across six circuits | No, six faulty implementations earned full credit | No P0 weight updates or held-out evaluation |
 | P1 · Digital engineering | Planned · arbiters, pipelines, memory and buses | No | Unassessed |
 | P2 · Advanced hardware | Planned · DMA, firmware, clock crossings and formal verification | No | Unassessed |
-| P3 · System integration | Planned · processor, bus, memory and peripheral subsystems | No | Unassessed |
+| P3 · System integration | Planned · CPU, memory, peripherals, physical checks and release | No | Unassessed |
 
-**Next check** — A second operator needs to [replay both FIFO controls](test/fixtures/rl-fifo-v1/README.md)
+**Grading blocker** — The [foundations audit](rl-foundations-audit.md#what-the-grader-missed)
+reproduced one false reward in each P0 family. The extra tests caught all six
+defects. They are currently a separate audit fixture. Qualify a revised grader
+before training. The [expanded curriculum](plan-temp.md#curriculum-and-progression)
+adds proposed logic and arithmetic tasks through physical implementation.
+
+**Independent check** — A second operator needs to [replay both FIFO controls](test/fixtures/rl-fifo-v1/README.md)
 on a clean machine. P1–P3 development can proceed in parallel. Training advances
 one level at a time under the [readiness criteria](plan-temp.md#readiness-at-each-level).
 

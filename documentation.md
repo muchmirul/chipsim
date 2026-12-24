@@ -6,6 +6,10 @@ profiles report `split=development` and `trainingEligible=false`. Use them to
 test the agent loop and scoring. No P0 model has passed evaluation. This branch
 has no optimizer or `chipsim rl train` command.
 
+The [P0 grading audit](rl-foundations-audit.md#what-the-grader-missed)
+found a false reward in every current family. Use the [audit fixture](test/fixtures/rl-p0-audit.py)
+to reproduce these cases. Keep its code and results outside solver context.
+
 Check [environment and model readiness](plan-temp.md#readiness-at-each-level)
 separately. Developing a later level can proceed while earlier levels are being
 qualified. Report scripted outcomes and model outcomes separately.
