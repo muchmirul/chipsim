@@ -1,14 +1,68 @@
 # P0 hardware controls
 
+## V2 grading
+
+**24 December 2026 · implementation `d7c09d9` · `p0-development-v2`**.
+One operator ran the controls on CPU with Python 3.12.3, Node 22.23.1 and
+the Docker image recorded [below](#reproduction). No model ran and no weights
+changed. The profile remains ineligible for training.
+
+The [six audit submissions](../../rl-foundations-audit.md#what-the-grader-missed)
+each passed public simulation and received **0** on the private v2 grade.
+All six previously earned 1 on v1. The tests also accepted six alternative
+correct implementations and caught six additional faulty variants outside
+the qualification catalog. An incomplete grader schedule returned an
+infrastructure outcome with null reward.
+
+| Circuit | Seed 7 cycles | Witnessed faults | Selected required coverage |
+| --- | ---: | ---: | --- |
+| Counter | 391 | 5 | 16 loads, 16 reset states, 128 state/control combinations |
+| Handshake FSM | 296 | 5 | 64 state/input combinations including reset |
+| One-entry buffer | 196 | 4 | 8 handshakes, 2 reset levels, 16 dequeued data patterns |
+| Four-entry FIFO | 440 | 6 | 20 handshakes, 5 reset levels, 16 dequeued data patterns |
+| Register bank | 238 | 5 | 64 address/operation pairs, 3 denied-write checks, 32 data readbacks |
+| Interrupt timer | 481 | 9 | 64 address/operation pairs, 3 denied-write checks, 64 register patterns, 7 expiry cases |
+
+The seed 7 qualification ran the six references and 34 mutations through
+Icarus. Each retained mutation had a reduced reproducer. Separately, the
+Python tests checked required coverage for seeds 0–999 in every family.
+Those 6,000 schedules were checked against the reference model. Only selected
+seeds ran through the simulator. Finite coverage can still miss other defects.
+
+The checkout ran 26 scripted assignments in 128 actions. An offline npm
+installation on the same host replayed all 26 v2 archives from recorded
+samples and reproduced all 26 with fresh execution. The same installation
+replayed the 26 historical v1 archives offline with their original outcomes.
+This leaves independent machine and operator reproduction open.
+
+Prime Agent 0.9.5 and Pi 1.11.0 extension loaders agreed on scripted actions,
+budgets and grades for the v2 timer program and both original FIFO controls.
+No live model or interactive client was evaluated. Type checking and
+`npm run verify` passed with 281 tests passed, 173 skipped and zero failed.
+The terminal checks passed. Private PDF validation was unavailable.
+
+The implementation digest was
+`df0c4288b907c9899386ca1ffd0db1246e8c96b685cd4f20b36fe1f680431a0d`.
+The seed 7 report digest was
+`01363d56496405a973e0dc8c767b8986669638691b2857588a001b5522f8ce79`.
+Report hashes include timing. Compare coverage, witnesses and tool pins on
+a new run. Use the [operator commands](../../docs/RL_ENVIRONMENT.md#run-the-controls)
+and the following checkout checks with the Docker image installed.
+
+```bash
+python3 -B test/fixtures/rl-p0-audit.py
+CHIPSIM_RL_DOCKER=1 python3 -B extensions/rl/test_curriculum.py -v
+```
+
+All 18 tests passed. Expect six public passes with private reward 0 from
+the audit. Verify the full report before interpreting a run as successful.
+
+## Historical v1 controls
+
 **23 December 2026, implementation `d55c47b`, seed 7.** One operator ran the
 [CPU controls](../../docs/RL_ENVIRONMENT.md#run-the-controls) from the checkout
 and a separate offline npm installation on the same Ubuntu x86-64 host.
 All actions were scripted. No model, training data or optimizer was used.
-
-**24 December follow-up.** The [grading audit](../../rl-foundations-audit.md#what-the-grader-missed)
-found six additional faulty designs that received full credit on selected
-seeds. The original control counts below still describe the recorded run.
-The counter rejection test can fail when random traffic omits the trigger.
 
 ## Reference and fault checks
 
@@ -63,6 +117,9 @@ gold and no-op validation plus the three opt-in toolset, public-only and
 outage tests. The P0 extension uses its own Docker runner.
 
 ## Reproduction
+
+Use revision `d55c47b` for these original v1 results. The same curriculum
+commands on the current branch exercise v2.
 
 Use Node 22.23.1, Python 3.12.3 and the Docker image from
 [Grader.Dockerfile](Grader.Dockerfile). The local image ID was

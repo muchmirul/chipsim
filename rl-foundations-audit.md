@@ -2,7 +2,9 @@
 
 **24 December 2026 · `rl-env` · reviewed revision `f314562`.** This review covers digital design from Boolean logic through a reproducible local layout and release package. Analog design, foundry approval, fabricated parts and measured silicon require separate evidence.
 
-**Decision — keep P0 in development.** ChipSim already has useful tools at both ends of the design flow. The RL runner starts midway through the fundamentals, at clocked modules, and stops at register transactions. More urgently, six deliberately faulty implementations received full reward. Correct the grading checks before collecting training trajectories. The proposed additions below extend [the curriculum](plan-temp.md#curriculum-and-progression) and [environment plan](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates). They do not change the running grader.
+**Update after the audit** — [P0 v2](extensions/rl/EVIDENCE.md#v2-grading) now rejects all six faulty submissions. The results below describe v1 at the reviewed revision. The remaining training gates still apply.
+
+**Original decision — keep P0 in development.** ChipSim already has useful tools at both ends of the design flow. The RL runner starts midway through the fundamentals, at clocked modules, and stops at register transactions. More urgently, six deliberately faulty implementations received full reward. Correct the grading checks before collecting training trajectories. The proposed additions below extend [the curriculum](plan-temp.md#curriculum-and-progression) and [environment plan](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates). The original audit left the grader unchanged.
 
 ## What the grader missed
 
@@ -21,7 +23,7 @@ These targeted counterexamples demonstrate specific false rewards. They cannot e
 
 ### Reproduce the audit
 
-From the checkout with the [P0 Docker image](extensions/rl/EVIDENCE.md#reproduction) installed, run the following. The [audit fixture](test/fixtures/rl-p0-audit.py) uses temporary episodes and prints actual rewards and witnesses. Completion means the measurement ran successfully. A reward of 1 for any of these defective candidates is a grading failure.
+For the original results use revision `81c1015`, which added the fixture to the reviewed version. On the current branch the same fixture exercises v2 and should report zero reward for every defect. With the [P0 Docker image](extensions/rl/EVIDENCE.md#reproduction) installed, run the following. The [audit fixture](test/fixtures/rl-p0-audit.py) uses temporary episodes and prints actual rewards and witnesses. Completion means the measurement ran successfully. A reward of 1 for any of these defective candidates is a grading failure.
 
 ```bash
 node scripts/chipsim.mjs rl curriculum list

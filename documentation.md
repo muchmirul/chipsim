@@ -1,14 +1,17 @@
 # Using ChipSim as an agent training environment
 
 **Current capability on `rl-env`** — [P0 development exercises run on CPU](README.md#rl-curriculum-progress).
-P1–P3 are planned. The original `fifo-stall-v1` and new `p0-development-v1`
+P1–P3 are planned. The original `fifo-stall-v1` and current `p0-development-v2`
 profiles report `split=development` and `trainingEligible=false`. Use them to
 test the agent loop and scoring. No P0 model has passed evaluation. This branch
 has no optimizer or `chipsim rl train` command.
 
 The [P0 grading audit](rl-foundations-audit.md#what-the-grader-missed)
-found a false reward in every current family. Use the [audit fixture](test/fixtures/rl-p0-audit.py)
-to reproduce these cases. Keep its code and results outside solver context.
+found six false rewards in v1. [Grader v2](docs/RL_ENVIRONMENT.md#p0-grader-versions)
+rejects all six. Run `python3 -B test/fixtures/rl-p0-audit.py` with the Docker
+grader installed. Expect six public passes and six private zero rewards.
+Keep the audit outside solver context. Use offline replay for historical v1
+archives and a fresh reset for v2.
 
 Check [environment and model readiness](plan-temp.md#readiness-at-each-level)
 separately. Developing a later level can proceed while earlier levels are being

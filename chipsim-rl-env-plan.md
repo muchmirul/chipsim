@@ -7,9 +7,10 @@
 ## Implementation on `rl-env`
 
 The [digital design audit](rl-foundations-audit.md) found six faulty P0
-implementations that received full credit at reproducible seeds. Keep v1 as
-a development baseline. Before using P0 for stage 6, version the corrected
-grader and [verify the new controls](rl-foundations-audit.md#first-acceptance-gate).
+implementations that received full credit in v1. The [v2 grader](extensions/rl/EVIDENCE.md#v2-grading)
+now rejects all six and requires deterministic coverage in addition to seeded
+traffic. Keep v1 for archived replay. Before using P0 for stage 6, reproduce
+the [new controls](rl-foundations-audit.md#first-acceptance-gate) independently.
 Stage 7 development can proceed alongside independent reproduction.
 
 The [P0 development controls](extensions/rl/EVIDENCE.md) extend the original

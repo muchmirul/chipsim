@@ -6,10 +6,11 @@
 
 ## Implementation status on `rl-env`
 
-**24 December 2026 · P0 grading needs correction before training.** The
+**24 December 2026 · P0 v2 passes local grading controls.** The
 [foundations audit](rl-foundations-audit.md) found one false reward in each
-family. Additional directed tests caught all six defects. These tests are
-separate from the live grader. The results below describe the original controls.
+family. The [v2 grader](extensions/rl/EVIDENCE.md#v2-grading) rejects all
+six cases and detects 34 faults. Independent reproduction remains open.
+The following baseline describes the original v1 controls.
 See the [P0–P3 status table](README.md#rl-curriculum-progress) and the
 [control report](extensions/rl/EVIDENCE.md) for implementation `d55c47b`.
 
@@ -23,7 +24,7 @@ See the [P0–P3 status table](README.md#rl-curriculum-progress) and the
 - Timer assignments A–E run on CPU. Native firmware and integration (F–G)
   remain planned. The 1,650 configurations and 13,200 trajectories below
   are targets. No approved private training pool exists for this curriculum.
-- Both `p0-development-v1` and `fifo-stall-v1` have `trainingEligible=false`.
+- All three profiles, `p0-development-v2`, `p0-development-v1` and `fifo-stall-v1`, have `trainingEligible=false`.
   These controls produced zero optimizer updates. The separate NoHalt
   expression experiment does not establish P0 hardware competency.
 
@@ -56,8 +57,8 @@ Continue the frozen NoHalt expression experiment under its existing review rules
 
 ## Foundations before expansion
 
-First close the [grading gaps](rl-foundations-audit.md#first-acceptance-gate).
-Then add a combinational interface, small exhaustive arithmetic tasks and
+Independently repeat the [v2 checks](rl-foundations-audit.md#first-acceptance-gate).
+In parallel add a combinational interface, small exhaustive arithmetic tasks and
 clocked storage tests. Keep the six current circuits as development controls.
 Introduce multi-file builds at P1 and carry the timer from RTL to compiled
 firmware, subsystem verification and a scoped local release at P3. See the
@@ -206,10 +207,11 @@ separately from the acceptance gates.
 - [x] Compare fixed actions through both installed JavaScript extension loaders, including duplicate requests.
 - [x] Implement and test P0 references, witnessed defects, timer A–E, edge diagnostics, isolated execution, private split checks and scoring replay.
 - [x] Replay all 26 scripted P0 controls with a separately installed package on the same host.
+- [x] Version P0 grading, reject the six v1 false rewards, check 1,000 generated schedules per circuit and expose all 34 retained faults locally.
 
 ### Acceptance gates
 
-- [ ] **Close false rewards.** Pass the [directed controls and generator coverage checks](rl-foundations-audit.md#first-acceptance-gate) under a versioned grader before collecting P0 training data.
+- [ ] **Reproduce v2 grading independently.** Repeat the [directed controls and generator coverage checks](rl-foundations-audit.md#first-acceptance-gate) on a clean machine. Record the implementation, image, outcomes and divergences.
 - [ ] **Reproduce the FIFO controls.** Have a second operator replay both public fixtures on a clean installation. Record tool pins, outcomes, exclusions and the first divergence. Confirm that the private grader rejects the public-only repair.
 - [ ] **Check client parity.** Replay fixed actions through Prime Agent and a second client such as Pi. Compare observations, budgets, job binding and grades. Verify the Prime Verifiers adapter independently. Keep host-supplied repairs and reports out of unassisted scores.
 - [ ] **Qualify a separate training profile.** Add a private task split, independent controls and isolation for untrusted execution. Run a small frozen-weight transfer comparison on new development tasks using the original parent and eligible Phase 1 checkpoints. Keep the public FIFO out of the comparison.

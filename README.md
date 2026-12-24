@@ -8,18 +8,18 @@ used scripted solutions. Model performance on these tasks remains unknown.
 
 | Level | RL environment | Ready for training? | Model progress |
 | --- | --- | --- | --- |
-| P0 · Foundations | 26 development assignments across six circuits | No, six faulty implementations earned full credit | No P0 weight updates or held-out evaluation |
+| P0 · Foundations | 26 development assignments across six circuits | No, v2 needs independent reproduction | No P0 weight updates or held-out evaluation |
 | P1 · Digital engineering | Planned · arbiters, pipelines, memory and buses | No | Unassessed |
 | P2 · Advanced hardware | Planned · DMA, firmware, clock crossings and formal verification | No | Unassessed |
 | P3 · System integration | Planned · CPU, memory, peripherals, physical checks and release | No | Unassessed |
 
-**Grading blocker** — The [foundations audit](rl-foundations-audit.md#what-the-grader-missed)
-reproduced one false reward in each P0 family. The extra tests caught all six
-defects. They are currently a separate audit fixture. Qualify a revised grader
-before training. The [expanded curriculum](plan-temp.md#curriculum-and-progression)
-adds proposed logic and arithmetic tasks through physical implementation.
+**P0 grader v2** — All six [faulty submissions](rl-foundations-audit.md#what-the-grader-missed)
+that earned full credit in v1 now score zero. The [v2 controls](extensions/rl/EVIDENCE.md#v2-grading)
+detected 34 faults. The [expanded curriculum](plan-temp.md#curriculum-and-progression)
+still has proposed tasks from logic and arithmetic through physical implementation.
 
-**Independent check** — A second operator needs to [replay both FIFO controls](test/fixtures/rl-fifo-v1/README.md)
+**Independent check** — A second operator needs to [repeat P0 qualification](docs/RL_ENVIRONMENT.md#run-the-controls)
+and [replay both FIFO controls](test/fixtures/rl-fifo-v1/README.md)
 on a clean machine. P1–P3 development can proceed in parallel. Training advances
 one level at a time under the [readiness criteria](plan-temp.md#readiness-at-each-level).
 
