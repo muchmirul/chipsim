@@ -1,6 +1,6 @@
 """Small synthesizable reference designs, interfaces and single-site mutations."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -292,3 +292,20 @@ DESIGNS = {
     "bank": BANK,
     "timer": TIMER,
 }
+
+
+# Additional private verification and qualification controls. Keep the original
+# repair and diagnosis catalog stable, including its public witness schedules.
+EXTRA_FAULTS = {
+    "counter": {"lost-load": ("count <= data;", "count <= (data == 5 ? 0 : data);")},
+    "fsm": {"req-gated-done": ("1: if (done)", "1: if (done && req)")},
+    "buffer": {"narrow-head": ("head <= data;", "head <= data[6:0];")},
+    "fifo": {"narrow-word": ("words[back] <= data;", "words[back] <= data[6:0];")},
+    "bank": {"partial-address": ("addr > 12", "addr[15:0] > 12")},
+    "timer": {"partial-address": ("addr > 20", "addr[15:0] > 20")},
+}
+
+
+def verification_design(family):
+    design = DESIGNS[family]
+    return replace(design, faults=design.faults | EXTRA_FAULTS[family])

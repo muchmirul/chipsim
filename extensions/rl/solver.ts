@@ -36,7 +36,7 @@ export default function register(agent) {
   let route;
   const instructions = async (signal) => {
     const start = await run(["instructions", folder], signal);
-    route = start.details.profile === "p0-development-v1" ? ["curriculum"] : [];
+    route = start.details.profile === "p0-development-v2" ? ["curriculum"] : [];
     return start;
   };
   agent.registerTool({

@@ -9,7 +9,7 @@ from chipsim_rl import fifo
 from chipsim_rl.episode import load, require, save
 from chipsim_rl.workbench import digest, revision, sha
 
-from .designs import DESIGNS
+from .designs import DESIGNS, verification_design
 from .episode import replay
 
 TARGETS = {
@@ -28,7 +28,9 @@ def audit_split(records):
     """Check curator-declared identities before generating seeded variants."""
     require(isinstance(records, list) and records, "empty manifest")
     public = {
-        sha(d.source(f).encode()) for d in DESIGNS.values() for f in [None, *d.faults]
+        sha(d.source(f).encode())
+        for d in map(verification_design, DESIGNS)
+        for f in [None, *d.faults]
     }
     public.update(sha(text.encode()) for text in (fifo.reference(), fifo.faulty()))
     counts = {s: {} for s in ("development", "train", "held-out")}

@@ -14,7 +14,9 @@ from .designs import DESIGNS
 from .sandbox import Engine, decode, pins
 from .tasks import ACTIONS, allowed, catalog, contract, score, solution, starter
 
-PROFILE = "p0-development-v1"
+VERSION = "v2"
+PROFILE = f"p0-development-{VERSION}"
+LEGACY = "p0-development-v1"
 
 
 def init_state(start, version, fault, private_seed):
@@ -58,7 +60,7 @@ def reset(
     root.mkdir(mode=0o700)
     start = {
         "episode": str(uuid.uuid4()),
-        "task": f"p0-{family}-{mode}-v1",
+        "task": f"p0-{family}-{mode}-{VERSION}",
         "profile": PROFILE,
         "split": "development",
         "trainingEligible": False,
@@ -87,8 +89,18 @@ def reset(
     return {**start, "phase": s["phase"], "result": s.get("result")}
 
 
-def check(s):
-    require(s["initial"].get("profile") == PROFILE, "not a P0 development episode")
+def check(s, *, offline=False):
+    start = s["initial"]
+    profile = start.get("profile")
+    require(
+        profile == PROFILE or (offline and profile == LEGACY),
+        "expected P0 v2 episode (v1 supports offline replay only)",
+    )
+    version = "v1" if profile == LEGACY else VERSION
+    require(
+        start["task"] == f"p0-{start['family']}-{start['mode']}-{version}",
+        "P0 task and profile disagree",
+    )
 
 
 def run_case(s, ident, private, root=None, saved=None):
@@ -121,7 +133,14 @@ def run_case(s, ident, private, root=None, saved=None):
             save(cache, {"job": job, "completed": False})
     engine = Engine(s["pins"]["image"], saved)
     passed, witness, rows = score(
-        engine, family, mode, s["artifact"], s["fault"], seed, private
+        engine,
+        family,
+        mode,
+        s["artifact"],
+        s["fault"],
+        seed,
+        private,
+        legacy=start["profile"] == LEGACY,
     )
     result = {
         "job": job,
@@ -341,7 +360,7 @@ def grade(root, cancel=False):
 
 def replay(root, pin, dest=None):
     s = load(root)
-    check(s)
+    check(s, offline=dest is None)
     start = s["initial"]
     require(
         digest(s) == pin and s["phase"] == "closed" and s["pending"] is None,

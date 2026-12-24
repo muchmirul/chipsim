@@ -3,7 +3,7 @@
 ## P0 curriculum
 
 Run `chipsim rl curriculum list` to discover six circuits and 26 development
-assignments. In a checkout use `node scripts/chipsim.mjs` in place of `chipsim`.
+assignments under `p0-development-v2`. In a checkout use `node scripts/chipsim.mjs` in place of `chipsim`.
 The existing `chipsim rl demo` still runs the [original FIFO](#fifo-repair-episodes).
 Both profiles are development-only. Use the registered task and action schema
 from reset. The original FIFO uses `edit.text`. P0 uses `edit.artifact`.
@@ -15,6 +15,34 @@ from reset. The original FIFO uses `edit.text`. P0 uses `edit.artifact`.
 | `buffer`, `fifo` | One or four entries, acceptance, order, stalls and full replacement |
 | `bank` | Aligned 32-bit bus, masks, read-only pins and write-one-to-clear flags |
 | `timer` | Prescaler, period, one-shot and periodic operation, masking and pending interrupts |
+
+### P0 grader versions
+
+New episodes use v2 task IDs. For `implement` and `repair`, the private
+grader combines seeded traffic with deterministic tests. It checks the actual
+input schedule against the reference model before running the candidate.
+
+- Counter tests visit all 16 load values and every count, enable, load and
+  saturation combination. FSM tests exercise all 64 state and control
+  combinations including reset.
+- Queue tests exercise every occupancy, valid and ready combination, reset
+  from each occupancy, and walking ones and zeros observed on dequeue.
+- Both peripherals get reads and writes at each one-hot address, followed by
+  readback checks after selected denied writes. Tests check bank data and
+  pins, timer register widths and seven cases at a scheduled expiry.
+
+Missing required coverage closes the attempt as an infrastructure error with
+null reward. A candidate mismatch earns zero. These are bounded simulation
+checks. They cannot establish correctness for every possible input history.
+Verification assignments require the expanded set of 34 confirmed mutations
+across six families. Each attempt is scored only on its own family. Public
+stimulus, the repair and diagnosis starter faults, and programming goals
+remain unchanged.
+
+Use `curriculum replay` without `--execute` or `curriculum report` for closed
+`p0-development-v1` archives. This preserves historical outcomes, including
+false rewards. Use the original pinned checkout for fresh v1 execution.
+Start a new episode for a v2 result. Never relabel a v1 archive as v2.
 
 ### Run the controls
 
@@ -43,7 +71,9 @@ the decisions from the archived samples. A changed request, receipt, stimulus,
 submission or grade must fail verification. Outages and cancellations are
 unscored. Record a new attempt to test a restored runtime.
 
-`qualify` saves the reference, each mutation rule, input schedule, expected
+`qualify` writes a `p0-controls-v2` report with required coverage counts for
+each family. Check that the command succeeded and all six families appear.
+It saves the reference, each mutation rule, input schedule, expected
 values, Icarus samples and reduced triggers by family. Each trigger must pass
 on the reference and reproduce the same first divergent signal and values on
 the mutant. Reduction stops when no single legal edge deletion preserves that

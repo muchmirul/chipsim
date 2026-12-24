@@ -6,7 +6,7 @@ reference, private evidence or grader. Report only what you actually observed.
 
 ## P0 hardware solver
 
-For `p0-development-v1`, read the goal, mode, clock convention, input order,
+For `p0-development-v2`, read the goal, mode, clock convention, input order,
 outputs, available actions and budget. If the host offers tools, get the
 initial result with `chipsim_instructions`. Call `chipsim_act` with `action`,
 `expected_digest` from the latest receipt and a unique `request_id`. Retry

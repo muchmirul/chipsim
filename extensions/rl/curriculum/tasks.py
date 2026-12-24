@@ -2,8 +2,9 @@
 
 from chipsim_rl.workbench import Infrastructure, digest
 
-from .designs import DESIGNS
-from .oracle import IDLE, RESET, model, rd, valid_rows, vectors, wr
+from .coverage import coverage
+from .designs import DESIGNS, verification_design
+from .oracle import IDLE, RESET, legacy_vectors, model, rd, valid_rows, vectors, wr
 from .qualify import reduce_fault, signature
 from .sandbox import valid_source
 
@@ -115,10 +116,13 @@ def program(family, artifact, private):
     return rows, correct
 
 
-def score(engine, family, mode, artifact, fault, seed, private):
+def score(engine, family, mode, artifact, fault, seed, private, *, legacy=False):
     d = DESIGNS[family]
-    rows = vectors(family, seed, private)
     if mode in ("implement", "repair"):
+        generate = legacy_vectors if legacy else vectors
+        rows = generate(family, seed, private)
+        if private and not legacy:
+            coverage(family, rows)
         [result] = engine.run(family, [(artifact, rows)])
         return result["passed"], result["witness"], rows
     if mode == "program":
@@ -132,6 +136,8 @@ def score(engine, family, mode, artifact, fault, seed, private):
             rows,
         )
     if mode == "verify":
+        if not legacy:
+            d = verification_design(family)
         cases = [(d.source(), artifact)]
         if private:
             cases.extend((d.source(f), artifact) for f in d.faults)
@@ -186,7 +192,14 @@ def solution(initial, fault, image):
             else [[0, 1], [4, 165], [12, 1]]
         )
     if mode == "verify":
-        return vectors(family, seed)
+        rows = vectors(family, seed)
+        if family == "counter":
+            return rows + [[0, 0, 1, 0, 5]]
+        if family == "fsm":
+            return rows + [RESET, [0, 1, 0, 0], [0, 0, 1, 0]]
+        if family in ("buffer", "fifo"):
+            return rows + [RESET, [0, 1, 255, 0], [0, 0, 0, 1]]
+        return rows + [rd(1 << 31)]
     from .sandbox import Engine
 
     _, witness, rows = score(Engine(image), family, mode, {}, fault, seed, False)

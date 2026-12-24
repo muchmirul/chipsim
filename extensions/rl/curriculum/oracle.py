@@ -2,6 +2,7 @@
 
 import random
 from collections import deque
+from itertools import product
 
 from .designs import DESIGNS
 
@@ -58,7 +59,85 @@ def producer(depth, seed, n=80, robust=False):
     return rows + [[0, 0, 0, 1] for _ in range(depth + 1)]
 
 
+BITS = (0, 1)
+# With prescale and period zero, the first enabled edge is an expiry.
+EXPIRY = [IDLE, wr(20, 1), wr(16, 0), wr(8, 3), wr(0, 3), wr(0, 4), RESET]
+EXPIRY_SETUP = [RESET, wr(16, 1), wr(0, 3)]
+
+
+def walking(width):
+    mask = (1 << width) - 1
+    for i in range(width):
+        yield 1 << i
+        yield mask ^ (1 << i)
+
+
+def directed(family):
+    """Each segment starts in reset and can follow any legal seeded traffic."""
+    rows = []
+    if family == "counter":
+        rows.append([1, 0, 0, 0, 0])
+        for n, en, load, sat in product(range(16), BITS, BITS, BITS):
+            rows.extend([[0, 0, 1, 0, n], [0, en, load, sat, 15 - n]])
+        for n in range(16):
+            rows.extend([[0, 0, 1, 0, n], [1, 1, 1, 1, 15]])
+    elif family == "fsm":
+        req = [0, 1, 0, 0]
+        for prefix in ([], [req], [req, [0, 1, 1, 0]], [[0, 0, 0, 1]]):
+            for controls in product(BITS, repeat=4):
+                rows.extend([RESET, *prefix, list(controls)])
+    elif family in ("buffer", "fifo"):
+        depth = 1 if family == "buffer" else 4
+        for level, valid, ready in product(range(depth + 1), BITS, BITS):
+            rows.append(RESET)
+            rows.extend([0, 1, 128 + i, 0] for i in range(level))
+            rows.append([0, valid, 255, ready])
+            if level == depth and valid and not ready:
+                rows.append([0, 1, 255, 1])
+            rows.extend([[0, 0, 0, 1]] * depth)
+        for level in range(depth + 1):
+            rows.append(RESET)
+            rows.extend([0, 1, i, 0] for i in range(level))
+        rows.append(RESET)
+        for word in walking(8):
+            rows.extend([[0, 1, word, 0]] * depth)
+            rows.extend([[0, 0, 0, 1]] * depth)
+    else:
+        # Only unmapped or misaligned addresses. Keep a nonzero value to
+        # detect an aliased write even if the candidate asserts error.
+        rows.extend([RESET, wr(4, 165)])
+        addresses = [1, 2, 3, 0x80000004, 0xFFFFFFFF]
+        if family == "timer":
+            addresses.append(24)
+        addresses.extend(1 << i for i in range(4 if family == "bank" else 5, 32))
+        for addr in addresses:
+            rows.extend([rd(addr), wr(addr, 0xFFFFFFFF)])
+            if addr >= 2**31:
+                rows.extend([rd(0), rd(4)])
+        rows.extend([rd(0), rd(4), rd(8), rd(12)])
+        if family == "bank":
+            rows.append(wr(0, 1))
+            for word in walking(8):
+                rows.extend([wr(4, word), rd(4), rd(8)])
+        else:
+            for bit in range(32):
+                rows.extend(
+                    [wr(4, 1 << bit), rd(4), wr(8, 0xFFFFFFFF ^ (1 << bit)), rd(8)]
+                )
+            for event in EXPIRY:
+                rows.extend([*EXPIRY_SETUP, event, rd(20)])
+    return rows
+
+
 def vectors(family, seed, private=False):
+    rows = legacy_vectors(family, seed, private)
+    if private:
+        rows += directed(family)
+    return rows
+
+
+def legacy_vectors(family, seed, private=False):
+    """Frozen v1 schedules for offline replay and the seeded part of v2."""
     rng = random.Random(seed)
     if family == "counter":
         rows = [

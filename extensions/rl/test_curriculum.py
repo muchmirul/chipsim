@@ -10,11 +10,13 @@ from unittest.mock import patch
 from chipsim_rl.episode import load, persist
 from chipsim_rl.workbench import Infrastructure, digest, sha
 from curriculum.audit import action_mask, audit_split, freeze_pool, report
-from curriculum.designs import DESIGNS
+from curriculum.coverage import coverage
+from curriculum.designs import DESIGNS, EXTRA_FAULTS, verification_design
 from curriculum.episode import demo, grade, replay, reset, step
 from curriculum.oracle import (
     IDLE,
     RESET,
+    legacy_vectors,
     model,
     producer,
     rd,
@@ -24,7 +26,7 @@ from curriculum.oracle import (
     wr,
 )
 from curriculum.sandbox import Engine, pins, valid_source
-from curriculum.tasks import catalog, program
+from curriculum.tasks import catalog, program, score
 
 
 class Fixture(unittest.TestCase):
@@ -113,6 +115,40 @@ class Contracts(Fixture):
                 self.assertNotEqual(d.source(), d.source(fault))
                 self.assertTrue(valid_source(family, d.source(fault)))
 
+    def test_private_coverage(self):
+        targets = {
+            "counter": {"controls": 128, "reset": 16, "load": 16},
+            "fsm": {"transitions": 64},
+            "buffer": {"handshakes": 8, "reset": 2, "dequeued": 16},
+            "fifo": {"handshakes": 20, "reset": 5, "dequeued": 16},
+            "bank": {"addressBits": 64, "deniedReadback": 3, "data": 32},
+            "timer": {
+                "addressBits": 64,
+                "deniedReadback": 3,
+                "prescale": 32,
+                "period": 32,
+                "expiry": 7,
+            },
+        }
+        self.assertEqual(set(targets), set(DESIGNS))
+        for family, expected in targets.items():
+            with self.assertRaises(Infrastructure):
+                coverage(family, legacy_vectors(family, 7, True))
+            for seed in range(1000):
+                rows = vectors(family, seed, True)
+                self.assertEqual(coverage(family, rows), expected, (family, seed))
+            self.assertEqual(vectors(family, 7), legacy_vectors(family, 7))
+            self.assertNotEqual(vectors(family, 1, True), vectors(family, 2, True))
+
+    def test_incomplete_private_schedules_are_unscored(self):
+        for mode in ("implement", "repair"):
+            for family in DESIGNS:
+                with (
+                    patch("curriculum.tasks.vectors", return_value=vectors(family, 7)),
+                    self.assertRaises(Infrastructure),
+                ):
+                    score(None, family, mode, DESIGNS[family].source(), None, 7, True)
+
     def test_splits(self):
         rows = []
         for i, split in enumerate(["train", "development", "held-out"]):
@@ -139,6 +175,10 @@ class Contracts(Fixture):
             audit_split(
                 [dict(rows[0], source=sha(DESIGNS["counter"].source().encode()))]
             )
+        for family, extra in EXTRA_FAULTS.items():
+            mutant = verification_design(family).source(next(iter(extra)))
+            with self.assertRaisesRegex(ValueError, "public development"):
+                audit_split([dict(rows[0], source=sha(mutant.encode()))])
         with self.assertRaisesRegex(ValueError, "duplicate functional"):
             audit_split([rows[0], dict(rows[0], configuration="new", seed=9)])
         p = self.root / "pool.json"
@@ -162,6 +202,23 @@ class Contracts(Fixture):
         for bad in [{"mask": [0, 1, 1]}, {"replayedLogp": [-0.3]}, {"output": "{}"}]:
             with self.assertRaises(ValueError):
                 action_mask(turn | bad, {"op": "read"})
+
+    def test_legacy_replay_only(self):
+        with patch("curriculum.episode.pins", side_effect=Infrastructure("offline")):
+            reset(self.folder, "counter", "implement")
+        old = load(self.folder)
+        old["initial"]["profile"] = "p0-development-v1"
+        old["initial"]["task"] = "p0-counter-implement-v1"
+        persist(self.folder, old)
+        self.assertIsNone(replay(self.folder, digest(old))["result"]["reward"])
+        with self.assertRaisesRegex(ValueError, "offline replay only"):
+            grade(self.folder)
+        with self.assertRaisesRegex(ValueError, "offline replay only"):
+            replay(self.folder, digest(old), self.root / "fresh")
+        old["initial"]["profile"] = "p0-development-v2"
+        persist(self.folder, old)
+        with self.assertRaisesRegex(ValueError, "task and profile disagree"):
+            replay(self.folder, digest(old))
 
     def test_outage_and_budget(self):
         with patch(
@@ -195,12 +252,13 @@ class Isolated(Fixture):
                     if mode == "verify":
                         self.assertEqual(
                             len(load(root)["grading"]["witness"]["detected"]),
-                            len(DESIGNS[family].faults),
+                            len(verification_design(family).faults),
                         )
 
     def test_all_faults(self):
         image = pins()["image"]
-        for family, d in DESIGNS.items():
+        for family in DESIGNS:
+            d = verification_design(family)
             rows = vectors(family, 7, True)
             ref, *bad = Engine(image).run(
                 family, [(d.source(f), rows) for f in [None, *d.faults]]
@@ -209,8 +267,93 @@ class Isolated(Fixture):
             for result in bad:
                 self.assertIn("signal", result["witness"])
 
-    def test_public_only_and_costs(self):
+    def test_audit_regressions(self):
+        # Same public and private seeds as the v1 false rewards.
+        for family in DESIGNS:
+            with self.subTest(family=family):
+                seed = 6 if family == "counter" else 7
+                self.folder = self.root / family
+                start = reset(self.folder, family, "implement", seed, private_seed=seed)
+                self.assertEqual(start["profile"], "p0-development-v2")
+                self.assertFalse(start["trainingEligible"])
+                (fault,) = EXTRA_FAULTS[family]
+                source = verification_design(family).source(fault)
+                self.act("edit", artifact=source)
+                job = self.act("simulate")["observation"]
+                self.assertTrue(job["passed"])
+                self.act("submit", job=job["job"], report="audit")
+                result = grade(self.folder)
+                self.assertEqual(result["result"]["reason"], "private mismatch")
+                self.assertEqual(result["result"]["reward"], 0)
+                self.assertIn("signal", load(self.folder)["grading"]["witness"])
+                self.assertEqual(replay(self.folder, result["sha256"]), result)
+
+    def test_variant_faults_and_correct_alternatives(self):
+        # Independent variants outside the qualification catalog.
+        changes = {
+            "counter": (
+                "count <= data;",
+                "count <= data + 0;",
+                "count <= (data == 13 ? 0 : data);",
+            ),
+            "fsm": ("1: if (done)", "1: if (done == 1)", "1: if (done || !req)"),
+            "buffer": (
+                "head <= data;",
+                "head <= {data[7:4],data[3:0]};",
+                "head <= data & 8'hbf;",
+            ),
+            "fifo": (
+                "words[back] <= data;",
+                "words[back] <= data ^ 0;",
+                "words[back] <= data & 8'hbf;",
+            ),
+            "bank": ("addr > 12", "addr >= 13", "addr[30:0] > 12"),
+            "timer": ("addr > 20", "addr >= 21", "addr[30:0] > 20"),
+        }
+        image = pins()["image"]
+        for family, (old, correct, fault) in changes.items():
+            source = DESIGNS[family].source()
+            self.assertEqual(source.count(old), 1)
+            for mode, replacement, expected in [
+                ("implement", correct, True),
+                ("repair", fault, False),
+            ]:
+                passed, witness, _ = score(
+                    Engine(image),
+                    family,
+                    mode,
+                    source.replace(old, replacement),
+                    None,
+                    991,
+                    True,
+                )
+                self.assertEqual(passed, expected, family)
+                if not passed:
+                    self.assertIn("signal", witness)
+
+    def test_v1_verification_is_insufficient(self):
+        engine = Engine(pins()["image"])
+        rows = vectors("counter", 7)
+        args = (engine, "counter", "verify", rows, None, 7, True)
+        self.assertTrue(score(*args, legacy=True)[0])
+        passed, w, _ = score(*args)
+        self.assertFalse(passed)
+        self.assertEqual(len(w["detected"]), 4)
+        self.assertEqual(w["required"], 5)
+
+    def test_coverage_outage(self):
         reset(self.folder, "counter", "implement")
+        self.act("edit", artifact=DESIGNS["counter"].source())
+        sim = self.act("simulate")["observation"]
+        self.act("submit", job=sim["job"], report="reference")
+        with patch("curriculum.tasks.vectors", return_value=[[1, 0, 0, 0, 0]]):
+            r = grade(self.folder)
+        self.assertEqual(r["result"]["outcome"], "infrastructure")
+        self.assertIsNone(r["result"]["reward"])
+        self.assertEqual(replay(self.folder, r["sha256"]), r)
+
+    def test_public_only_and_costs(self):
+        reset(self.folder, "counter", "implement", private_seed=6)
         source = (
             DESIGNS["counter"]
             .source()

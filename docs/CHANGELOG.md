@@ -1,5 +1,26 @@
 # ChipSim behavior changes
 
+## P0 grading reliability
+
+- **Private RTL tests.** A seed could miss a faulty load, transition, truncated
+  word or partial address check. New `rl curriculum reset` and `demo` tasks use
+  [v2 grading](RL_ENVIRONMENT.md#p0-grader-versions). The private implementation
+  and repair checks in `extensions/rl/curriculum/tasks.py` retain seeded traffic
+  and add deterministic cases from `oracle.py`. Missing required cases in
+  `coverage.py` yield an unscored infrastructure failure. Public tests stay
+  unchanged. The Docker regressions in `extensions/rl/test_curriculum.py`
+  cover all six false rewards, additional variants and valid alternatives.
+- **Verification and qualification.** `rl curriculum qualify` records coverage
+  counts and requires matching reference passes and reduced witnesses for
+  34 mutations. `verify` submissions must expose the expanded family-specific
+  fault set in `designs.py`. Split checks exclude the new public sources. The
+  tests sweep 1,000 schedule seeds per family and reject a formerly passing
+  counter verification sequence. These finite checks leave other bugs possible.
+- **Compatibility.** `rl curriculum replay` and `report` use historical scoring
+  for pinned v1 archives. `episode.py` rejects mixed task versions and fresh
+  v1 execution. The native solver routes new P0 actions to the curriculum
+  runner. The legacy FIFO, MCP inventory and training eligibility stay unchanged.
+
 ## Clocked hardware curriculum
 
 - **Additional assignments.** To exercise skills beyond a single FIFO edit,

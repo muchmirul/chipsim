@@ -6,7 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from chipsim_rl.episode import require, save
 from chipsim_rl.workbench import digest, revision
 
-from .designs import DESIGNS
+from .coverage import coverage
+from .designs import DESIGNS, verification_design
 from .oracle import model, producer, valid_rows, vectors
 from .sandbox import Engine, pins
 
@@ -18,7 +19,7 @@ def signature(witness):
 
 
 def reduce_fault(image, family, fault, rows, witness):
-    design = DESIGNS[family]
+    design = verification_design(family)
     source = design.source(fault)
     rows = rows[: witness["cycle"] + 1]
     # Remove blocks, then individual edges until no single legal deletion
@@ -64,15 +65,17 @@ def qualify(root, seed):
     version = pins()
     image = version["image"]
     report = {
-        "format": "p0-controls-v1",
+        "format": "p0-controls-v2",
         "seed": seed,
         "revision": revision(),
         "pins": version,
         "families": {},
     }
-    for family, design in DESIGNS.items():
+    for family in DESIGNS:
+        design = verification_design(family)
         start = time.monotonic()
         rows = vectors(family, seed, True)
+        counts = coverage(family, rows)
         cases = [(design.source(f), rows) for f in [None, *design.faults]]
         good, *mutants = Engine(image).run(family, cases)
         require(good["passed"], f"{family} reference failed")
@@ -105,6 +108,7 @@ def qualify(root, seed):
             }
         save(root / (family + ".json"), record)
         report["families"][family] = {
+            "coverage": counts,
             "cycles": len(rows),
             "detected": len(mutants),
             "reducedCycles": sum(len(t["inputs"]) for t in record["triggers"].values()),

@@ -19,6 +19,7 @@ test(
       "list",
     ]);
     const { result } = JSON.parse(stdout);
+    assert.equal(result.profile, "p0-development-v2");
     assert.equal(result.trainingEligible, false);
     assert.deepEqual(result.assignments.timer, [
       "implement",
