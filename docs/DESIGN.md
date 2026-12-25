@@ -419,6 +419,35 @@ fixtures additionally cover malformed and truncated responses. The Renode
 fixture executes firmware on its declared software platform; RTL co-simulation
 continues to require the project's compiled HDL bridge and bus configuration.
 
+### RISC-V integration check
+
+A RISC-V extension can supply project files and reuse the existing `firmware`,
+`hdl` and optional `renode` adapters. ChipSim binds the generated HEX or ELF
+to a consumer and records its checks and artifacts. The project supplies the
+CPU, memory map, bus wiring, interrupt convention, linker script and boot code.
+The design planner checks adapter names against the built-in registry in
+`src/design/adapters.js`. Placing a new folder under `extensions/` does not
+register another adapter. A new external tool can also use an explicit
+`command` task with declared inputs, outputs and checks.
+
+To test the processor and peripheral path without the full EDA suite, use a
+checkout with Node 22.13+, the MCP SDK installed under `extensions/mcp`, and
+`riscv64-unknown-elf-gcc`, `riscv64-unknown-elf-objcopy`, `iverilog` and `vvp`
+on PATH. The opt-in test uses a disposable project.
+
+```sh
+CHIPSIM_TEST_RISCV=1 node --test --test-name-pattern 'RISC-V core readiness' test/workbench-mcp.test.js
+```
+
+The test reuses the [SoC example](../examples/design/README.md) and its
+firmware-to-HDL binding. It starts a job through stdio MCP, checks firmware
+and waveform artifacts and reads back the timer pending signal changing
+from 0 to 1 to 0. The harness checks the load, handler read, acknowledgement
+and return over a bus with a wait state. Disconnecting the IRQ through MCP
+must invalidate the old result and cause a timeout after the load. This
+test uses PicoRV32-specific interrupt instructions and a test-only timer.
+It does not qualify other CPUs, standard privileged traps or Renode timing.
+
 ## Functional gate replay and recorded witnesses
 
 A task's `inputBindings` entries have `path`, `id` and `sha256`. They copy verified input bytes into the managed workspace as read-only files and retain the binding ID in the captured plan and bundle. Use the independent SHA-256 pin for the intended file. A conflicting project input, producer destination or output is rejected. Bindings stay local to the selected project store.

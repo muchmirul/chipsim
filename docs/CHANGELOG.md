@@ -1,5 +1,13 @@
 # ChipSim behavior changes
 
+## RISC-V integration coverage
+
+- The stock SoC checks firmware writes with interrupts disabled. To exercise
+  an interrupt-driven peripheral, run the [opt-in MCP test](DESIGN.md#risc-v-integration-check).
+  `test/workbench-mcp.test.js` builds a temporary project using
+  `test/fixtures/riscv-irq/`, checks the recorded interrupt pulse and verifies
+  a disconnected wire fails. The shipped SoC and runtime adapters are unchanged.
+
 ## OpenTitan testplans and verification campaigns
 
 - `opentitan_testplan` in `src/workbench/opentitan.js` stages an explicit Hjson import graph for pinned DVSim. It reports expanded test mappings and planned covergroups, with no execution. The parser tests reject traversal, missing imports, cycles and duplicate keys.

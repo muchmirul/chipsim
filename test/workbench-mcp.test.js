@@ -855,3 +855,72 @@ test(
     assert.deepEqual(required.standards.blockers, ["research/reproducibility"]);
   },
 );
+
+test(
+  "RISC-V core readiness: firmware binding, PicoRV32 IRQ, trace and disconnected wire",
+  { skip: process.env.CHIPSIM_TEST_RISCV !== "1", timeout: 120000 },
+  async (t) => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), "chipsim-irq-")));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const soc = new URL("../examples/design/soc/", import.meta.url);
+    const irq = new URL("./fixtures/riscv-irq/", import.meta.url);
+    for (const file of ["chipsim.lock.json", "link.ld", "picorv32.v"])
+      await cp(new URL(file, soc), join(root, file));
+    for (const file of ["start.S", "soc_tb.sv"])
+      await cp(new URL(file, irq), join(root, file));
+
+    // Reuse the stock firmware -> HDL binding with a different peripheral.
+    const manifest = async (file) =>
+      JSON.parse(await readFile(new URL(file, soc), "utf8"));
+    const design = await manifest("chipsim.design.json");
+    design.tasks.firmware.inputs = ["start.S"];
+    delete design.tasks.renode;
+    delete design.targets.software;
+    const sim = await manifest("sim.project.json");
+    sim.sources = ["picorv32.v", "soc_tb.sv"];
+    await writeFile(join(root, "chipsim.design.json"), JSON.stringify(design));
+    await writeFile(join(root, "sim.project.json"), JSON.stringify(sim));
+
+    const { call } = await connect(root, t);
+    const target = "simulation";
+    const run = async (requestId) => {
+      const { id } = await call("job_start", { target, requestId });
+      return finish(call, id);
+    };
+    const done = await run("connected");
+    assert.equal(done.state, "completed", JSON.stringify(done));
+    const checks = await call("checks", { target, run: done.run });
+    assert.equal(checks.ready, true);
+    const { items } = await call("artifacts", { run: done.run });
+    for (const kind of ["firmware", "memory-image", "waveform"])
+      assert.ok(
+        items.some((a) => a.kind === kind && a.bytes > 0),
+        kind,
+      );
+    const artifact = items.find((a) => a.kind === "waveform").id;
+    const object = "soc_tb.pending";
+    const trace = await call("trace", { artifact, object });
+    assert.deepEqual(
+      trace.items.map((e) => e.changes[object]),
+      ["0", "1", "0"],
+    );
+
+    const path = "soc_tb.sv";
+    const harness = await call("file_read", { path });
+    assert.match(harness.text, /\.irq\(irq\)/);
+    await call("file_write", {
+      path,
+      text: harness.text.replace(".irq(irq)", ".irq(32'b0)"),
+      expectedHash: harness.sha256,
+    });
+    assert.equal((await call("checks", { target })).ready, false);
+    const broken = await run("disconnected");
+    assert.equal(broken.state, "failed");
+    assert.equal(
+      (await call("checks", { target, run: broken.run })).ready,
+      false,
+    );
+    const logs = await call("job_logs", { job: broken.id });
+    assert.match(logs.text, /IRQ timeout at phase 1/);
+  },
+);

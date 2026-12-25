@@ -51,14 +51,22 @@ area and saves an inspected ODB. Its policy checks the MCP session and outputs;
 use `asic` to evaluate the timing/DRC/LVS policy. Lock the server installation
 and dependencies for `inspect-physical` as well as the ORFS/PDK installation.
 
-`soc` compiles a freestanding RV32I program, binds its byte-oriented Verilog
-memory image into an Icarus PicoRV32 simulation, and checks the actual MMIO
-results on EBREAK. It requires `riscv64-unknown-elf-gcc` and its `objcopy`.
-The Renode `software` target uses the same ELF with a separately declared memory
-platform; it does not claim timing equivalence to the PicoRV32 RTL simulation.
-It records the two observed words in the log; `renode:execution` checks only
-process completion. Project-specific co-simulation uses a compiled Renode HDL
-bridge declared as another input/binding.
+The `soc` example compiles a freestanding RV32I program with
+`riscv64-unknown-elf-gcc` and its matching `objcopy`. The `simulation` target
+loads a byte-oriented HEX image into the Icarus PicoRV32 testbench. Firmware
+writes 1 to `0x10000008` to signal completion. The testbench expects
+`0x1234` and `0x1235` at `0x10000000` and `0x10000004`. An early trap,
+timeout or incorrect result fails the simulation.
+
+The `software` target runs the ELF on a separate Renode platform.
+`renode:execution` covers process completion. The required `renode:complete`,
+`renode:word0` and `renode:word1` checks evaluate the three values recorded
+in `out/mmio.json`. This exercises software behavior on mapped memory.
+RTL co-simulation requires a project-specific compiled bridge.
+
+The stock example has interrupts disabled. See the separate
+[RISC-V integration check](../../docs/DESIGN.md#risc-v-integration-check)
+for a timer interrupt and a disconnected-wire control.
 
 PicoRV32 is copied unchanged from YosysHQ/picorv32 commit
 `ef203c2b0a3fb793280f5114941416c425c5b461`, file `picorv32.v`, SHA-256
