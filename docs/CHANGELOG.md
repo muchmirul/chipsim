@@ -1,5 +1,13 @@
 # ChipSim behavior changes
 
+## RISC-V integration coverage
+
+- The stock SoC checks firmware writes with interrupts disabled. To exercise
+  an interrupt-driven peripheral, run the [opt-in MCP test](DESIGN.md#risc-v-integration-check).
+  `test/workbench-mcp.test.js` builds a temporary project using
+  `test/fixtures/riscv-irq/`, checks the recorded interrupt pulse and verifies
+  a disconnected wire fails. The shipped SoC and runtime adapters are unchanged.
+
 ## P0 grading reliability
 
 - **Private RTL tests.** A seed could miss a faulty load, transition, truncated
