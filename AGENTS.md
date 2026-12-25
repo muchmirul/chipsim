@@ -15,6 +15,11 @@ in the `rl-env` checkout. Give the model only the [solver instructions](extensio
 its public reset result and its own step receipts. Keep these repository instructions,
 the solution, unrestricted MCP tools, archive and grader outside the solver context.
 
+The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
+checks separately generated projects and current run evidence for future
+firmware and subsystem tasks. The processor extension stays in its own
+checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
+
 For P0 hardware tasks run `node scripts/chipsim.mjs rl curriculum list` and
 follow the [P0 operator guide](docs/RL_ENVIRONMENT.md#p0-curriculum). Use the
 `curriculum` subcommand for the whole attempt. Check the Docker image before

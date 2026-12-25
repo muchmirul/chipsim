@@ -6,6 +6,11 @@ profiles report `split=development` and `trainingEligible=false`. Use them to
 test the agent loop and scoring. No P0 model has passed evaluation. This branch
 has no optimizer or `chipsim rl train` command.
 
+The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
+checks separately generated projects and current run evidence for future
+firmware and subsystem tasks. The processor extension stays in its own
+checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
+
 The [P0 grading audit](rl-foundations-audit.md#what-the-grader-missed)
 found six false rewards in v1. [Grader v2](docs/RL_ENVIRONMENT.md#p0-grader-versions)
 rejects all six. Run `python3 -B test/fixtures/rl-p0-audit.py` with the Docker

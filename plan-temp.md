@@ -28,6 +28,11 @@ See the [P0–P3 status table](README.md#rl-curriculum-progress) and the
   These controls produced zero optimizer updates. The separate NoHalt
   expression experiment does not establish P0 hardware competency.
 
+The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
+checks separately generated projects and current run evidence for future
+firmware and subsystem tasks. The processor extension stays in its own
+checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
+
 ## Readiness at each level
 
 Develop and test P0–P3 environments in parallel as dependencies allow.

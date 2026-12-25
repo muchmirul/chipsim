@@ -1,5 +1,63 @@
 # ChipSim hardware episodes
 
+## External processor projects
+
+Use this operator-only preflight to check a separately installed processor
+extension before designing a firmware or subsystem assignment. It accepts
+data from a trusted provider. It does not install a plugin, import provider
+code, launch a simulation or grant solver access. Existing P0 and FIFO
+episodes do not call it.
+
+The version 1 provider declaration uses format `chipsim-processor-extension`.
+Supply identifiers for `architecture`, `isa`, `abi` and `trace`, and unique
+lists of `processors`, `buses` and `targets`. Each identifier is at most 80
+lowercase ASCII letters, digits or `_.+-`, starting with a letter or digit.
+The lists declare supported combinations. Select one processor, bus and
+target. Pin any required architecture, ISA, ABI and trace with the optional
+`--architecture`, `--isa`, `--abi` and `--trace` flags.
+
+For example, from the `rl-env` root, point `PROVIDER` at a separate checkout
+of the `riscv` branch. Put the native tools on PATH as described in the
+provider's guide. Use an unused directory for the generated project.
+
+```sh
+PROVIDER=../chipsim-riscv/scripts/chipsim.mjs
+BRIDGE=extensions/rl/processor-contract.mjs
+WORK=$(mktemp -d)
+node "$PROVIDER" riscv capabilities > "$WORK/provider.json"
+node "$BRIDGE" --cpu picorv32 --bus apb --target compare --isa rv32i \
+  < "$WORK/provider.json"
+node "$PROVIDER" riscv init "$WORK/soc" --bus apb
+```
+
+A compatible declaration has `evidence=null`. Inspect the generated design,
+tool choices and command tasks before running them. Execute trusted projects
+using this checkout so the runtime fingerprint used for freshness matches.
+Capture the run ID from `job.run` in the result.
+
+```sh
+node scripts/chipsim.mjs design run --project "$WORK/soc" --target compare \
+  --wait > "$WORK/job.json"
+RUN=$(node -p 'require(process.argv[1]).job.run' "$WORK/job.json")
+node "$BRIDGE" --cpu picorv32 --bus apb --target compare --isa rv32i \
+  --project "$WORK/soc" --run "$RUN" --require diff:match < "$WORK/provider.json"
+```
+
+For evidence, use a target that captures both `processor.v` and
+`platform.json` as managed inputs. The platform must record `cpu`, `bus`,
+`processorSha256` (exact RTL bytes) and `capabilitiesSha256` (ChipSim
+`identity` of the provider declaration). The preflight checks the named
+run against current inputs, tool fingerprints, required checks and captured
+configuration. Repeat `--require task:check` for every operator requirement.
+Missing, stale or incompatible evidence exits nonzero. Record the resulting
+run, snapshot, hashes and required check IDs with the experiment.
+
+A match is a compatibility check for reviewed projects. A provider can
+declare its own capabilities and supply its own tests. An independent oracle,
+isolated grader, pinned provider, private coverage and split qualification
+are still needed for training. Both modes always return `reward=null` and
+`trainingEligible=false`. No P2 or P3 assignment is registered by this check.
+
 ## P0 curriculum
 
 Run `chipsim rl curriculum list` to discover six circuits and 26 development

@@ -1,5 +1,15 @@
 # ChipSim behavior changes
 
+## External processor compatibility
+
+- Operators preparing future firmware tasks can pipe provider declarations
+  into [the processor preflight](RL_ENVIRONMENT.md#external-processor-projects)
+  in `extensions/rl/processor-contract.mjs`. It reports supported selections
+  and optionally verifies an existing local run, platform pins and named
+  required checks. It never scores or enrolls tasks. `test/rl-processor.test.js`
+  covers unknown versions, changed declarations, wrong processors, missing
+  checks and stale inputs without requiring a processor installation.
+
 ## RISC-V integration coverage
 
 - The stock SoC checks firmware writes with interrupts disabled. To exercise

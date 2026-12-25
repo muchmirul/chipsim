@@ -13,6 +13,11 @@ used scripted solutions. Model performance on these tasks remains unknown.
 | P2 · Advanced hardware | Planned · DMA, firmware, clock crossings and formal verification | No | Unassessed |
 | P3 · System integration | Planned · CPU, memory, peripherals, physical checks and release | No | Unassessed |
 
+The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
+checks separately generated projects and current run evidence for future
+firmware and subsystem tasks. The processor extension stays in its own
+checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
+
 **P0 grader v2** — All six [faulty submissions](rl-foundations-audit.md#what-the-grader-missed)
 that earned full credit in v1 now score zero. The [v2 controls](extensions/rl/EVIDENCE.md#v2-grading)
 detected 34 faults. The [expanded curriculum](plan-temp.md#curriculum-and-progression)

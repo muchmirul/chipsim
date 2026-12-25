@@ -1,5 +1,10 @@
 # ChipSim guide for coding agents
 
+The [processor preflight](RL_ENVIRONMENT.md#external-processor-projects)
+checks separately generated projects and current run evidence for future
+firmware and subsystem tasks. The processor extension stays in its own
+checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
+
 Use `chipsim rl curriculum list` for the [P0 hardware assignments](RL_ENVIRONMENT.md#p0-curriculum).
 The original [FIFO repair episode](RL_ENVIRONMENT.md#fifo-repair-episodes) still runs with
 `chipsim rl demo NEW_FOLDER` over the local workbench or MCP. Read `chipsim://guide/rl`
