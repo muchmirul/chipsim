@@ -11,6 +11,8 @@ import { normalizeParameters } from "../src/model/engine.js";
 import { views } from "../src/tui/views.js";
 import { AgentMonitor } from "../src/tui/agent-monitor.js";
 export async function main(args = process.argv.slice(2)) {
+  if (args[0] === "riscv")
+    return (await import("../extensions/riscv/cli.mjs")).main(args.slice(1));
   if (args[0] === "leanhardware")
     return (await import("../src/leanhardware/cli.js")).main(args.slice(1));
   if (args[0] === "workbench")
@@ -48,7 +50,8 @@ export async function main(args = process.argv.slice(2)) {
     const hdl = await import("./hdl.mjs");
     return hdl.main(args.slice(1));
   }
-  const usage = `ChipSim · terminal hardware behavior workbench\nUsage: npm start -- [options]\n  --model pio|pru|flexio|udb|xmos|etpu|model.json\n  --document manual.pdf|map.csv Import source evidence; CSV uses one logical source page
+  const usage = `ChipSim · terminal hardware behavior workbench\nUsage: npm start -- [options]\n  chipsim riscv help          Optional RISC-V SoC and firmware projects
+  --model pio|pru|flexio|udb|xmos|etpu|model.json\n  --document manual.pdf|map.csv Import source evidence; CSV uses one logical source page
   --list-profiles              List reviewed automatic document profiles
   --vcd trace.vcd|waveform.json Read-only HDL waveform replay
   --circuit SOURCE.json|BUNDLE/circuit.json Connected state, rules and native observations

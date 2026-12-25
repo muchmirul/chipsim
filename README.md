@@ -1,5 +1,7 @@
 # ChipSim
 
+Use the optional [RISC-V extension](docs/RISCV.md) to generate an RV32I project with `chipsim riscv init NEW_DIR`. Read `chipsim://guide/riscv` for firmware, simulation, interrupt and reference checks. Bind MCP to the generated project and start a target with `chipsim_job_start`.
+
 [Verification campaigns](docs/VERIFICATION.md) bring OpenTitan Hjson testplans, seed matrices, waveform witnesses and scoped proof checks to the CLI, native hosts and MCP. Try the pinned OpenTitan encoder example with Icarus and optional SymbiYosys.
 
 Use [archived evidence inspection](docs/WORKBENCH_MCP.md#inspect-archived-evidence-and-replay-mapped-netlists) to recover historical logs and four-state VCD windows, or prepare a separately approved functional replay from a digest-bound netlist.

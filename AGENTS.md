@@ -1,5 +1,7 @@
 # Working on ChipSim
 
+Use the optional [RISC-V extension](docs/RISCV.md) to generate an RV32I project with `chipsim riscv init NEW_DIR`. Read `chipsim://guide/riscv` for firmware, simulation, interrupt and reference checks. Bind MCP to the generated project and start a target with `chipsim_job_start`.
+
 ChipSim is a local TUI hardware behavior workbench. The terminal is the only interactive frontend; headless commands support coding agents, reproducible runs and terminal artifacts. Do not add a browser frontend, web server, HTML simulation, or web build toolchain. Keep the six supplied architecture examples usable, and make new document-backed models use the same inspection, waveform, and trace interface.
 
 ## Read first

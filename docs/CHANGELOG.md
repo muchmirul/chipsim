@@ -1,5 +1,21 @@
 # ChipSim behavior changes
 
+## Optional RV32I projects
+
+- For a custom peripheral, [generate a new SoC](RISCV.md) using `chipsim riscv init`.
+  The generator in `extensions/riscv/project.mjs` creates a managed design,
+  maps RAM and I/O and selects PicoRV32 or pinned Ibex. Existing directories
+  are refused. The generator test checks invalid options and collisions.
+- Run the generated `simulation` and `irq` targets via CLI or MCP to check native
+  firmware, GPIO, timer service and return across three single-master bridges.
+  The native matrix in `test/riscv.test.js` includes disconnected and wrong-result
+  tests. The MCP regression retrieves captured instructions from a managed job.
+- Inspect a historical run with `chipsim riscv debug`. The debugger verifies
+  evidence before reconstructing observed writes and optional ELF lines.
+  `software` checks Renode memory. `compare` checks Spike retirements through
+  the completion store. Neither reference models interrupt timing. Regression
+  tests cover altered commits, incomplete comparison and corrupt payloads.
+
 ## RISC-V integration coverage
 
 - The stock SoC checks firmware writes with interrupts disabled. To exercise

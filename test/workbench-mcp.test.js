@@ -924,3 +924,39 @@ test(
     assert.match(logs.text, /IRQ timeout at phase 1/);
   },
 );
+
+test(
+  "RISC-V extension: discover, run and inspect captured results over MCP",
+  { skip: process.env.CHIPSIM_TEST_RISCV !== "1", timeout: 120000 },
+  async (t) => {
+    const { init } = await import("../extensions/riscv/project.mjs");
+    const root = await mkdtemp(join(tmpdir(), "chipsim-processor-mcp-"));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const dir = join(root, "soc");
+    await init(dir, { bus: "apb" });
+    const { call } = await connect(dir, t);
+    assert.match(
+      (await call("resource_read", { uri: "chipsim://guide/riscv" })).text,
+      /chipsim riscv init/,
+    );
+    for (const target of ["compare", "irq"]) {
+      const { id } = await call("job_start", {
+        target,
+        requestId: "soc-" + target,
+      });
+      const done = await finish(call, id);
+      assert.equal(done.state, "completed", JSON.stringify(done));
+      assert.equal(
+        (await call("checks", { target, run: done.run })).ready,
+        true,
+      );
+      const { items } = await call("artifacts", { run: done.run, limit: 100 });
+      const artifact = items.find((a) => a.kind === "riscv-trace").id;
+      const chunk = await call("artifact_read", { artifact, limit: 65536 });
+      assert.equal(chunk.nextOffset, null);
+      const trace = JSON.parse(Buffer.from(chunk.data, "base64"));
+      assert.equal(trace.instructions[0].pc, 0x10080);
+      assert.equal(trace.interrupts.length, target === "irq" ? 2 : 0);
+    }
+  },
+);

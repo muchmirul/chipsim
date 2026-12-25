@@ -412,6 +412,17 @@ try {
     return parsed;
   };
   const help = await cli(["help"]);
+  assert.match(
+    await readFile(help.documentation["RISCV.md"], "utf8"),
+    /chipsim riscv init/,
+  );
+  const soc = join(temporary, "installed-rv32i");
+  await run(binary, ["riscv", "init", soc], { cwd });
+  assert.match(
+    await readFile(join(soc, "processor.v"), "utf8"),
+    /module picorv32/,
+  );
+  assert.match(await readFile(join(soc, "main.c"), "utf8"), /GPIO_VALUE/);
   const work = await cli([
     "work-start",
     cwd,

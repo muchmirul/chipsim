@@ -425,7 +425,11 @@ try {
         (signal || code),
     );
   }
-  for (const uri of ["chipsim://guide/agent", "chipsim://guide/leanhardware"]) {
+  for (const uri of [
+    "chipsim://guide/agent",
+    "chipsim://guide/leanhardware",
+    "chipsim://guide/riscv",
+  ]) {
     const guide = await tarballCall("resource_read", { uri });
     assert.equal(guide.mimeType, "text/markdown");
     assert.match(guide.text, /^# /);
