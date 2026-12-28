@@ -1,5 +1,10 @@
 # ChipSim as a reproducible reinforcement learning environment
 
+**28 December 2026 · Inkling 2 Mini post-training is underway.** NoHalt runs
+Phase 1 on small logic expressions using ChipSim for simulation feedback.
+The [P0 curriculum](README.md#rl-curriculum-progress) still awaits independent
+verification before training.
+
 **Status — CPU prototype, updated 24 December 2026.** The first deliverable is a headless FIFO repair task that two independent operators can run, grade and replay without training a model. The second is a matched comparison through Prime Agent and Pi. Training also requires a qualified grader and the [readiness checks](plan-temp.md#readiness-at-each-level).
 
 **Stack decision.** Build one ChipSim episode controller and one independent grader. Start with a scripted client on CPU. Use Prime Verifiers v1 for the first external integration and the existing NoHalt learner for the first local Inkling training run. Keep the framework adapters separate so another trainer can use the same tasks, grading rules and evidence.

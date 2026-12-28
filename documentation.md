@@ -1,5 +1,10 @@
 # Using ChipSim as an agent training environment
 
+**28 December 2026 · Inkling 2 Mini post-training is underway.** NoHalt runs
+Phase 1 on small logic expressions using ChipSim for simulation feedback.
+The [P0 curriculum](README.md#rl-curriculum-progress) still awaits independent
+verification before training.
+
 **Current capability on `rl-env`** — [P0 development exercises run on CPU](README.md#rl-curriculum-progress).
 P1–P3 are planned. The original `fifo-stall-v1` and current `p0-development-v2`
 profiles report `split=development` and `trainingEligible=false`. Use them to
