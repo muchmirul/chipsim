@@ -1,67 +1,20 @@
 # ChipSim hardware episodes
 
-## External processor projects
+An episode is one attempt to solve a hardware task. Use the CLI from the
+`rl-env` checkout. Replace `chipsim` with `node scripts/chipsim.mjs` in the
+examples if your installed command points to a different branch.
 
-Use this operator-only preflight to check a separately installed processor
-extension before designing a firmware or subsystem assignment. It accepts
-data from a trusted provider. It does not install a plugin, import provider
-code, launch a simulation or grant solver access. Existing P0 and FIFO
-episodes do not call it.
-
-The version 1 provider declaration uses format `chipsim-processor-extension`.
-Supply identifiers for `architecture`, `isa`, `abi` and `trace`, and unique
-lists of `processors`, `buses` and `targets`. Each identifier is at most 80
-lowercase ASCII letters, digits or `_.+-`, starting with a letter or digit.
-The lists declare supported combinations. Select one processor, bus and
-target. Pin any required architecture, ISA, ABI and trace with the optional
-`--architecture`, `--isa`, `--abi` and `--trace` flags.
-
-For example, from the `rl-env` root, point `PROVIDER` at a separate checkout
-of the `riscv` branch. Put the native tools on PATH as described in the
-provider's guide. Use an unused directory for the generated project.
-
-```sh
-PROVIDER=../chipsim-riscv/scripts/chipsim.mjs
-BRIDGE=extensions/rl/processor-contract.mjs
-WORK=$(mktemp -d)
-node "$PROVIDER" riscv capabilities > "$WORK/provider.json"
-node "$BRIDGE" --cpu picorv32 --bus apb --target compare --isa rv32i \
-  < "$WORK/provider.json"
-node "$PROVIDER" riscv init "$WORK/soc" --bus apb
-```
-
-A compatible declaration has `evidence=null`. Inspect the generated design,
-tool choices and command tasks before running them. Execute trusted projects
-using this checkout so the runtime fingerprint used for freshness matches.
-Capture the run ID from `job.run` in the result.
-
-```sh
-node scripts/chipsim.mjs design run --project "$WORK/soc" --target compare \
-  --wait > "$WORK/job.json"
-RUN=$(node -p 'require(process.argv[1]).job.run' "$WORK/job.json")
-node "$BRIDGE" --cpu picorv32 --bus apb --target compare --isa rv32i \
-  --project "$WORK/soc" --run "$RUN" --require diff:match < "$WORK/provider.json"
-```
-
-For evidence, use a target that captures both `processor.v` and
-`platform.json` as managed inputs. The platform must record `cpu`, `bus`,
-`processorSha256` (exact RTL bytes) and `capabilitiesSha256` (ChipSim
-`identity` of the provider declaration). The preflight checks the named
-run against current inputs, tool fingerprints, required checks and captured
-configuration. Repeat `--require task:check` for every operator requirement.
-Missing, stale or incompatible evidence exits nonzero. Record the resulting
-run, snapshot, hashes and required check IDs with the experiment.
-
-A match is a compatibility check for reviewed projects. A provider can
-declare its own capabilities and supply its own tests. An independent oracle,
-isolated grader, pinned provider, private coverage and split qualification
-are still needed for training. Both modes always return `reward=null` and
-`trainingEligible=false`. No P2 or P3 assignment is registered by this check.
+| Goal | Where to start |
+| --- | --- |
+| Watch a script repair a queue using Icarus Verilog | [FIFO demo](#try-the-controller) |
+| Test a solver on one of 26 hardware assignments | [P0 curriculum](#p0-curriculum) and [Docker setup](#run-the-controls) |
+| Verify a saved expression training record | [Expression archives](#expression-archives) |
+| Check a RISC-V project generated on `main` | [External processor projects](#external-processor-projects) |
 
 ## P0 curriculum
 
 Run `chipsim rl curriculum list` to discover six circuits and 26 development
-assignments under `p0-development-v2`. In a checkout use `node scripts/chipsim.mjs` in place of `chipsim`.
+assignments under `p0-development-v2`.
 The existing `chipsim rl demo` still runs the [original FIFO](#fifo-repair-episodes).
 Both profiles are development-only. Use the registered task and action schema
 from reset. The original FIFO uses `edit.text`. P0 uses `edit.artifact`.
@@ -342,8 +295,72 @@ two concurrent toolsets and check a repair that only passes the public tests and
 without a simulator. These scripted checks do not exercise a model or optimizer.
 
 Run `python3 -B extensions/rl/test_episode.py -v` for native controls.
-`chipsim rl expression GROUP_DIR` reads one legacy NoHalt v5 qualification group
-with eight sessions and a report. It checks recorded calls, action masks,
-verdicts, rewards and centered advantages using the recorded independent checks
-and unsupported-answer flags. This read-only import does no fresh inference or
-simulation and is ineligible for training.
+
+## Expression archives
+
+`chipsim rl expression GROUP_DIR` checks a saved `simulate-v5` group from
+the Inkling 2 Mini logic exercises. Supply a directory containing
+`report.json` and eight session JSON files. The command checks the recorded
+tool calls, action masks, verdicts, rewards and advantages against the report.
+It reads existing records without generating new answers or running a
+simulation. The result has `trainingEligible=false`.
+
+## External processor projects
+
+Use this operator-only preflight to check a separately installed processor
+extension before designing a firmware or subsystem assignment. It accepts
+data from a trusted provider. It does not install a plugin, import provider
+code, launch a simulation or grant solver access. Existing P0 and FIFO
+episodes do not call it.
+
+The version 1 provider declaration uses format `chipsim-processor-extension`.
+Supply identifiers for `architecture`, `isa`, `abi` and `trace`, and unique
+lists of `processors`, `buses` and `targets`. Each identifier is at most 80
+lowercase ASCII letters, digits or `_.+-`, starting with a letter or digit.
+The lists declare supported combinations. Select one processor, bus and
+target. Pin any required architecture, ISA, ABI and trace with the optional
+`--architecture`, `--isa`, `--abi` and `--trace` flags.
+
+Run the following commands from the `rl-env` root. The example assumes
+a separate checkout of [`main`](https://github.com/muchmirul/chipsim/blob/main/docs/RISCV.md)
+at `../chipsim-riscv`. Set `PROVIDER` to that checkout's CLI if it lives
+elsewhere. The `compare` target needs the RISC-V compiler, objcopy, Icarus
+Verilog and Spike on `PATH`.
+
+```sh
+PROVIDER=../chipsim-riscv/scripts/chipsim.mjs
+BRIDGE=extensions/rl/processor-contract.mjs
+WORK=$(mktemp -d)
+node "$PROVIDER" riscv capabilities > "$WORK/provider.json"
+node "$BRIDGE" --cpu picorv32 --bus apb --target compare --isa rv32i \
+  < "$WORK/provider.json"
+node "$PROVIDER" riscv init "$WORK/soc" --bus apb
+```
+
+A compatible declaration has `evidence=null`. Inspect the generated design,
+tool choices and command tasks before running them. Execute trusted projects
+using this checkout so the runtime fingerprint used for freshness matches.
+Capture the run ID from `job.run` in the result.
+
+```sh
+node scripts/chipsim.mjs design run --project "$WORK/soc" --target compare \
+  --wait > "$WORK/job.json"
+RUN=$(node -p 'require(process.argv[1]).job.run' "$WORK/job.json")
+node "$BRIDGE" --cpu picorv32 --bus apb --target compare --isa rv32i \
+  --project "$WORK/soc" --run "$RUN" --require diff:match < "$WORK/provider.json"
+```
+
+For evidence, use a target that captures both `processor.v` and
+`platform.json` as managed inputs. The platform must record `cpu`, `bus`,
+`processorSha256` (exact RTL bytes) and `capabilitiesSha256` (ChipSim
+`identity` of the provider declaration). The preflight checks the named
+run against current inputs, tool fingerprints, required checks and captured
+configuration. Repeat `--require task:check` for every operator requirement.
+Missing, stale or incompatible evidence exits nonzero. Record the resulting
+run, snapshot, hashes and required check IDs with the experiment.
+
+A match is a compatibility check for reviewed projects. A provider can
+declare its own capabilities and supply its own tests. An independent oracle,
+isolated grader, pinned provider, private coverage and split qualification
+are still needed for training. Both modes always return `reward=null` and
+`trainingEligible=false`. No P2 or P3 assignment is registered by this check.

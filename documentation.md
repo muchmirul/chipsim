@@ -1,31 +1,15 @@
-# Using ChipSim as an agent training environment
+# Running ChipSim hardware exercises
 
-**28 December 2026 · Inkling 2 Mini post-training is underway.** NoHalt runs
-Phase 1 on small logic expressions using ChipSim for simulation feedback.
-The [P0 curriculum](README.md#rl-curriculum-progress) still awaits independent
-verification before training.
+Use this runbook on `rl-env` to check a scripted solution, connect an agent
+or reproduce a grade. An **episode** is one attempt at a task. The **solver**
+chooses actions. The **controller** runs them and records the results.
+An independent **grader** tests the submitted design.
 
-**Current capability on `rl-env`** — [P0 development exercises run on CPU](README.md#rl-curriculum-progress).
-P1–P3 are planned. The original `fifo-stall-v1` and current `p0-development-v2`
-profiles report `split=development` and `trainingEligible=false`. Use them to
-test the agent loop and scoring. No P0 model has passed evaluation. This branch
-has no optimizer or `chipsim rl train` command.
+[Inkling 2 Mini post-training](README.md#rl-curriculum-progress) uses small
+logic expressions. The hardware exercises here test the environment on CPU.
+They report `trainingEligible=false`. A separate trainer handles weight updates.
 
-The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
-checks separately generated projects and current run evidence for future
-firmware and subsystem tasks. The processor extension stays in its own
-checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
-
-The [P0 grading audit](rl-foundations-audit.md#what-the-grader-missed)
-found six false rewards in v1. [Grader v2](docs/RL_ENVIRONMENT.md#p0-grader-versions)
-rejects all six. Run `python3 -B test/fixtures/rl-p0-audit.py` with the Docker
-grader installed. Expect six public passes and six private zero rewards.
-Keep the audit outside solver context. Use offline replay for historical v1
-archives and a fresh reset for v2.
-
-Check [environment and model readiness](plan-temp.md#readiness-at-each-level)
-separately. Developing a later level can proceed while earlier levels are being
-qualified. Report scripted outcomes and model outcomes separately.
+## Choose your role
 
 | Who is running | What to give them |
 | --- | --- |
@@ -34,23 +18,31 @@ qualified. Report scripted outcomes and model outcomes separately.
 | Operator checking reproducibility | [Replay controls and expected results](test/fixtures/rl-fifo-v1/README.md) |
 | Engineer connecting a learner | [Training handoff](#training-handoff) and [acceptance gates](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates) |
 
-### Choose the correct profile
+## Choose the exercise
 
-- Use the [P0 operator guide](docs/RL_ENVIRONMENT.md#p0-curriculum) for the
-  26 new assignments. Discover them with `node scripts/chipsim.mjs rl curriculum list`.
-  A first end-to-end control is `node scripts/chipsim.mjs rl curriculum demo "$(mktemp -d)/timer" --family timer --mode program`.
-  Build the Docker image first. See [measured controls](extensions/rl/EVIDENCE.md).
-- Sections 1–4 below walk through the original FIFO task, which retains its
-  native and MCP transports. Pass only the corresponding section of the solver
-  instructions. The P0 runner uses separate commands and accepts a typed
-  `artifact` field for edits.
+- **First run — FIFO repair.** Follow sections 1–4 below. The original
+  `fifo-stall-v1` task uses Icarus Verilog on the host. Its edits use
+  `edit.text`. You can run it locally or through MCP.
+- **P0 — 26 hardware assignments.** Start with
+  `node scripts/chipsim.mjs rl curriculum list`. Follow the
+  [P0 setup](docs/RL_ENVIRONMENT.md#run-the-controls) to build the Docker
+  image and try the timer. Use `rl curriculum` throughout. This profile
+  uses `edit.artifact` for edits, including its own FIFO exercises.
+- **Processor compatibility.** The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
+  checks projects generated on `main` for future firmware tasks. It returns
+  a compatibility result without awarding a score.
+
+For the [P0 audit](rl-foundations-audit.md#what-the-grader-missed), run
+`python3 -B test/fixtures/rl-p0-audit.py` after building the Docker image.
+Expect six public passes and six private scores of zero. Use offline replay
+for archived v1 results and start a new episode to test v2.
 
 ### Task to give a coding agent
 
 > In the ChipSim `rl-env` checkout, read `AGENTS.md` and `documentation.md`.
 > Check the current task and eligibility. Run the CPU control and replay both
 > archived repairs. If a model client is configured for this experiment,
-> give it `extensions/rl/agents.md` and run one fresh development attempt with
+> give it the FIFO instructions from `extensions/rl/agents.md` and run one fresh attempt with
 > 12 calls and 300 seconds. Keep the solution and grader private. Report
 > scripted and model results separately, including failures, exclusions and
 > replay pins. Explain what remains before the first eligible learner update.
@@ -71,11 +63,9 @@ command -v iverilog vvp jq
 node scripts/chipsim.mjs rl help | jq -e '.result | select(.task == "fifo-stall-v1")'
 ```
 
-If Icarus is installed under this machine's micromamba directory, run
-`export PATH="$PATH:$HOME/.local/share/micromamba/bin"` in this shell before the
-checks. For MCP, run `npm ci --prefix extensions/mcp` once in a fresh checkout.
-The controller starts its own project-bound stdio server. Existing MCP clients
-keep their normal workbench tools.
+If a tool is missing, add its installation directory to `PATH` and repeat
+the checks. For MCP, run `npm ci --prefix extensions/mcp` once in a fresh
+checkout. The controller starts a server for the episode's project.
 
 ## 2. Prove the environment works
 
@@ -228,8 +218,8 @@ Before a weight update, follow the [project plan](chipsim-rl-env-plan.md#executi
 1. Have a second operator reproduce both controls on a clean machine. Compare
    Prime Agent and Pi using matched actions, budgets and then development trials.
 2. Qualify a **separate training profile** with disjoint training, development and
-   held-out design families. Require explicit training eligibility. Keep the
-   existing NoHalt expression experiment and its checkpoint directory separate.
+   held-out design families. Require explicit training eligibility. Store hardware
+   checkpoints separately from the Inkling 2 Mini expression checkpoints.
 3. Collect fresh attempts under one frozen policy version per group. Save the
    actual input IDs, generated IDs, sampling log probabilities and action mask
    at each turn. Mask prompts and tool observations out of the policy loss.

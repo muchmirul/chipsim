@@ -1,37 +1,32 @@
 # ChipSim RL curriculum for hardware design, verification and programmability
 
-**Planning baseline — 23 December 2026, branch `rl-env`, revision `631379f`.** This document proposes the task curriculum. The [environment plan](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates) governs readiness and the [operator runbook](documentation.md) describes what works today.
+The goal is to teach an agent to build hardware from a specification,
+program it, diagnose failures and verify the result. Start with logic and
+arithmetic, then introduce storage and clocked circuits. The first planned
+end-to-end project is a programmable interrupt timer.
 
-**Goal.** Teach an agent to turn a specification into working hardware, program it, diagnose failures from evidence and verify the result independently. Start with combinational logic and arithmetic, then add storage and clocked circuits. Use a programmable interrupt timer as the first end-to-end project. Eventually require the agent to integrate RTL, firmware and verification across a complete subsystem.
+See the [operator runbook](documentation.md) for runnable examples and the
+[environment plan](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates)
+for the checks required before training.
 
 ## Implementation status on `rl-env`
 
-**24 December 2026 · P0 v2 passes local grading controls.** The
-[foundations audit](rl-foundations-audit.md) found one false reward in each
-family. The [v2 grader](extensions/rl/EVIDENCE.md#v2-grading) rejects all
-six cases and detects 34 faults. Independent reproduction remains open.
-The following baseline describes the original v1 controls.
-See the [P0–P3 status table](README.md#rl-curriculum-progress) and the
-[control report](extensions/rl/EVIDENCE.md) for implementation `d55c47b`.
+The [P0 runner](docs/RL_ENVIRONMENT.md#p0-curriculum) covers a counter,
+handshake state machine, one-entry buffer, FIFO, register bank and interrupt
+timer. Scripts completed all 26 assignments in 128 actions. The
+[v2 grader](extensions/rl/EVIDENCE.md#v2-grading) detected 34 injected faults
+and rejected [six designs that passed v1](rl-foundations-audit.md).
+A second operator still needs to reproduce the results.
 
-- The [P0 runner](docs/RL_ENVIRONMENT.md#p0-curriculum) covers a counter,
-  handshake FSM, one-entry buffer, FIFO, register bank and interrupt timer.
-  All 26 scripted solutions passed in 128 actions. Independent checks exposed
-  all 28 injected faults. The six circuits are the current subset of P0.
-- The same operator replayed all 26 episodes from an installed package on
-  the same machine. Prime Agent and Pi extension loaders agreed on three
-  scripted sequences. Independent reproduction and live model trials remain open.
-- Timer assignments A–E run on CPU. Native firmware and integration (F–G)
-  remain planned. The 1,650 configurations and 13,200 trajectories below
-  are targets. No approved private training pool exists for this curriculum.
-- All three profiles, `p0-development-v2`, `p0-development-v1` and `fifo-stall-v1`, have `trainingEligible=false`.
-  These controls produced zero optimizer updates. The separate NoHalt
-  expression experiment does not establish P0 hardware competency.
-
-The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
-checks separately generated projects and current run evidence for future
-firmware and subsystem tasks. The processor extension stays in its own
-checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
+- Timer assignments A–E run on CPU. Compiled firmware and integration (F–G)
+  are planned. The 1,650 configurations and 13,200 trajectories below are
+  proposed targets.
+- The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
+  checks whether a project generated on `main` meets the requirements of a
+  future exercise. It awards no reward.
+- All public profiles report `trainingEligible=false`. The
+  [Inkling 2 Mini experiment](README.md#rl-curriculum-progress) trains on
+  logic expressions. Evaluation on the P0 hardware tasks is still pending.
 
 ## Readiness at each level
 
@@ -54,11 +49,16 @@ minimum solve rate by family, tool-use requirements, sample size and allowed
 regression on earlier levels. Link the results and checkpoint before marking
 a model as passed. A scripted control cannot satisfy this decision.
 
-## Starting point and immediate decision (planning baseline)
+## Keep development examples separate
 
-The original branch baseline had one [FIFO repair episode](docs/RL_ENVIRONMENT.md), local and MCP transports, an optional Prime Verifiers integration and [two public replay controls](test/fixtures/rl-fifo-v1/README.md). A correct repair earns 1. A repair that passes the public test but fails the private queue earns 0. Both fixtures belong to development. Keep `fifo-stall-v1` at `trainingEligible=false`. Its scripts, traces, seeds and solutions must stay out of training and held-out scoring.
+Use the [two FIFO replay controls](test/fixtures/rl-fifo-v1/README.md) to
+check grading. Both repairs pass the public test. The private queue catches
+the faulty one and assigns it zero. Reserve the fixtures, traces, seeds and
+solutions for development.
 
-Continue the frozen NoHalt expression experiment under its existing review rules. Develop and qualify the module environment separately on CPU. Do not switch the simulator, reward or task distribution inside the running experiment. A new training profile needs its own task split, run ID, pins, output directory and approval. The current branch has no optimizer.
+Keep the expression experiment's simulator, scoring rules and task mix fixed.
+For hardware training, review a new task split and record its approval,
+tool versions, run ID and output directory separately.
 
 ## Foundations before expansion
 

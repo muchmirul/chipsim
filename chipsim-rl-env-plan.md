@@ -1,57 +1,51 @@
 # ChipSim as a reproducible reinforcement learning environment
 
-**28 December 2026 · Inkling 2 Mini post-training is underway.** NoHalt runs
-Phase 1 on small logic expressions using ChipSim for simulation feedback.
-The [P0 curriculum](README.md#rl-curriculum-progress) still awaits independent
-verification before training.
-
-**Status — CPU prototype, updated 24 December 2026.** The first deliverable is a headless FIFO repair task that two independent operators can run, grade and replay without training a model. The second is a matched comparison through Prime Agent and Pi. Training also requires a qualified grader and the [readiness checks](plan-temp.md#readiness-at-each-level).
-
-**Stack decision.** Build one ChipSim episode controller and one independent grader. Start with a scripted client on CPU. Use Prime Verifiers v1 for the first external integration and the existing NoHalt learner for the first local Inkling training run. Keep the framework adapters separate so another trainer can use the same tasks, grading rules and evidence.
+Use the [operator runbook](documentation.md) to run an exercise. This plan
+explains how to check the environment before using it for training.
 
 ## Implementation on `rl-env`
 
-The [digital design audit](rl-foundations-audit.md) found six faulty P0
-implementations that received full credit in v1. The [v2 grader](extensions/rl/EVIDENCE.md#v2-grading)
-now rejects all six and requires deterministic coverage in addition to seeded
-traffic. Keep v1 for archived replay. Before using P0 for stage 6, reproduce
-the [new controls](rl-foundations-audit.md#first-acceptance-gate) independently.
-Stage 7 development can proceed alongside independent reproduction.
+**Inkling 2 Mini post-training is underway on logic expressions.** The
+[progress report](README.md#rl-curriculum-progress) tracks that work alongside
+the hardware exercises. The hardware tasks are currently for development.
 
-The [P0 development controls](extensions/rl/EVIDENCE.md) extend the original
-FIFO with 26 scripted hardware assignments. See the [curriculum](plan-temp.md)
-for the remaining gates. New task prototypes are excluded from policy updates
-and held-out scoring.
+Two numbering systems appear in this plan.
 
-The [operator guide](docs/RL_ENVIRONMENT.md) covers `chipsim rl demo`, individual
-actions, archive replay and the optional Prime Verifiers v1 taskset. The controller
-calls the existing workbench directly or via ChipSim MCP stdio. Only the restricted
-episode actions face the solver. No new general-purpose MCP tools are required.
+- [Stages 1–7](#execution-order-and-acceptance-gates) track how we build
+  and validate the training environment. The next step is **stage 4b**.
+  A second operator must reproduce the [FIFO controls](test/fixtures/rl-fifo-v1/README.md)
+  on a clean machine. The correct repair should score 1 and the repair that
+  only passes public tests should score 0.
+- [Levels P0–P3](plan-temp.md#readiness-at-each-level) describe the difficulty
+  of the hardware tasks. Scripts completed [26 P0 assignments](extensions/rl/EVIDENCE.md)
+  on CPU. The [v2 grader](extensions/rl/EVIDENCE.md#v2-grading) rejects all six
+  faulty designs that earned credit in v1. Its results also need independent
+  reproduction before training.
 
-Stages 1–4a have a development implementation. The expression importer checks
-stored qualification groups. FIFO controls use real Icarus jobs, bounded edge
-samples, durable receipts, a private queue and binary rewards. The Verifiers
-adapter uses separate Docker runtimes for submission and grading. Public simulation
-still runs on the controller host. Keep this worker isolated for untrusted RTL.
-
-The [stage 4b replay kit](test/fixtures/rl-fifo-v1/README.md) includes a correct
-repair and a public-only repair. Both replayed from the installed package on
-the same host with six calls apiece and rewards of 1 and 0 respectively.
-**Current milestone — stage 4b awaits a second operator on a clean machine.**
-Fixed actions matched across the two extension loaders. Matched model trials,
-training eligibility and learner validation remain open. These numbered stages
-track environment qualification. P0–P3 describe curriculum difficulty.
-Later task families can be prototyped in parallel while training follows the
-[readiness decisions for each level](plan-temp.md#readiness-at-each-level).
-See [current progress](README.md#rl-curriculum-progress).
+The [episode controller](docs/RL_ENVIRONMENT.md) gives the solver a limited
+set of actions. It runs the original FIFO exercise through the local workbench
+or MCP. The Prime Verifiers adapter isolates submission and grading in Docker.
+Public FIFO simulation still runs on the controller host, so use an isolated
+worker for untrusted designs. Prime Agent and Pi agreed on scripted actions.
+Matched trials with a model remain open.
 
 ## Starting point
 
-ChipSim at [cac018e](https://github.com/muchmirul/chipsim/commit/cac018e1a221220b00138d525c31194a0b1f00ba) already provides [candidate editing and job evidence](docs/WORKBENCH_MCP.md), [RTL benchmarking and reproduction](docs/EVOLUTION.md), [verification campaigns](docs/VERIFICATION.md) and [agent connections](docs/AGENT_CONNECTIONS.md). Reuse these capabilities. The existing [HDL environment](docs/HDL_ENVIRONMENT.md) supplies digital stimulus schedules. The proposed RL environment manages an agent's entire attempt.
+Inkling 2 Mini practices small logic expressions in Prime Agent sessions.
+The model calls `simulate` to test an expression and receives a verdict and
+a job ID. A separate trainer selects tasks, computes rewards and updates
+the model. ChipSim supplies simulation feedback.
 
-The separate NoHalt experiment runs real Prime Agent sessions with a compact `simulate(expr?)` action. It owns task selection, session isolation, feedback, independent grading, rewards and training. An audit through cumulative update 18 covered 17 fresh groups, 136 sessions and 161 simulation jobs. Recomputing rewards and centered advantages from archived records matched all 17 groups. Two uniform groups supplied no update. This is evidence for expression-level scoring on stored actions. Fresh model generation, cross-machine replay and module-level RL need separate tests.
+An early audit through update 18 covered 136 sessions and 161 simulation
+jobs. Recomputing rewards and advantages from saved actions reproduced all
+17 groups. Two groups had identical outcomes across attempts, so they
+produced no weight update. This checks how recorded expressions were scored.
+Hardware modules require their own tasks, grader and evaluation.
 
-Keep that expression profile frozen. Give the module experiment a new profile, task set, evidence directory and run ID. No change to an active training run is required.
+For module tasks, reuse ChipSim's [candidate workspaces](docs/WORKBENCH_MCP.md),
+[RTL benchmarks](docs/EVOLUTION.md), [verification campaigns](docs/VERIFICATION.md)
+and [agent connections](docs/AGENT_CONNECTIONS.md). Give each experiment its
+own task profile, run ID and evidence directory.
 
 ## Responsibilities
 
@@ -67,7 +61,9 @@ Use a local library and the existing headless CLI or MCP stdio boundary. Keep mo
 
 ## Episode contract
 
-The CLI implements submission as a step action and returns the reward with the terminal verdict.
+An episode is one attempt at a task. The table describes operations in the
+controller. In the CLI, submit through `step` and read the reward from the
+final verdict. See [the CLI walkthrough](documentation.md#cli-walkthrough).
 
 | Operation | Required behavior |
 | --- | --- |
@@ -140,7 +136,7 @@ Split by design family and behavioral equivalence before generating variants. Ke
 
 ## Local post-training strategy
 
-1. **Verify token replay.** Compare the [Inkling 2 renderer](https://github.com/PrimeIntellect-ai/renderers/blob/main/renderers/inkling2.py) with the frozen NoHalt template on tool calls, rejected actions, changed prefixes and stop tokens. Preserve each request's exact input IDs, generated IDs, sampling log probabilities, action mask and policy version. Exclude prompts and tool observations from the policy loss.
+1. **Verify token replay.** Compare the [Inkling 2 renderer](https://github.com/PrimeIntellect-ai/renderers/blob/main/renderers/inkling2.py) with the exact prompt template used to collect the training examples on tool calls, rejected actions, changed prefixes and stop tokens. Preserve each request's exact input IDs, generated IDs, sampling log probabilities, action mask and policy version. Exclude prompts and tool observations from the policy loss.
 2. **Establish the local baseline.** Keep the packed IQ4_NL parent and LoRA learner on the Radeon AI PRO R9700. Collect fresh attempts for the same task under one policy version per group. Start with binary correctness and centered group rewards. Report all-pass and all-fail groups separately because they supply no centered learning signal. Verify checkpoint restore and rollback before extending the run.
 3. **Compare one intervention at a time.** If agents rarely reach simulation, test supervised fine-tuning on verified demonstrations. Use [GEPA](https://docs.primeintellect.ai/verifiers/gepa) as a separate prompt-only experiment with frozen weights and public development feedback. Freeze the selected prompt before held-out evaluation.
 4. **Qualify a second learner.** Test synchronous [TRL GRPO](https://huggingface.co/docs/trl/grpo_trainer) on a CPU fixture first. Compare batching, saved actor probabilities, masking, global generated-token normalization, gradients and optimizer resume. Use a single reward source. Require full-model parity and measured throughput before switching.
@@ -157,7 +153,7 @@ Keep [PRIME-RL](https://docs.primeintellect.ai/prime-rl/overview) as a future sc
 | 4a. Integrate Prime Verifiers v1 | Taskset, per-episode tools, isolated scoring and scripted controls | The full transfer and private grading path reproduces the native verdicts, exclusions and costs. Concurrent attempts stay isolated |
 | 4b. Reproduce independently | Replay command, small public archive, environment lock and comparison report | A second operator reproduces the controls on a clean machine. A changed source, toolchain or receipt is detected |
 | 5. Compare clients | Prime Agent and Pi under fixed budgets | Scripted actions yield equivalent observations, budgets and grades. Document client differences and run matched development trials before training |
-| 6. Run a bounded RL experiment | Fresh on-policy sessions with the local NoHalt learner and independent evaluation | Verify model action masks, probability replay, checkpoint restore and split isolation. Report mixed and uniform groups, held-out results and failure costs |
+| 6. Run a bounded RL experiment | Collect new attempts with the current model and evaluate the updated model independently | Verify model action masks, probability replay, checkpoint restore and split isolation. Report mixed and uniform groups, held-out results and failure costs |
 | 7. Expand hardware coverage | Combinational and clocked primitives, multi-file integration, compiled firmware, verification, synthesis, physical implementation and local release | Each new profile passes its own controls and independent replay. Require functional correctness before optimizing measured hardware objectives |
 
 Use [separate task contracts](rl-foundations-audit.md#proposed-progression-and-references)

@@ -16,7 +16,10 @@ with fresh projects and new job IDs. The native grader also reproduced the
 successful Verifiers control. Removing Icarus from the grading image produced
 an unscored infrastructure error. An untouched solver earned zero.
 
-## Reproduce from the repository root
+## Check the archived results
+
+Run these commands from the repository root. Offline replay verifies the
+saved actions and recomputes both rewards without an HDL simulator.
 
 ```sh
 fixtures=test/fixtures/rl-fifo-v1
@@ -24,15 +27,23 @@ correct=725b90ca2e15bbb77300453f75a090f4e623448d7f02c2d57d9c9637783b8428
 public_only=a9d7ddf7bb205341b10c2302edd41b75fdd00b8fdccfb419975679a114f35ccb
 node scripts/chipsim.mjs rl replay "$fixtures/correct" --sha256 "$correct"
 node scripts/chipsim.mjs rl replay "$fixtures/public-only" --sha256 "$public_only"
+```
+
+## Repeat the simulations
+
+Use the original revision (`4d10ffc`) and matching tools for execution replay.
+Keep the variables from the previous block in the same shell. The runner
+checks the source files byte for byte, including Python docstrings. If you
+are testing a newer checkout, run a [fresh demo](../../../docs/RL_ENVIRONMENT.md#try-the-controller)
+and replay its own archive.
+
+```sh
 work=$(mktemp -d)
 node scripts/chipsim.mjs rl replay "$fixtures/correct" --sha256 "$correct" --execute "$work/correct" --transport local
 node scripts/chipsim.mjs rl replay "$fixtures/public-only" --sha256 "$public_only" --execute "$work/public-only" --transport local
 ```
 
-Offline replay checks the recorded evidence without running an HDL tool.
-Fresh execution requires matching tools and implementation. If a pin differs,
-record the divergence and run a new control under its own identity. Keep the
-original fixture and pins intact. Use [the operator guide](../../../docs/RL_ENVIRONMENT.md)
+Record any mismatch and keep the original fixture and pins intact. Use [the operator guide](../../../docs/RL_ENVIRONMENT.md)
 to rebuild the Docker grading path. Record the operator, machine, image IDs,
 revision, checks, exclusions and first difference for a separate reproduction.
 A second operator on an independent machine is still required.

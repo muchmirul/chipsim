@@ -1,22 +1,23 @@
 # ChipSim
 
-ChipSim is a terminal workbench for digital hardware. Simulate a circuit,
-trace a signal back to the RTL that drove it, and compare a fix against the
-original run. Coding agents can run the same checks through the CLI or MCP.
-
-**[Inkling 2 Mini post-training is underway](#rl-curriculum-progress).**
-NoHalt is training the model to test logic expressions with ChipSim and use
-simulation results to correct its answers.
+ChipSim is a terminal workbench for digital hardware. Simulate a circuit
+and trace signal changes back to Verilog or VHDL source. Coding agents can
+run the same checks from the command line or through the Model Context
+Protocol (MCP).
 
 [Quick start](#quick-start) · [HDL debugging](#run-and-debug-hdl) ·
 [Design projects](#design-projects) · [Coding agents](#coding-agents) ·
-[RL curriculum](#rl-curriculum-progress) · [Models and datasheets](#models-and-datasheets)
+[Training progress](#rl-curriculum-progress) · [Models and datasheets](#models-and-datasheets)
+
+The `rl-env` branch includes reinforcement learning (RL) exercises for
+hardware design. [Inkling 2 Mini post-training](#rl-curriculum-progress)
+is underway on small logic expressions. For RISC-V projects, use
+[main](https://github.com/muchmirul/chipsim/blob/main/docs/RISCV.md).
 
 ## Quick start
 
 Use **Node.js 22.13+** and a terminal at least **80 × 24**. The six built-in
 experiments run directly from the checkout with no extra dependencies.
-These instructions use the `rl-env` branch.
 
 ```sh
 git clone --branch rl-env https://github.com/muchmirul/chipsim.git
@@ -24,16 +25,16 @@ cd chipsim
 node scripts/chipsim.mjs --model pio
 ```
 
-### See what happens when a device stops responding
+### Trace a missing acknowledgement
 
-The PIO example sends eight bits and waits for an acknowledgement (ACK).
-Try losing the ACK and find the first tick where the two runs differ.
+The programmable I/O (PIO) example sends eight bits and waits for an
+acknowledgement (ACK). Compare a successful transfer with one that times out.
 
-1. Press **Space** to play the default transfer. It finishes at tick **35**.
-2. Press **Y** to save that run as the reference.
-3. Press **p** and change ACK to `missing`.
-4. Press **D** to compare. At tick **35** the original transfer succeeds
-   while the new one keeps waiting. It times out at tick **40**.
+1. Press **Space** to play the transfer. It succeeds at tick **35**.
+2. Press **Y** to capture the reference.
+3. Press **p**, select **ACK** and choose `missing`.
+4. Press **D** to compare. At tick **35** the new run is still waiting.
+   It times out at tick **40**.
 
 ![PIO waveforms and register values at the selected tick](docs/screenshots/waveforms.png)
 
@@ -46,16 +47,15 @@ Try losing the ACK and find the first tick where the two runs differ.
 | Save a session or export CSV, JSON or VCD | `S` or `x` |
 | Show help or quit | `?` or `q` |
 
-The PIO, PRU, FlexIO, PSoC UDB, XMOS and eTPU examples teach transfer
-mechanisms. Each tick represents one model step. Even when a VCD export
-labels ticks as 1 ns, the model makes no prediction about physical timing.
-See [visual inspection](docs/VISUALIZATION.md) and [terminal controls](docs/TUI.md).
+Press **m** to try PRU, FlexIO, PSoC UDB, XMOS or eTPU. In these examples,
+each tick is one model step. The 1 ns spacing in exported waveform files
+is a display convention. See [visual inspection](docs/VISUALIZATION.md)
+and [terminal controls](docs/TUI.md).
 
 ### Inspect one tick from a script
 
-Use `--snapshot` to print a single frame in a shell, CI log or agent session.
-These commands show the PIO state just after the last bit leaves the device
-and again when the acknowledgement arrives.
+Use `--snapshot` to print one frame. Compare the PIO state after the last
+bit leaves the device and when the acknowledgement arrives.
 
 ```sh
 node scripts/chipsim.mjs --model pio --view states --at 32 --snapshot
@@ -65,7 +65,7 @@ node scripts/chipsim.mjs --model pio --view states --at 35 --snapshot
 Look for `state wait` in the first frame and `state success` in the second.
 Switch to `--view flow --at 2` to inspect the first bit the receiver captured.
 
-### Install the CLI
+### Optional command-line installation
 
 The remaining examples use `chipsim` from the repository root. To run them
 without installing, substitute `node scripts/chipsim.mjs` for `chipsim`.
@@ -81,15 +81,15 @@ Install simulators and other hardware tools separately as needed.
 
 ## Run and debug HDL
 
-**Have a waveform already?** Open it with `chipsim --vcd trace.vcd`.
-ChipSim preserves simulator timestamps. To see which process changed a signal,
-capture a debug recording when you run the design.
+Open an existing Value Change Dump (VCD) waveform with `chipsim --vcd trace.vcd`.
+It shows signal values at simulator timestamps. To see which line of hardware
+description language (HDL) code drove a signal, record a debug session.
 
 ### Trace a signal to its source
 
 Install the [Icarus or GHDL observer builds](docs/HDL_DEBUG.md). ChipSim
-captures linked source, RTL and signals by default. Run this Verilog counter
-with the Icarus observer and choose a fresh output directory for each run.
+links source code, register-transfer level (RTL) connections and signals.
+This Verilog counter needs the Icarus observer and a fresh output directory.
 
 ```sh
 chipsim hdl doctor --debug
@@ -101,7 +101,7 @@ to step through events. Two events can share a timestamp. The panes follow
 the selected event, so you can inspect the assignment that changed the value.
 Use Tab to open the schematic.
 
-Reopen the recording on a machine without a simulator with
+Replay the recording without a simulator using
 `chipsim --hdl-debug tmp/counter-debug/debug.json`.
 
 ### Compare Verilog and VHDL
@@ -145,12 +145,18 @@ explains how to declare tasks, dependencies and outputs.
 
 ### Run the counter
 
-Copy the [minimal design](examples/design/minimal) to a new directory. Its
-testbench checks reset, counting, hold and wraparound. Use the Icarus observer
-above, or set the task's `options.debug` to `false` for stock Icarus.
+Copy the [counter](examples/design/minimal) to a new directory. Its testbench
+checks reset, counting, hold and wraparound.
 
 ```sh
 cp -R examples/design/minimal ../my-chip
+```
+
+For **stock Icarus**, open `../my-chip/chipsim.design.json` and add
+`"debug": false` inside `tasks.simulate.options` next to `"project"`.
+With the **Icarus observer**, run the example as supplied.
+
+```sh
 chipsim design doctor --project ../my-chip --target simulation
 chipsim design run --project ../my-chip --target simulation
 chipsim design status --project ../my-chip --target simulation
@@ -188,17 +194,18 @@ the checks cover.
 
 ### Share a reproducible result
 
-Use the run ID from the project and a new export directory. The bundle
-includes the verified snapshot and the evidence from its dependencies.
+Once the job finishes, use its `job.run` value as `RUN_ID`. Export to a new
+directory. The bundle contains the snapshot and the evidence it depends on.
 
 ```sh
 chipsim artifact verify RUN_ID --project ../my-chip
 chipsim artifact export RUN_ID --project ../my-chip --out ../evidence-bundle
-chipsim artifact import ../evidence-bundle --project ../another-project
 ```
 
-You can inspect the bundle offline. To rerun it, supply compatible tools and
-the locked dependencies. See [design projects and evidence](docs/DESIGN.md).
+To inspect the bundle offline in another existing project, run
+`chipsim artifact import ../evidence-bundle --project ../another-project`.
+To rerun it, supply compatible tools and the locked dependencies.
+See [design projects and evidence](docs/DESIGN.md).
 
 ### Go beyond the counter
 
@@ -216,8 +223,9 @@ The manufacturer reviews submissions separately.
 
 ## Coding agents
 
-Start with the project's `AGENTS.md` and the [agent quickstart](docs/AGENT_QUICKSTART.md).
-Bring your own model and provider. Choose the connection your agent supports.
+Read the project's `AGENTS.md` and the [agent quickstart](docs/AGENT_QUICKSTART.md).
+Use your own model and choose one connection. The shell example uses
+[`../my-chip` from the counter walkthrough](#run-the-counter).
 
 ### Shell
 
@@ -227,9 +235,9 @@ chipsim design guide rtl
 chipsim design status --project ../my-chip --target simulation
 ```
 
-The first command lists installed guides and examples. The second explains
-which files you need for RTL simulation. The last reports current checks and
-suggests what to do next. For other inputs, see [design recipes](docs/DESIGN_INPUTS.md).
+These commands list installed guides, explain which files RTL simulation
+needs and report current checks. See [design recipes](docs/DESIGN_INPUTS.md)
+for other inputs.
 
 ### MCP
 
@@ -254,10 +262,13 @@ covers editing, running jobs and inspecting evidence.
 
 ### Pi and prime-agent
 
-Install the [native extension](docs/AGENT_EXTENSIONS.md) with the command for your host.
+Choose the [native extension](docs/AGENT_EXTENSIONS.md) command for your host.
 
 ```sh
+# Pi
 pi install /absolute/path/to/chipsim
+
+# prime-agent
 prime-agent package install /absolute/path/to/chipsim
 ```
 
@@ -281,42 +292,44 @@ reports from the corresponding tools.
 
 ## RL curriculum progress
 
-**Inkling 2 Mini · 28 December 2026.** NoHalt recorded **80 of 100 planned
-updates accepted** in Phase 1. The model practices testing small logic
-expressions, revising answers after counterexamples and citing the simulation
-job that verified each answer.
+**Inkling 2 Mini** practices testing logic expressions, correcting errors
+and citing the simulation that verified each fix. As of 28 December 2026, the trainer
+had accepted **80 of 100 planned weight updates** for this phase.
 
-ChipSim's hardware curriculum has its own [readiness criteria](plan-temp.md#readiness-at-each-level).
-All [26 P0 development runs](extensions/rl/EVIDENCE.md) used scripted solutions
-on CPU. P0 model training and held-out evaluation are still pending.
+P0 is the first level of the hardware curriculum.
+Scripts completed [26 assignments](extensions/rl/EVIDENCE.md) on CPU to
+test the grader. Model training and evaluation on P0 are pending.
+See the [criteria for starting training and passing each level](plan-temp.md#readiness-at-each-level).
 
 | Level | Scope | Training readiness |
 | --- | --- | --- |
-| P0 · Foundations | 26 assignments across six circuits | Grader v2 awaits independent reproduction |
+| P0 · Foundations | 26 assignments across six circuits | A second operator must reproduce the grading results |
 | P1 · Digital engineering | Arbiters, pipelines, memory and buses | Planned |
 | P2 · Advanced hardware | DMA, firmware, clock crossings and formal verification | Planned |
 | P3 · System integration | CPU, peripherals, physical checks and release | Planned |
 
-Why repeat the grading checks? Six [faulty submissions](rl-foundations-audit.md#what-the-grader-missed)
-passed public simulation and earned full credit under the original grader.
+The first grader gave full credit to [six faulty designs](rl-foundations-audit.md#what-the-grader-missed).
 [Grader v2](extensions/rl/EVIDENCE.md#v2-grading) rejected all six and
-accepted six alternative correct implementations. A second operator still
-needs to reproduce these results on another machine.
+accepted six alternative correct designs.
 
-List the assignments or run the original scripted FIFO repair. The demo
-requires POSIX, Python 3.10+, Icarus Verilog and a new output directory.
+### Try a scripted repair
+
+From the `rl-env` checkout, list the P0 assignments or try the original
+first-in, first-out (FIFO) queue demo. The demo requires a POSIX shell,
+Python 3.10+ and Icarus Verilog. Choose a new output directory.
 
 ```sh
-chipsim rl curriculum list
-chipsim rl demo tmp/fifo-demo
+node scripts/chipsim.mjs rl curriculum list
+node scripts/chipsim.mjs rl demo tmp/fifo-demo
 ```
 
-The demo inspects a failing trace, repairs the RTL and submits it for
-independent grading. Expect six charged calls and reward 1. To reproduce the
-results, [run the P0 controls](docs/RL_ENVIRONMENT.md#run-the-controls)
-and [replay both FIFO controls](test/fixtures/rl-fifo-v1/README.md) on a clean machine.
-Keep the [operator runbook](documentation.md) private during an episode.
-Give the solver only its [task instructions](extensions/rl/agents.md).
+The queue repeats a word when the receiver pauses. The script inspects the
+trace, repairs the design and submits it to an independent grader. Expect
+six tool calls and a reward of 1. Both commands run without updating weights.
+
+Follow the [operator runbook](documentation.md) to reproduce the controls
+or connect a model. Give the model only the [instructions for its task](extensions/rl/agents.md)
+and the observations returned by the controller.
 
 ## Models and datasheets
 
@@ -332,10 +345,9 @@ chipsim --document tmp/csv-bank/source.csv --model tmp/csv-bank/session.json \
   --inputs examples/csv/stimulus.csv
 ```
 
-Press **6** to open the registers and step through ticks **3** and **4**.
-The input sets both low bits of `STATUS` to 1. Writing `0x01` then clears
-only the lowest bit, leaving `0x02`. This is the write-one-to-clear rule
-specified by `w1c` in the map.
+Press **6** for registers and **l** to step forward. At tick 3, `STATUS`
+becomes `0x03`. At tick 4, writing `0x01` clears only the lowest bit,
+leaving `0x02`. The map calls this rule `w1c` (write one to clear).
 
 The [CSV guide](docs/CSV_INPUTS.md) defines the columns and event order.
 For logic with state, use [behavior tables](docs/BEHAVIOR_TABLES.md) or

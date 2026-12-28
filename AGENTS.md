@@ -43,7 +43,7 @@ profiles and any private split snapshots out of optimizer inputs.
    `fifo-stall-v1` is development-only. Never train on these examples or
    change their flag. If asked for weight updates, report the missing training
    profile and the outstanding [acceptance gates](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates).
-   Preserve any existing NoHalt training run, model service and checkpoints.
+   Preserve active training runs, model services and checkpoints.
 5. Report source revision, transport, scripted or model-generated actions,
    assistance, calls, terminal outcome, reward, archive pin and optimizer
    update count. Clearly label skipped checks and missing dependencies.

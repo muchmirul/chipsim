@@ -1,4 +1,4 @@
-"""Read-only adapter for previously audited NoHalt simulate(expr?) rollout groups."""
+"""Validate archived simulate-v5 expression sessions without running the model."""
 
 import json
 import math
