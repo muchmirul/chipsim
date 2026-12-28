@@ -1,5 +1,29 @@
 # ChipSim behavior changes
 
+## Interrupt timer and P0 reproduction
+
+- Separate P0 modes could not test an entire repair cycle. Run
+  [timer integration](RL_ENVIRONMENT.md#timer-integration) with
+  `rl curriculum demo NEW_DIR --family timer --mode integrate`.
+  `extensions/rl/curriculum/timer.py` checks the program, first mismatch,
+  repair and regression. Public-only and correct fixtures replay through
+  `test_curriculum.py`. This profile is development-only.
+- A copied episode or replaced folder could misdirect an action. Curriculum
+  reset binds the active directory and top module. The native solver supplies
+  the episode ID on each step. `episode.py` seals the simulation result hash
+  and exports verified public logs with `replay --public NEW_FILE`. Tests
+  exercise stale jobs, foreign IDs, lost responses and private-file requests.
+- Worker timeouts and malformed output can look like bad RTL.
+  `curriculum/sandbox.py` reports infrastructure failures separately.
+  The controller quarantines uncertain launches, including recovery after
+  deadline. Fault-injection tests check null rewards without relaunch.
+- Operators can [repeat 78 comparisons](RL_ENVIRONMENT.md#reproduce-the-grader)
+  with `extensions/rl/reproduce.py` and compare scripted clients with
+  `parity.mjs`. `curriculum report` counts denied submissions and timer
+  false alarms. Split checks exclude public alternatives and timer lineage.
+  `freeze-pool` rejects paths outside the manifest directory, including
+  symlinks. The split tests cover each rejection.
+
 ## External processor compatibility
 
 - Operators preparing future firmware tasks can pipe provider declarations

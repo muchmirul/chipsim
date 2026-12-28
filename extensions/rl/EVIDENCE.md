@@ -1,5 +1,68 @@
 # P0 hardware controls
 
+## Timer integration
+
+**28 December 2026 · local CPU · scripted actions · zero optimizer updates.**
+Base commit `37fd132f1d9f76e86d181320c50b027b2d9e34eb` plus the local
+implementation recorded in [the reproduction lock](p0-lock.json).
+The grading run captured its source patch under SHA-256
+`3216436d66f7a87af6bea74c13408fbcea0614832709a38231f2ee6a007bb978`.
+Report SHA-256
+`aeff769573998b9b4b1bd7712472a7537205023fd47bc9aaf31eda1ecdf48542`.
+The same operator and machine ran the earlier controls. Independent sign-off
+remains open. No checkpoint, policy, hosted session or training data was used.
+
+The [pinned runner](../../docs/RL_ENVIRONMENT.md#reproduce-the-grader)
+matched **78 of 78** expected results. The 26 assignments took 128 actions.
+All six references and six correct alternatives passed. All 34 mutations
+had functional witnesses. Six additional public-pass submissions using
+mutations from that set earned zero on private checks. The original checkout
+also passed its 18 tests, the directed audit and qualification with reduced
+witnesses. The expanded Docker suite passed 26 tests, including the 6,000
+model schedule checks. Schedule coverage is finite.
+
+For [timer integration](../../docs/RL_ENVIRONMENT.md#timer-integration), the
+first divergence was IRQ at cycle 20, relative edge 16. A clear coincided with
+a new expiry. The original RTL incorrectly dropped IRQ. A repaired design and
+a partial-address implementation both passed public simulation. The private
+grader rejected the latter on bus error handling. The regression accepted
+the reference and alternative and detected the original defect. All three
+controls matched on offline and fresh execution replay.
+
+| Scripted scenario | Calls | Reward | Prime Agent 0.9.5 seconds | Pi 1.11.0 seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Counter repair | 6 | 1 | 2.70 | 2.44 |
+| P0 timer program | 4 | 1 | 1.87 | 1.68 |
+| Integrated repair | 7 | 1 | 2.84 | 2.68 |
+| Unchanged fault, then finish | 7 | 0 | 2.17 | 2.16 |
+| Public-only repair | 7 | 0 | 2.71 | 2.64 |
+
+Both JS loaders used seed 7, 12 calls and 300 seconds per curriculum
+episode. After mapping job, episode and submission IDs, observations and call
+budgets agreed. Nine deliberate simulation retries per loader returned the
+same receipts without additional charges. Neither loader had a denial,
+unsupported submission or infrastructure error in these five scripted cases.
+Each time is one controller duration during concurrent CPU tests. These
+observations cannot estimate model performance or compare client speed.
+
+The separate FIFO MCP controls earned 1 and 0 on each loader. An earlier Pi
+FIFO attempt stopped on a changed workbench plan and stale required checks
+during submission. It was retained as an infrastructure failure with null
+reward. A new run from a fixed source snapshot passed both controls.
+
+Replay the [pass](../../test/fixtures/rl-timer-v1/correct.json) and
+[rejected public pass](../../test/fixtures/rl-timer-v1/public-only.json)
+from the checkout with the Docker image installed. These public logs contain
+scripted solutions. Keep them away from solvers and learners.
+
+```bash
+CHIPSIM_RL_DOCKER=1 python3 -B extensions/rl/test_curriculum.py Isolated.test_public_fixtures -v
+```
+
+The private archives remain with the operator. Repeat the pinned controls on
+a second clean host before accepting the environment. The matched frozen-policy
+pilot, 156 development sessions, split approval and learner checks remain open.
+
 ## V2 grading
 
 **24 December 2026 · implementation `d7c09d9` · `p0-development-v2`**.

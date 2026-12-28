@@ -6,6 +6,14 @@
 
 Use [curriculum and readiness](plan-temp.md), [operator instructions](documentation.md), [episode contract](docs/RL_ENVIRONMENT.md) and [existing controls](extensions/rl/EVIDENCE.md) as the baseline. Record the exact commit and local diff for each test. Keep ChipSim main, the active expression trainer, its checkpoints and its evaluation rules unchanged.
 
+### Local implementation status
+
+See [28 December CPU evidence](extensions/rl/EVIDENCE.md#timer-integration).
+The local grader reproduced 78 expected results. The episode binding and
+isolation tests passed, and the separate timer profile passed scripted replay
+through Prime and Pi. Independent reproduction remains open. No frozen-model
+trial, training profile approval or optimizer update is claimed.
+
 ## 1. Build the environment
 
 ChipSim owns tasks, isolated execution, public observations and private grades. NoHalt owns agent adapters, sampling, learning, checkpoint recovery and independent model evaluation. Implement the following in order. Check off a row only when its evidence is recorded.

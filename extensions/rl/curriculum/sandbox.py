@@ -107,7 +107,7 @@ def run(pair):
         try:
             p=subprocess.run(args,stdin=subprocess.DEVNULL,capture_output=True,timeout=4)
         except subprocess.TimeoutExpired:
-            return {'error':phase+' time limit'}
+            raise RuntimeError(phase+' time limit')
         if p.returncode:
             if p.returncode<0 or phase!='compile':
                 raise RuntimeError('simulator stopped')
@@ -157,8 +157,6 @@ def simulate(image, cases):
                 + run.stderr[:200].decode(errors="replace")
             )
         results = json.loads(run.stdout)
-        if len(results) != len(cases):
-            raise Infrastructure("incomplete simulator batch")
         return results
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         raise Infrastructure("simulator unavailable") from exc
@@ -189,6 +187,8 @@ def decode(family, rows, raw):
         raise Infrastructure("incomplete cycle samples")
 
     def value(t):
+        if not re.fullmatch(r"[0-9A-Fa-fxXzZ]+", t):
+            raise Infrastructure("invalid simulator sample")
         return t.lower() if re.search("[xXzZ]", t) else int(t, 16)
 
     samples = [
@@ -215,8 +215,19 @@ class Engine:
         else:
             i = len(self.records)
             results = [item["raw"] for item in self.saved[i : i + len(cases)]]
-            if len(results) != len(cases):
+        if (
+            not isinstance(results, list)
+            or len(results) != len(cases)
+            or any(
+                not isinstance(r, dict)
+                or set(r) not in ({"raw"}, {"error"})
+                or not isinstance(next(iter(r.values())), str)
+                for r in results
+            )
+        ):
+            if self.saved is not None:
                 raise ValueError("missing archived case")
+            raise Infrastructure("incomplete simulator batch")
         records = [evaluate(family, s, r, raw) for (s, r), raw in zip(cases, results)]
         self.records.extend(records)
         return records

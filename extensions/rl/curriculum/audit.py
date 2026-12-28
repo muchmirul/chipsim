@@ -9,7 +9,7 @@ from chipsim_rl import fifo
 from chipsim_rl.episode import load, require, save
 from chipsim_rl.workbench import digest, revision, sha
 
-from .designs import DESIGNS, verification_design
+from .designs import DESIGNS, alternative, verification_design
 from .episode import replay
 
 TARGETS = {
@@ -33,6 +33,7 @@ def audit_split(records):
         for f in [None, *d.faults]
     }
     public.update(sha(text.encode()) for text in (fifo.reference(), fifo.faulty()))
+    public.update(sha(alternative(f).encode()) for f in DESIGNS)
     counts = {s: {} for s in ("development", "train", "held-out")}
     owners = {}
     unique = set()
@@ -70,7 +71,7 @@ def audit_split(records):
             require(
                 r["source"] not in public
                 and r["lineage"] != "fifo-stall-v1"
-                and not r["lineage"].startswith("p0-"),
+                and not r["lineage"].startswith(("p0-", "timer-integration-")),
                 "public development fixture",
             )
         group = counts[split]
@@ -91,7 +92,12 @@ def freeze_pool(manifest, destination):
     require(all(plan["counts"].values()), "need all three independent splits")
     snapshots = []
     for r in rows:
-        data = (manifest.parent / r["path"]).read_bytes()
+        path = (manifest.parent / r["path"]).resolve(strict=True)
+        require(
+            path.is_relative_to(manifest.parent.resolve()) and path.is_file(),
+            "source outside manifest directory",
+        )
+        data = path.read_bytes()
         require(sha(data) == r["source"], "source changed")
         snapshots.append(data)
     destination.mkdir(mode=0o700)
@@ -193,6 +199,7 @@ def report(entries):
                 "firstValid": [],
                 "detected": [],
                 "falseAlarms": 0,
+                "unsupportedSubmissions": 0,
             },
         )
         group[result["outcome"]] += 1
@@ -204,6 +211,8 @@ def report(entries):
         for i, e in enumerate(s["events"], 1):
             if "denied" in e["receipt"]["observation"]:
                 group["denied"] += 1
+                if e["request"]["action"].get("op") == "submit":
+                    group["unsupportedSubmissions"] += 1
             elif (
                 "infrastructure" not in e
                 and valid is None
@@ -211,6 +220,11 @@ def report(entries):
             ):
                 valid = i
         group["firstValid"].append(valid)
+        if s["initial"]["mode"] == "integrate" and "grading" in s:
+            w = s["grading"]["witness"]
+            group["falseAlarms"] += w["falseAlarms"]
+            if w["detected"]:
+                group["detected"] = ["ack-priority"]
         if s["initial"]["mode"] == "verify" and "grading" in s:
             w = s["grading"]["witness"]
             group["detected"] = sorted(set(group["detected"]) | set(w["detected"]))

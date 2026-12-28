@@ -8,7 +8,10 @@ checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
 Use `chipsim rl curriculum list` for the [P0 hardware assignments](RL_ENVIRONMENT.md#p0-curriculum).
 The original [FIFO repair episode](RL_ENVIRONMENT.md#fifo-repair-episodes) still runs with
 `chipsim rl demo NEW_FOLDER` over the local workbench or MCP. Read `chipsim://guide/rl`
-and give the solver only the instructions for its profile. Both profiles are development-only.
+and give the solver only the instructions for its profile. For a combined
+[interrupt timer episode](RL_ENVIRONMENT.md#timer-integration) use
+`chipsim rl curriculum demo NEW_FOLDER --family timer --mode integrate`.
+All profiles are development-only.
 
 For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
 

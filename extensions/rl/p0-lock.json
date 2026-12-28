@@ -1,0 +1,9 @@
+{
+  "pins": {
+    "image": "sha256:a04b1cba0b8cc361a1997486c4315068f052616d4a86d4db89ad2e8851366040",
+    "python": "3.12.3",
+    "implementation": "48d7176032bfcbac668ec3ee23f6307d20d2fff7a4e2ef8f4104ff6fce841187"
+  },
+  "manifest": "4385a6d0361621665711790d03c765df78b10620b81bd8846f5fcee518ec1f5c",
+  "runner": "8c5841c0d2e32c7fa326f15554627b2e87576c87bee0fcd7489be4af18e45fef"
+}

@@ -298,12 +298,15 @@ had accepted **80 of 100 planned weight updates** for this phase.
 
 P0 is the first level of the hardware curriculum.
 Scripts completed [26 assignments](extensions/rl/EVIDENCE.md) on CPU to
-test the grader. Model training and evaluation on P0 are pending.
+test the grader. The [timer integration exercise](docs/RL_ENVIRONMENT.md#timer-integration)
+now combines programming, diagnosis, RTL repair and regression testing in one
+episode. [Scripted Prime and Pi controls](extensions/rl/EVIDENCE.md#timer-integration)
+check the two tool adapters. Model training and evaluation on P0 are pending.
 See the [criteria for starting training and passing each level](plan-temp.md#readiness-at-each-level).
 
 | Level | Scope | Training readiness |
 | --- | --- | --- |
-| P0 · Foundations | 26 assignments across six circuits | A second operator must reproduce the grading results |
+| P0 · Foundations | 26 assignments across six circuits plus a separate timer exercise | A second operator must reproduce the grading results |
 | P1 · Digital engineering | Arbiters, pipelines, memory and buses | Planned |
 | P2 · Advanced hardware | DMA, firmware, clock crossings and formal verification | Planned |
 | P3 · System integration | CPU, peripherals, physical checks and release | Planned |

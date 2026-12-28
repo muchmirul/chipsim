@@ -28,6 +28,10 @@ They report `trainingEligible=false`. A separate trainer handles weight updates.
   [P0 setup](docs/RL_ENVIRONMENT.md#run-the-controls) to build the Docker
   image and try the timer. Use `rl curriculum` throughout. This profile
   uses `edit.artifact` for edits, including its own FIFO exercises.
+- **Timer integration.** Run the [three controls](docs/RL_ENVIRONMENT.md#timer-integration)
+  with `--family timer --mode integrate`. Give the solver only the timer
+  instructions. The [pinned reproduction](docs/RL_ENVIRONMENT.md#reproduce-the-grader)
+  covers the original P0 catalog separately.
 - **Processor compatibility.** The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
   checks projects generated on `main` for future firmware tasks. It returns
   a compatibility result without awarding a score.

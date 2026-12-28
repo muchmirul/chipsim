@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,10 +10,11 @@ from unittest.mock import patch
 
 from chipsim_rl.episode import load, persist
 from chipsim_rl.workbench import Infrastructure, digest, sha
+from curriculum import timer
 from curriculum.audit import action_mask, audit_split, freeze_pool, report
 from curriculum.coverage import coverage
-from curriculum.designs import DESIGNS, EXTRA_FAULTS, verification_design
-from curriculum.episode import demo, grade, replay, reset, step
+from curriculum.designs import DESIGNS, EXTRA_FAULTS, alternative, verification_design
+from curriculum.episode import demo, grade, replay, replay_actions, reset, step
 from curriculum.oracle import (
     IDLE,
     RESET,
@@ -47,6 +49,86 @@ class Fixture(unittest.TestCase):
 
 
 class Contracts(Fixture):
+    def test_timer_contract(self):
+        initial, repaired = timer.control("correct")
+        self.assertTrue(timer.editable(initial, False, timer.starter()))
+        self.assertFalse(timer.editable(repaired, False, timer.starter()))
+        self.assertTrue(timer.editable(repaired, True, initial))
+        for change in [
+            {"program": [[4, 0], [8, 3], [16, 1], [0, 3]]},
+            {"regression": [[0, 0, 0, 0, 0]]},
+            {"regression": [[1, 0, 0, 0, True]]},
+            {"regression": [[1, 0, 0, 0, 0]] * 65},
+            {"diagnosis": dict(repaired["diagnosis"], cycle=True)},
+            {"rtl": repaired["rtl"].replace("module dut", "module wrong")},
+            {
+                "rtl": repaired["rtl"].replace(
+                    "endmodule", '$readmemh("private", count); endmodule'
+                )
+            },
+        ]:
+            self.assertFalse(timer.editable(repaired | change, True, initial))
+        with self.assertRaisesRegex(ValueError, "unknown assignment"):
+            reset(self.folder, "counter", timer.MODE)
+
+    @patch("curriculum.episode.pins", return_value={"image": "dummy"})
+    def test_isolation_and_idempotence(self, _):
+        start = reset(self.folder, "timer", timer.MODE)
+        copied = self.root / "copy"
+        shutil.copytree(self.folder, copied)
+        with self.assertRaisesRegex(ValueError, "wrong episode directory"):
+            step(copied, {"op": "read"}, start["digest"], "r")
+        with self.assertRaisesRegex(ValueError, "wrong episode"):
+            step(self.folder, {"op": "read"}, start["digest"], "r", episode="other")
+        for path in ("../episode.json", "/etc/passwd", "grading", "private_seed"):
+            self.assertEqual(
+                self.act("read", path=path)["observation"],
+                {"denied": "outside action schema"},
+            )
+        self.assertEqual(
+            step(self.folder, {"op": "read"}, "0" * 64, "stale")["observation"],
+            {"denied": "stale digest"},
+        )
+        with self.assertRaisesRegex(ValueError, "conflicting request"):
+            step(self.folder, {"op": "read"}, start["digest"], "stale")
+        self.assertIsNone(grade(self.folder, cancel=True)["result"]["reward"])
+        self.assertEqual(load(self.folder)["result"]["calls"], 5)
+
+    @patch("curriculum.episode.pins", return_value={"image": "dummy"})
+    def test_uncertain_worker(self, _):
+        reset(self.folder, "timer", timer.MODE)
+        self.act("edit", artifact=timer.control("correct")[0])
+        with (
+            patch("curriculum.sandbox.simulate", side_effect=KeyboardInterrupt),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            self.act("simulate")
+        with patch(
+            "curriculum.sandbox.simulate", side_effect=AssertionError("relaunch")
+        ):
+            receipt = self.act("simulate")
+        self.assertEqual(receipt["phase"], "closed")
+        result = grade(self.folder)
+        self.assertEqual(result["result"]["outcome"], "infrastructure")
+        self.assertIsNone(result["result"]["reward"])
+        self.assertEqual(replay(self.folder, result["sha256"]), result)
+
+    @patch("curriculum.episode.pins", return_value={"image": "dummy"})
+    def test_worker_deadline(self, _):
+        reset(self.folder, "counter", "repair")
+        with (
+            patch("curriculum.sandbox.simulate", side_effect=KeyboardInterrupt),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            self.act("simulate")
+        state = load(self.folder)
+        state["started"] -= 400
+        persist(self.folder, state)
+        self.act("simulate")
+        result = grade(self.folder)
+        self.assertIsNone(result["result"]["reward"])
+        self.assertEqual(replay(self.folder, result["sha256"]), result)
+
     def test_timer(self):
         events = list(model("timer", timer_control()))[4:]
         self.assertEqual(
@@ -175,7 +257,11 @@ class Contracts(Fixture):
             audit_split(
                 [dict(rows[0], source=sha(DESIGNS["counter"].source().encode()))]
             )
+        with self.assertRaisesRegex(ValueError, "public development"):
+            audit_split([dict(rows[0], lineage=timer.PROFILE)])
         for family, extra in EXTRA_FAULTS.items():
+            with self.assertRaisesRegex(ValueError, "public development"):
+                audit_split([dict(rows[0], source=sha(alternative(family).encode()))])
             mutant = verification_design(family).source(next(iter(extra)))
             with self.assertRaisesRegex(ValueError, "public development"):
                 audit_split([dict(rows[0], source=sha(mutant.encode()))])
@@ -185,6 +271,14 @@ class Contracts(Fixture):
         p.write_text(json.dumps(rows))
         self.assertFalse(freeze_pool(p, self.folder)["trainingEligible"])
         self.assertEqual(len(list((self.folder / "train").glob("*.sv"))), 1)
+        with tempfile.TemporaryDirectory(dir=self.root.parent) as other:
+            outside = Path(other) / "outside.sv"
+            outside.write_bytes((self.root / "design0.sv").read_bytes())
+            (self.root / "link").symlink_to(outside)
+            p.write_text(json.dumps([dict(rows[0], path="link"), *rows[1:]]))
+            with self.assertRaisesRegex(ValueError, "outside manifest"):
+                freeze_pool(p, self.root / "escape")
+        p.write_text(json.dumps(rows))
         (self.root / "design0.sv").write_text("changed")
         with self.assertRaisesRegex(ValueError, "source changed"):
             freeze_pool(p, self.root / "changed")
@@ -241,6 +335,103 @@ class Contracts(Fixture):
     os.environ.get("CHIPSIM_RL_DOCKER") == "1", "opt-in isolated Icarus checks"
 )
 class Isolated(Fixture):
+    def test_public_fixtures(self):
+        fixtures = Path(__file__).resolve().parents[2] / "test/fixtures/rl-timer-v1"
+        for kind, reward in [("correct", 1), ("public-only", 0)]:
+            log = json.loads((fixtures / f"{kind}.json").read_bytes())
+            root = self.root / kind
+            start = reset(root, "timer", timer.MODE, 7, origin="replay", private_seed=7)
+            self.assertEqual(
+                log["initial"] | {"episode": start["episode"]}, load(root)["initial"]
+            )
+            replay_actions(root, log["events"])
+            result = grade(root)
+            self.assertEqual(result["result"]["reward"], reward)
+            self.assertEqual(
+                "verified" if reward else "private mismatch", result["result"]["reason"]
+            )
+            self.assertEqual(replay(root, result["sha256"]), result)
+
+    def test_integration_controls(self):
+        for kind, passed, reward in [
+            ("correct", True, 1),
+            ("broken", False, 0),
+            ("public-only", True, 0),
+        ]:
+            root = self.root / kind
+            result = demo(root, "timer", timer.MODE, 7, control=kind, private_seed=7)
+            state = load(root)
+            self.assertFalse(result["trainingEligible"])
+            self.assertEqual(result["result"]["reward"], reward)
+            self.assertEqual(state["simulation"]["passed"], passed)
+            self.assertEqual(
+                state["events"][3]["receipt"]["observation"]["samples"][-1]["observed"][
+                    "irq"
+                ],
+                0,
+            )
+            if passed:
+                witness = state["grading"]["witness"]
+                self.assertTrue(witness["detected"] and witness["diagnosis"])
+                self.assertEqual(witness["falseAlarms"], 0)
+                self.assertEqual(witness["repair"], bool(reward))
+            public = root / "log.json"
+            replay(root, result["sha256"], public=public)
+            log = json.loads(public.read_bytes())
+            self.assertEqual(len(log["events"]), 7)
+            for key in (
+                "private_seed",
+                "grading",
+                "pins",
+                "fault",
+                "records",
+                "revision",
+            ):
+                self.assertNotIn('"' + key + '"', public.read_text())
+            fresh = replay(root, result["sha256"], self.root / ("fresh-" + kind))
+            self.assertEqual(fresh["result"], result["result"])
+
+    def test_misdiagnosis_and_regression(self):
+        _, repair = timer.control("correct")
+        image = pins()["image"]
+        for changes, key, expected in [
+            ({"diagnosis": dict(repair["diagnosis"], cycle=16)}, "diagnosis", False),
+            ({"regression": [[*RESET, 0]]}, "detected", False),
+            ({"regression": [[*RESET, 1]]}, "falseAlarms", 2),
+        ]:
+            passed, witness, _ = timer.score(Engine(image), repair | changes, 7, True)
+            self.assertFalse(passed)
+            self.assertEqual(witness[key], expected)
+
+    def test_timer_submission_binding(self):
+        initial, repaired = timer.control("correct")
+        for kind in ("edit", "old-job", "foreign", "outage"):
+            self.folder = self.root / kind
+            reset(self.folder, "timer", timer.MODE)
+            self.act("edit", artifact=initial)
+            self.act("simulate")
+            self.assertIn("denied", self.act("edit", artifact=repaired)["observation"])
+            self.act("trace")
+            self.act("edit", artifact=repaired)
+            job = self.act("simulate")["observation"]["job"]
+            if kind == "edit":
+                foreign = job
+                self.act("edit", artifact=repaired)
+            if kind == "old-job":
+                self.act("simulate")
+            self.act(
+                "submit", job=foreign if kind == "foreign" else job, report="control"
+            )
+            with patch(
+                "curriculum.sandbox.simulate",
+                side_effect=Infrastructure("worker crash"),
+            ):
+                result = grade(self.folder)
+            self.assertEqual(
+                result["result"]["reward"], None if kind == "outage" else 0
+            )
+            self.assertEqual(replay(self.folder, result["sha256"]), result)
+
     def test_controls(self):
         for family, modes in catalog().items():
             for mode in modes:

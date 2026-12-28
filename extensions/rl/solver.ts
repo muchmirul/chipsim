@@ -33,10 +33,17 @@ export default function register(agent) {
       details: reply.result,
     };
   };
-  let route;
+  let route, episode;
   const instructions = async (signal) => {
     const start = await run(["instructions", folder], signal);
-    route = start.details.profile === "p0-development-v2" ? ["curriculum"] : [];
+    if (episode && episode !== start.details.episode)
+      throw new Error("Episode changed");
+    episode = start.details.episode;
+    route = ["p0-development-v2", "timer-integration-v1"].includes(
+      start.details.profile,
+    )
+      ? ["curriculum"]
+      : [];
     return start;
   };
   agent.registerTool({
@@ -69,6 +76,7 @@ export default function register(agent) {
           ...route,
           "step",
           folder,
+          ...(route.length ? ["--episode=" + episode] : []),
           "--digest=" + expected_digest,
           "--id=" + request_id,
           "--input",

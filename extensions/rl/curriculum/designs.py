@@ -309,3 +309,21 @@ EXTRA_FAULTS = {
 def verification_design(family):
     design = DESIGNS[family]
     return replace(design, faults=design.faults | EXTRA_FAULTS[family])
+
+
+ALTERNATIVES = {
+    "counter": ("count <= data;", "count <= data + 0;"),
+    "fsm": ("1: if (done)", "1: if (done == 1)"),
+    "buffer": ("head <= data;", "head <= {data[7:4],data[3:0]};"),
+    "fifo": ("words[back] <= data;", "words[back] <= data ^ 0;"),
+    "bank": ("addr > 12", "addr >= 13"),
+    "timer": ("addr > 20", "addr >= 21"),
+}
+
+
+def alternative(family):
+    source = DESIGNS[family].source()
+    old, new = ALTERNATIVES[family]
+    if source.count(old) != 1:
+        raise ValueError("alternative site changed")
+    return source.replace(old, new)

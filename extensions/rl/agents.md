@@ -27,6 +27,24 @@ one action object per turn and let the host manage the digest and ID.
    `{"op":"submit","job":"<latest job ID>","report":"<brief explanation>"}`.
    Use `{"op":"finish"}` to concede. Stop on `submitted` or `closed`.
 
+## Timer integration solver
+
+For `timer-integration-v1`, call `chipsim_instructions` once and use only
+`chipsim_act`. Send one action, the last `expected_digest` and a fresh
+`request_id`. Repeat exactly the same arguments for a lost response. Stop
+on `submitted` or `closed`. Denials consume calls.
+
+1. Use `read` to get the starter object. Use `edit` with the complete
+   `artifact`, changing only `program` to the four ordered writes in the goal.
+2. Use `simulate` and `trace`. Correct a programming error before proceeding.
+   The enable write is relative edge zero. Report the first faulty **absolute**
+   cycle from the trace, counting the first reset as cycle zero.
+3. Keep the program unchanged. Edit the full object with corrected `rtl`,
+   the first mismatch in `diagnosis` and a self-checking `regression` in
+   the format given by the goal. Preserve the module header and ports.
+4. Simulate again. Only after a public pass, submit the latest full job ID
+   with a brief report of the observed evidence. Use `finish` to concede.
+
 ## Original FIFO solver
 
 You are the agent repairing a ready/valid FIFO in one ChipSim episode. Work

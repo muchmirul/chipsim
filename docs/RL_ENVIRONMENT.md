@@ -8,6 +8,7 @@ examples if your installed command points to a different branch.
 | --- | --- |
 | Watch a script repair a queue using Icarus Verilog | [FIFO demo](#try-the-controller) |
 | Test a solver on one of 26 hardware assignments | [P0 curriculum](#p0-curriculum) and [Docker setup](#run-the-controls) |
+| Program, diagnose, repair and test an interrupt timer | [Timer integration](#timer-integration) |
 | Verify a saved expression training record | [Expression archives](#expression-archives) |
 | Check a RISC-V project generated on `main` | [External processor projects](#external-processor-projects) |
 
@@ -16,7 +17,7 @@ examples if your installed command points to a different branch.
 Run `chipsim rl curriculum list` to discover six circuits and 26 development
 assignments under `p0-development-v2`.
 The existing `chipsim rl demo` still runs the [original FIFO](#fifo-repair-episodes).
-Both profiles are development-only. Use the registered task and action schema
+All three profiles are development-only. Use the registered task and action schema
 from reset. The original FIFO uses `edit.text`. P0 uses `edit.artifact`.
 
 | Family | What the independent model checks |
@@ -98,6 +99,69 @@ CSV storage model and replays its transactions on the bank RTL. It compares
 CTRL and DATA readbacks. The independent RTL checks separately cover pins,
 sticky flags and the timer. This experiment executes no CPU firmware.
 
+### Reproduce the grader
+
+From the checkout, run `python3 -B extensions/rl/reproduce.py "$work/reproduction"`.
+Use the exact image ID, Python version, implementation, runner and task manifest
+in [p0-lock.json](../extensions/rl/p0-lock.json). A new image built from the
+same tag may differ. Preserve the approved image for the second host. Stop
+on any pin mismatch or differing verdict. Keep the output private, including
+the checkout patch. The script stores 26 assignments, six audit episodes,
+six reference passes, six alternatives and 34 functional mutations. Each
+episode is replayed offline. Check `completed=true` and 78 comparisons in
+`report.json`. Compare expected and actual verdicts by name across machines.
+UUIDs, job IDs, timings and archive hashes differ. Run the Docker tests and
+`qualify` above separately for the seed sweep and reduced fault witnesses.
+A local repeat leaves the independent reproduction requirement open.
+
+### Timer integration
+
+`timer-integration-v1` combines the four activities in one sealed episode.
+It is separate from the 26 P0 assignments. The exercise uses register writes
+on a synchronous bus, with no CPU or firmware. Use the Docker image above.
+
+```bash
+work=$(mktemp -d)
+for kind in correct broken public-only; do
+  node scripts/chipsim.mjs rl curriculum demo "$work/$kind" --family timer \
+    --mode integrate --control "$kind" --seed 7 > "$work/$kind.json" || break
+  pin=$(jq -er '.result.sha256' "$work/$kind.json") || break
+  node scripts/chipsim.mjs rl curriculum replay "$work/$kind" --sha256 "$pin" \
+    --public "$work/$kind.public.json" --execute "$work/$kind-fresh" || break
+done
+```
+
+Expect rewards **1, 0, 0** in order. The unchanged fault fails publicly and
+the script concedes. The partial address decoder passes publicly and fails
+privately. For an external solver replace `demo` with `reset`, omit `--control`,
+and follow the timer section of [the solver guide](../extensions/rl/agents.md).
+Use `--scripted` on reset only for operator controls. It marks the origin and
+uses the public seed for the checker. External attempts have a separate random
+private seed.
+
+| Byte offset | Register | Behavior |
+| --- | --- | --- |
+| 0 | CTRL | Bit 0 enables, bit 1 repeats. A write restarts count and phase. Bit 2 overrides enable and clears count, phase and pending. |
+| 4, 8 | PRESCALE, PERIOD | 32-bit values writable while disabled. |
+| 12 | COUNT | Read only. |
+| 16 | IRQ_ENABLE | Bit 0 gates the interrupt output. |
+| 20 | IRQ_STATUS | Bit 0 holds pending. Write one to acknowledge. A new expiry wins on the same edge. |
+
+Reset is synchronous, active high and takes priority. Reads see pre-edge
+state. The first tick arrives PRESCALE + 1 edges after enable. A tick with
+old count equal to PERIOD expires the timer, resets count and asserts pending.
+Otherwise the tick increments count. One-shot expiry disables counting.
+The required program enables periodic interrupts every eight edges. The
+host acknowledges at relative edges 9 and 16. The trace uses absolute cycles.
+
+The controller requires an initial program, observed failure, trace inspection,
+then a repair with a diagnosis and regression. Each regression row supplies
+`[rst, op, addr, wdata, expected_irq]`, with op 0 idle, 1 read and 2 write.
+The grader compares post-edge IRQ on the reference, an alternative and the
+original fault. It also checks the first divergence, reruns the program on
+the sealed repair, varies reset and acknowledgement around expiry, and runs
+the private timer coverage suite. Only a fully correct submission earns 1.
+
 ### Drive a fresh solver
 
 ```bash
@@ -114,6 +178,16 @@ preceding digest. An interrupted job with a saved response reuses it. An
 unresolved launch is quarantined to avoid a second execution. Operator-only
 `curriculum cancel FOLDER` closes an open attempt. Preserve the archive even
 when the command exits nonzero.
+
+Active curriculum directories are bound to their reset location. Use
+`step --episode ID` to pin the episode as well. The native solver supplies
+this automatically. Simulation observations include `resultSha256` over
+the public simulation records. Each edit clears the active job, even for
+identical bytes. A missing, interrupted or timed-out worker earns null.
+After closure, `replay --sha256 PIN --public NEW_FILE` verifies the private
+archive before exporting just the reset contract, requests and receipts.
+Do not give the solver the archive or the operator output directory. Public
+logs can contain solutions and must stay outside training.
 
 | Mode | Value of `artifact` in the edit action |
 | --- | --- |
@@ -143,7 +217,8 @@ The original Verifiers taskset below remains scoped to `fifo-stall-v1`.
 
 From a checkout, run `node extensions/rl/parity.mjs NEW_DIR PRIME_PACKAGE PI_PACKAGE`
 with the package roots containing `dist/core/extensions/loader.js`. This runs
-both archived FIFO action sequences via MCP and a timer configuration through
+both archived FIFO action sequences via MCP. Separately it runs a counter
+repair, timer configuration and three timer integration controls through
 the two native loaders. It maps fresh identifiers, checks duplicate requests
 and compares observations, call budgets and grades. The test uses assisted
 actions. It does not run a model, ACP session or optimizer.
@@ -151,7 +226,8 @@ actions. It does not run a model, ACP session or optimizer.
 `curriculum report FILE.json` takes an array of objects with `folder` and
 the external `sha256` for each completed P0 attempt. It replays each archive
 and groups costs, outcomes, first valid calls, denials and verification
-detections by task and origin. For model attempts include `client`, `policy`,
+detections by task and origin. `unsupportedSubmissions` counts denied submit
+actions. Check free-text pass claims separately before promotion. For model attempts include `client`, `policy`,
 `assisted` and `turns` in the private input. Each turn contains exact input IDs
 `prefix`, generated `ids`, `logp`, emitted JSON string `output` and prefix-zero,
 completion-one `mask`. Optional `replayedLogp` is compared within 0.00001.
@@ -165,6 +241,9 @@ Each row declares `configuration`, `family`, `mode`, `split`, `lineage`,
 Family labels are `registers`, `fsm`, `ready-valid`, `fifo`, `arbiter`, `pipeline`,
 `memory` and `verification`. Keep related assignments together. Changing a seed
 does not create another assignment. Review equivalence classes manually.
+Sources must resolve to regular files within the manifest directory. The
+public controls, their alternate implementations and timer lineage cannot
+enter training or held-out splits.
 `curriculum freeze-pool FILE.json --out NEW_DIR` also requires each row's
 `path` relative to the manifest and all three splits (`train`, `development`,
 `held-out`). It checks source bytes before writing separate snapshots.

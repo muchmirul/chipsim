@@ -62,6 +62,13 @@ def main():
     if args.command in ("instructions", "step", "grade", "cancel", "replay"):
         state = load(root)
         if args.command == "instructions":
+            if state["initial"].get("profile") in (
+                "p0-development-v2",
+                "timer-integration-v1",
+            ):
+                from curriculum.episode import check
+
+                check(state, root=root)
             return state["initial"]
         if state["initial"]["task"] != fifo.TASK:
             raise ValueError("use rl curriculum for P0 episodes")
