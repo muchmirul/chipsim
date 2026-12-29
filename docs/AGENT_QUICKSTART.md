@@ -22,8 +22,9 @@ resume commands with durable journals outside the project. [Lifecycle](CHIP_LIFE
 
 For an MCP-only chip-development loop, read [WORKBENCH_MCP.md](WORKBENCH_MCP.md): create/read/edit project text, fork candidates, validate targets, start durable jobs, inspect real failures, repair and export evidence. The original programmable fixture separates fixed hardware from two control images.
 
-Read this guide together with the working project's `AGENTS.md`. Use the installed
-`chipsim` command; in the checkout, `node scripts/chipsim.mjs` is equivalent.
+Read the working project's `AGENTS.md`. From `chipsim-rl-env` use
+`node scripts/chipsim.mjs` to select this branch explicitly. Check
+[the installation](AGENT_CONNECTIONS.md#select-the-checkout) before using `chipsim` on PATH.
 `chipsim agent help` returns command contracts and absolute paths to installed
 guides. Paths resolve from the command's working directory. Prepared projects
 contain a documentation snapshot; `agent context` does not refresh copied docs.

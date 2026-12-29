@@ -2,6 +2,11 @@
 
 ChipSim is a local TUI hardware behavior workbench. The terminal is the only interactive frontend; headless commands support coding agents, reproducible runs and terminal artifacts. Do not add a browser frontend, web server, HTML simulation, or web build toolchain. Keep the six supplied architecture examples usable, and make new document-backed models use the same inspection, waveform, and trace interface.
 
+Run the episode controller from `chipsim-rl-env`. The sibling directory
+`chipsim-main` contains the engineering harness and optional processor
+generator. Confirm the active branch and use its local Node CLI.
+[Work on both branches](docs/DEVELOPMENT.md#work-on-both-branches)
+
 ## When asked to train an agent on ChipSim
 
 Check the [branch status](README.md#rl-curriculum-progress) and
@@ -17,8 +22,8 @@ the solution, unrestricted MCP tools, archive and grader outside the solver cont
 
 The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
 checks separately generated projects and current run evidence for future
-firmware and subsystem tasks. The processor extension stays in its own
-checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
+firmware and subsystem tasks. Generate the project in `chipsim-main`, then run and verify
+the target from `chipsim-rl-env`. This check awards no reward and leaves P0–P3 readiness unchanged.
 
 For P0 hardware tasks run `node scripts/chipsim.mjs rl curriculum list` and
 follow the [P0 operator guide](docs/RL_ENVIRONMENT.md#p0-curriculum). Use the
@@ -137,11 +142,13 @@ paths and argument contracts rather than guessing flags or tool availability.
 Read [agent connections](docs/AGENT_CONNECTIONS.md) for transport selection.
 On MCP, confirm the bound root with `chipsim_project`. Use project preflight if
 the server advertises it for a known root or frozen sources. `workbench tools`
-discovers shared schemas. Native names use
-`chipsim_workbench_TOOL`, MCP names use `chipsim_TOOL` in one bound project.
+discovers shared schemas. Native `chipsim_workbench_TOOL` calls take a project path.
+MCP `chipsim_TOOL` uses the bound project or a workspace handle from
+`chipsim_workspace_projects`. These tools are for the operator.
 Compare the live MCP server's `serverVersion` and `toolInventorySha256` with
-`chipsim agent help` → `connections.mcp.expectedIdentity` for the intended
-installation. Use `connections.lifecycle` for the planner command, native tool,
+`connections.mcp.expectedIdentity` for a single project or
+`connections.mcp.workspace.expectedIdentity` for a workspace. Read those
+values from `node scripts/chipsim.mjs agent help` in this checkout. Use `connections.lifecycle` for the planner command, native tool,
 MCP tool and catalog URI. Reconnect to the same project to resume accepted jobs.
 The MCP tool list is not the complete CLI command list. Native tools invoke the
 packaged CLI through Node; do not run managed workers inside a host executable.

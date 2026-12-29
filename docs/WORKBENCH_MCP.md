@@ -3,7 +3,10 @@
 Use `chipsim rl curriculum list` for the [P0 hardware assignments](RL_ENVIRONMENT.md#p0-curriculum).
 The original [FIFO repair episode](RL_ENVIRONMENT.md#fifo-repair-episodes) still runs with
 `chipsim rl demo NEW_FOLDER` over the local workbench or MCP. Read `chipsim://guide/rl`
-and give the solver only the instructions for its profile. Both profiles are development-only.
+and give the solver only its profile instructions and public observations.
+For the [timer integration exercise](RL_ENVIRONMENT.md#timer-integration)
+use `--family timer --mode integrate` with `rl curriculum demo`.
+These profiles remain development-only.
 
 For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
 
@@ -26,6 +29,9 @@ optional proof recipe on installations that support it.
 On a workspace connection, call `chipsim_workspace_projects({})` first. Pass the selected handle as `project` to `chipsim_project` and subsequent project tools. On a single-project connection, call `chipsim_project({})`. Confirm the returned root before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. Read `chipsim://guide/lifecycle` for digital development and call `chipsim_workflow_plan` for the selected project. For one-file scoring read `chipsim://guide/evolution`. Use the separately registered Pi Durable connection for persistent search and goal tracking when requested.
 
 ### Check your connection's version
+
+This inventory belongs to `chipsim-rl-env`. To [select the checkout](AGENT_CONNECTIONS.md#select-the-checkout),
+check the script path and compare the fingerprint below with the live server.
 
 This guide describes ChipSim `1.0.0` with **61 MCP tools** in single-project mode and
 `toolInventorySha256` `1c4e02dbbf086881c2867bc5329c0e24ea757205d82a76886d8166fd477f1975`.

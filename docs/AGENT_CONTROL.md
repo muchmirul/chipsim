@@ -13,14 +13,20 @@ configured Pi Durable MCP when requested. See [EVOLUTION.md](EVOLUTION.md)
 for setup, scoring, reproduction and formal checks. [EVOLUTION_OBJECTIVES.md](EVOLUTION_OBJECTIVES.md)
 covers weighted workflows and their metric units.
 
+For a [hardware episode](RL_ENVIRONMENT.md), the operator controls the
+workbench and grader. Expose only the selected profile's actions and
+public observations to the solver. Keep full engineering tools outside
+the solver session.
+
 ## 1. Discover before acting
 
 Choose a transport with [AGENT_CONNECTIONS.md](AGENT_CONNECTIONS.md).
 `agent help.connections` describes current CLI, native-tool and optional MCP
 entry points without configuring hosts or probing availability. Native
-`chipsim_workbench_TOOL` calls take an explicit project; MCP `chipsim_TOOL` calls
-use one bound existing root. Workbench `project` discovers any project directory,
-including an empty one; `agent context` remains for models/prepared PDFs.
+`chipsim_workbench_TOOL` calls take a project path. Single-project MCP
+uses the bound root. Workspace MCP uses a handle from `chipsim_workspace_projects`.
+Workbench `project` discovers any project directory, including an empty one.
+Use `agent context` for models and prepared PDFs.
 Read [WORKBENCH_MCP.md](WORKBENCH_MCP.md) for shared file/CAS/candidate/job/evidence
 schemas. MCP exposes that family, not all CLI commands or the work journal.
 

@@ -1,5 +1,13 @@
 # ChipSim behavior changes
 
+## Working across branches
+
+Use `chipsim-rl-env` for episodes and `chipsim-main` for engineering.
+The [processor example](RL_ENVIRONMENT.md#external-processor-projects)
+now uses the sibling checkout for generation and the environment CLI
+for execution and verification. The task definitions and grader pins
+are unchanged.
+
 ## Operator checks for paired trials
 
 - [Three-seed reports](RL_ENVIRONMENT.md#three-seed-comparison) use

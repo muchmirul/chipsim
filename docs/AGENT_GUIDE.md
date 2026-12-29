@@ -2,8 +2,8 @@
 
 The [processor preflight](RL_ENVIRONMENT.md#external-processor-projects)
 checks separately generated projects and current run evidence for future
-firmware and subsystem tasks. The processor extension stays in its own
-checkout. This check awards no reward and leaves P0–P3 readiness unchanged.
+firmware and subsystem tasks. Generate the project in `chipsim-main`, then run and verify
+the target from `chipsim-rl-env`. This check awards no reward and leaves P0–P3 readiness unchanged.
 
 Use `chipsim rl curriculum list` for the [P0 hardware assignments](RL_ENVIRONMENT.md#p0-curriculum).
 The original [FIFO repair episode](RL_ENVIRONMENT.md#fifo-repair-episodes) still runs with
@@ -22,7 +22,7 @@ ChipSim is a local digital hardware workbench. It supports authoring and simulat
 ## Identify the installation and the task
 
 1. Read the target project's `AGENTS.md`. Identify the intended root, authoritative inputs, requested artifact and acceptance criteria. Inspect existing files and jobs before choosing a starter or creating files.
-2. On a shell, start with `chipsim agent help`, `chipsim design commands` and `chipsim workbench tools`. From a checkout, substitute `node /absolute/path/to/chipsim/scripts/chipsim.mjs` for `chipsim`. Use `chipsim design guide` to list available recipes and `chipsim agent doctor` to inspect model-workflow prerequisites. Read the current command help for each selected family.
+2. On a shell, start with `chipsim agent help`, `chipsim design commands` and `chipsim workbench tools`. From a checkout, substitute `node /absolute/path/to/chipsim-rl-env/scripts/chipsim.mjs` for `chipsim`. Use `chipsim design guide` to list available recipes and `chipsim agent doctor` to inspect model-workflow prerequisites. Read the current command help for each selected family.
 3. On a workspace MCP connection, start with `chipsim_workspace_projects({})`. Choose a handle for the intended root and pass it as `project` to each project tool, starting with `chipsim_project`. Compare the returned identity with `connections.mcp.workspace.expectedIdentity` in installed help. On a single-project connection, call `chipsim_project({})` and compare with `connections.mcp.expectedIdentity`. Use `tools/list` or read `chipsim://schema/tools` through `chipsim_resource_read`. Verify independently supplied project identity or frozen input hashes with `chipsim_project_preflight` when advertised. On older connections, compare the root and hashes returned by `file_read`. [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server) · [MCP playbook](WORKBENCH_MCP.md)
 4. On a native host, call `chipsim_command` with literal CLI arguments for discovery. The `chipsim_workbench_TOOL` tools take an explicit `project`. MCP `chipsim_TOOL` uses the selected workspace handle or the root bound at server launch. A PATH executable, a registered native extension and a running MCP server can come from different installations. Prepared projects carry copies of guides from the time they were created. [Native tools](AGENT_EXTENSIONS.md)
 

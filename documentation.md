@@ -54,13 +54,17 @@ for archived v1 results and start a new episode to test v2.
 
 ## 1. Check the checkout
 
-Run the shell blocks in Bash from the ChipSim repository root. Use the branch CLI
+Run the shell blocks in Bash from `chipsim-rl-env`. Use the branch CLI
 explicitly because an installed `chipsim` may point to a different revision.
+Only the [processor example](docs/RL_ENVIRONMENT.md#external-processor-projects)
+uses `../chipsim-main/scripts/chipsim.mjs` to generate a project.
+[Two-checkout setup](docs/DEVELOPMENT.md#work-on-both-branches)
 The native runner uses POSIX, Node 22.13+, Python 3.10+, Icarus Verilog and
 standard Python modules. The examples also use `jq`.
 
 ```bash
 git status --short --branch
+git worktree list
 git rev-parse HEAD
 node --version
 python3 --version

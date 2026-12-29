@@ -484,14 +484,14 @@ The lists declare supported combinations. Select one processor, bus and
 target. Pin any required architecture, ISA, ABI and trace with the optional
 `--architecture`, `--isa`, `--abi` and `--trace` flags.
 
-Run the following commands from the `rl-env` root. The example assumes
-a separate checkout of [`main`](https://github.com/muchmirul/chipsim/blob/main/docs/RISCV.md)
-at `../chipsim-riscv`. Set `PROVIDER` to that checkout's CLI if it lives
-elsewhere. The `compare` target needs the RISC-V compiler, objcopy, Icarus
-Verilog and Spike on `PATH`.
+Start in `chipsim-rl-env` with [both checkouts](DEVELOPMENT.md#work-on-both-branches)
+side by side. The [processor generator](https://github.com/muchmirul/chipsim/blob/main/docs/RISCV.md)
+runs from `chipsim-main`. If that checkout is elsewhere, set `PROVIDER`
+to its absolute CLI script path. The `compare` target needs the RISC-V
+compiler, objcopy, Icarus Verilog and Spike on `PATH`.
 
 ```sh
-PROVIDER=../chipsim-riscv/scripts/chipsim.mjs
+PROVIDER=../chipsim-main/scripts/chipsim.mjs
 BRIDGE=extensions/rl/processor-contract.mjs
 WORK=$(mktemp -d)
 node "$PROVIDER" riscv capabilities > "$WORK/provider.json"
@@ -502,7 +502,9 @@ node "$PROVIDER" riscv init "$WORK/soc" --bus apb
 
 A compatible declaration has `evidence=null`. Inspect the generated design,
 tool choices and command tasks before running them. Execute trusted projects
-using this checkout so the runtime fingerprint used for freshness matches.
+from `chipsim-rl-env` so the run and evidence check use the same runtime
+fingerprint. The optional `main` workbench integration report describes
+the generated files. It cannot supply the RL operator's run evidence.
 Capture the run ID from `job.run` in the result.
 
 ```sh

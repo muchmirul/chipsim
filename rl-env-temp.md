@@ -24,6 +24,15 @@ refer to the 28 December Notion ranking *ChipSim frontier research — RL
 environments, post-training and agent harnesses*. The dependencies below
 determine execution order.
 
+### Select the checkout
+
+Use [the two-checkout layout](docs/DEVELOPMENT.md#work-on-both-branches).
+The `chipsim-main` directory holds engineering tools. Run episodes and
+check grades from `chipsim-rl-env`. The two branches can advertise the
+same number of tools with different schemas. Verify each fingerprint
+before comparing clients. Keep the original experiment pins below.
+Results from the engineering harness do not advance training eligibility.
+
 ### Protect the existing model
 
 | Component | Baseline on 29 December | Change boundary |

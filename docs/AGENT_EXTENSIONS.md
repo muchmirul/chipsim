@@ -88,8 +88,8 @@ and [prime-agent extensions](https://github.com/PrimeIntellect-ai/prime-agent/bl
 Keep the checkout in a stable location, then use each host's native installer:
 
 ```sh
-pi install /absolute/path/to/chipsim
-prime-agent package install /absolute/path/to/chipsim
+pi install /absolute/path/to/chipsim-rl-env
+prime-agent package install /absolute/path/to/chipsim-rl-env
 ```
 
 These add the package to global settings (`~/.pi/agent/settings.json` and
@@ -103,12 +103,12 @@ Add `--local` for project scope instead: `.pi/settings.json` for Pi,
 To try one session without registration:
 
 ```sh
-pi -e /absolute/path/to/chipsim/extensions/chipsim.ts
-prime-agent -e /absolute/path/to/chipsim/extensions/chipsim.ts
+pi -e /absolute/path/to/chipsim-rl-env/extensions/chipsim.ts
+prime-agent -e /absolute/path/to/chipsim-rl-env/extensions/chipsim.ts
 ```
 
-Remove with `pi remove /absolute/path/to/chipsim` or
-`prime-agent package remove /absolute/path/to/chipsim`; add `--local` for a local
+Remove with `pi remove /absolute/path/to/chipsim-rl-env` or
+`prime-agent package remove /absolute/path/to/chipsim-rl-env`; add `--local` for a local
 registration. Avoid loading the same adapter through multiple routes.
 
 Node.js **22.13+** is required. Pi normally uses its own Node executable.

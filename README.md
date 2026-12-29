@@ -9,10 +9,10 @@ Protocol (MCP).
 [Design projects](#design-projects) · [Coding agents](#coding-agents) ·
 [Training progress](#rl-curriculum-progress) · [Models and datasheets](#models-and-datasheets)
 
-The `rl-env` branch includes reinforcement learning (RL) exercises for
-hardware design. [Inkling 2 Mini](#rl-curriculum-progress) completed its
-planned updates on small logic expressions. For RISC-V projects, use
-[main](https://github.com/muchmirul/chipsim/blob/main/docs/RISCV.md).
+Use `rl-env` for [hardware exercises and grading](documentation.md).
+[Inkling 2 Mini](#rl-curriculum-progress) completed its planned updates on
+small logic expressions. For the full engineering workbench and RISC-V
+projects, use [`main`](https://github.com/muchmirul/chipsim/tree/main).
 
 ## Quick start
 
@@ -20,10 +20,12 @@ Use **Node.js 22.13+** and a terminal at least **80 × 24**. The six built-in
 experiments run directly from the checkout with no extra dependencies.
 
 ```sh
-git clone --branch rl-env https://github.com/muchmirul/chipsim.git
-cd chipsim
+git clone --branch rl-env https://github.com/muchmirul/chipsim.git chipsim-rl-env
+cd chipsim-rl-env
 node scripts/chipsim.mjs --model pio
 ```
+
+For both branches on one machine, see [the two-checkout setup](docs/DEVELOPMENT.md#work-on-both-branches).
 
 ### Trace a missing acknowledgement
 
@@ -67,8 +69,9 @@ Switch to `--view flow --at 2` to inspect the first bit the receiver captured.
 
 ### Optional command-line installation
 
-The remaining examples use `chipsim` from the repository root. To run them
-without installing, substitute `node scripts/chipsim.mjs` for `chipsim`.
+The remaining examples use `chipsim`. From `chipsim-rl-env`, use
+`node scripts/chipsim.mjs` to run this branch directly. A global install
+can replace an existing `chipsim` command.
 
 ```sh
 npm install --global --prefix "$HOME/.local" --ignore-scripts "$PWD"
@@ -266,10 +269,10 @@ Choose the [native extension](docs/AGENT_EXTENSIONS.md) command for your host.
 
 ```sh
 # Pi
-pi install /absolute/path/to/chipsim
+pi install /absolute/path/to/chipsim-rl-env
 
 # prime-agent
-prime-agent package install /absolute/path/to/chipsim
+prime-agent package install /absolute/path/to/chipsim-rl-env
 ```
 
 Open `chipsim --agent /path/to/project` and press **8** to follow
