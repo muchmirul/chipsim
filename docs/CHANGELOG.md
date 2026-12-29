@@ -1,5 +1,23 @@
 # ChipSim behavior changes
 
+## Operator checks for paired trials
+
+- [Three-seed reports](RL_ENVIRONMENT.md#three-seed-comparison) use
+  `extensions/rl/trials.py` to freeze assignments separately from model
+  seeds. The previous report counted attempts only.
+  The new runner excludes them from repeatability rates. `test_trials.py`
+  covers duplicate, missing, interrupted and mismatched records.
+- Run `parity.mjs` with `--pilot` to compare 18 scripted controls through
+  Prime and Pi, including the full FIFO replacement after a stall.
+  The pilot is separate from the 156 development slots.
+- [Replay the original 26 archives](RL_ENVIRONMENT.md#reproduce-the-grader)
+  with `replay_audit.py` and a pinned private report. The runner stops on
+  divergence. Fresh controls and independent review remain separate.
+- [Private pair checks](RL_ENVIRONMENT.md#private-repair-candidates) in
+  `repair_pool.py` require a functional witness, a passing fix and passing
+  regressions before freezing. Source overlap and invalid traces are tested.
+  No training profile or grading rule changed.
+
 ## Interrupt timer and P0 reproduction
 
 - Separate P0 modes could not test an entire repair cycle. Run

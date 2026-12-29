@@ -10,8 +10,8 @@ Protocol (MCP).
 [Training progress](#rl-curriculum-progress) · [Models and datasheets](#models-and-datasheets)
 
 The `rl-env` branch includes reinforcement learning (RL) exercises for
-hardware design. [Inkling 2 Mini post-training](#rl-curriculum-progress)
-is underway on small logic expressions. For RISC-V projects, use
+hardware design. [Inkling 2 Mini](#rl-curriculum-progress) completed its
+planned updates on small logic expressions. For RISC-V projects, use
 [main](https://github.com/muchmirul/chipsim/blob/main/docs/RISCV.md).
 
 ## Quick start
@@ -293,16 +293,18 @@ reports from the corresponding tools.
 ## RL curriculum progress
 
 **Inkling 2 Mini** practices testing logic expressions, correcting errors
-and citing the simulation that verified each fix. As of 28 December 2026, the trainer
-had accepted **80 of 100 planned weight updates** for this phase.
+and citing the simulation that verified each fix. On 29 December 2026, the trainer
+completed **100 of 100 planned weight updates** for this phase.
 
 P0 is the first level of the hardware curriculum.
 Scripts completed [26 assignments](extensions/rl/EVIDENCE.md) on CPU to
 test the grader. The [timer integration exercise](docs/RL_ENVIRONMENT.md#timer-integration)
 now combines programming, diagnosis, RTL repair and regression testing in one
-episode. [Scripted Prime and Pi controls](extensions/rl/EVIDENCE.md#timer-integration)
-check the two tool adapters. Model training and evaluation on P0 are pending.
-See the [criteria for starting training and passing each level](plan-temp.md#readiness-at-each-level).
+episode. [Prime and Pi](extensions/rl/EVIDENCE.md#cross-branch-checks) each
+passed nine scripted attempts. Independent reproduction and model trials
+remain open.
+See the [cross-branch execution plan](rl-env-temp.md#cross-branch-execution-plan)
+and [criteria for starting training and passing each level](plan-temp.md#readiness-at-each-level).
 
 | Level | Scope | Training readiness |
 | --- | --- | --- |

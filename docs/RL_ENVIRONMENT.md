@@ -112,7 +112,14 @@ episode is replayed offline. Check `completed=true` and 78 comparisons in
 `report.json`. Compare expected and actual verdicts by name across machines.
 UUIDs, job IDs, timings and archive hashes differ. Run the Docker tests and
 `qualify` above separately for the seed sweep and reduced fault witnesses.
-A local repeat leaves the independent reproduction requirement open.
+With the original private report and its 26 episode directories, run
+`python3 -B extensions/rl/replay_audit.py ORIGINAL NEW_DIR`. It verifies
+the [published report digest](../extensions/rl/EVIDENCE.md#timer-integration)
+and checks each original archive offline and on fresh simulations. Stop
+at the first discrepancy. On a second clean CPU host, record the operator,
+revision, tool pins, verdicts, witnesses, wording review, timer and
+[FIFO controls](../test/fixtures/rl-fifo-v1/README.md), tamper tests and
+missing-tool behavior. A local repeat leaves independent sign-off open.
 
 ### Timer integration
 
@@ -217,8 +224,8 @@ The original Verifiers taskset below remains scoped to `fifo-stall-v1`.
 
 From a checkout, run `node extensions/rl/parity.mjs NEW_DIR PRIME_PACKAGE PI_PACKAGE`
 with the package roots containing `dist/core/extensions/loader.js`. This runs
-both archived FIFO action sequences via MCP. Separately it runs a counter
-repair, timer configuration and three timer integration controls through
+both archived FIFO action sequences via MCP. Separately it runs counter
+and FIFO repairs, timer configuration and three timer integration controls through
 the two native loaders. It maps fresh identifiers, checks duplicate requests
 and compares observations, call budgets and grades. The test uses assisted
 actions. It does not run a model, ACP session or optimizer.
@@ -235,6 +242,70 @@ The caller must supply independently recomputed probabilities. Preserve raw
 model requests and responses in the trainer. The report cannot attest to the
 model identity, tokenizer or optimizer state.
 
+### Three-seed comparison
+
+Use the operator-only [trial runner](../extensions/rl/trials.py). Keep plans,
+archive pins, retry logs, model turns and private reports outside the solver.
+The [scripted pilot](../extensions/rl/parity.mjs) exercises both installed
+clients on counter repair, a full FIFO replacement after a stall and timer
+integration. It runs 18 controls with fixed actions. The seed labels test
+pairing without sampling. The default parity command also covers the legacy
+MCP path and negative controls separately.
+
+```bash
+umask 077
+work=$(mktemp -d)
+node extensions/rl/parity.mjs "$work/pilot" PRIME_PACKAGE PI_PACKAGE --pilot
+jq '.groups.overall' "$work/pilot/report.json"
+python3 -B extensions/rl/test_trials.py
+```
+
+The pilot saves an example `config.json`. To prepare all 156 P0 slots use
+the commands below. Add `--pilot` to `freeze` for a separate pilot plan.
+Preserve the returned manifest digest and the operator code independently.
+An environment seed of 7 fixes the fault and public inputs. The plan draws
+one private seed per assignment and shares it across clients and attempts.
+Only the model sampling seed changes within each triple.
+
+```bash
+runner=extensions/rl/trials.py
+plan="$work/plan.json"
+python3 -B "$runner" freeze "$work/pilot/config.json" "$plan" > "$work/index.json"
+pin=$(jq -r .sha256 "$work/index.json")
+python3 -B "$runner" start "$plan" --pin "$pin" counter/repair/11/prime "$work/attempt"
+# After the host has completed and graded the planned attempts
+python3 -B "$runner" report "$plan" --pin "$pin" "$work/entries.json"
+```
+
+Give the solver only the public reset and restricted actions. Save each
+start's `binding` outside the episode. Grade with `chipsim rl curriculum grade`.
+For each recorded slot add one object to the entries array with `folder`,
+`binding`, the grade's external `sha256` and `retryIds` for repeated requests.
+Missing slots stay missing. Duplicate slots or episodes, changed pins and
+retries without a charged request are errors.
+
+Live runs wait for independent grader acceptance and NoHalt review. Freeze
+each arm separately. Replace the example's `arm` with `model` or `assisted`,
+supply SHA-256 values for `checkpoint`, `base`, `prompt` and `tools`, and
+include objects describing `decoding`, `retryPolicy` and `thresholds`.
+Use the returned `samplingSeed` in the host. Each model entry must also
+include that seed, `client`, `policy` (checkpoint digest), `assisted`,
+`turns` as above and an independently reviewed count of `unsupportedClaims`.
+The operator must verify actual inference settings and free text against host
+logs. These scripts verify episode replay and declared bindings only.
+
+Success rates use scored attempts. Any-of-three and all-three rates require
+three scored attempts per client. Missing pairs lack at least one archive.
+Excluded pairs include missing pairs, outages and cancellations. Costs sum
+all recorded attempts. A zero denominator gives null. The paired result
+shows Prime minus Pi over valid pairs and separately over complete triples.
+The latter uses a 95% percentile interval from 2,000 assignment resamples
+(seed 7), keeping all paired seeds together. Fewer than two complete
+assignments give no interval. Small samples and scripted controls provide
+no evidence for promotion.
+
+### Private repair candidates
+
 `curriculum audit-split FILE.json` checks a curator-provided array of assignments.
 Each row declares `configuration`, `family`, `mode`, `split`, `lineage`,
 `equivalence`, `faultFamily` and `source` (lowercase SHA-256 of the RTL bytes).
@@ -249,6 +320,19 @@ enter training or held-out splits.
 `held-out`). It checks source bytes before writing separate snapshots.
 Use only trusted private manifests. This creates an **ineligible candidate**
 for review. It supplies no private designs or permission to update weights.
+
+Before freezing, qualify private pairs using
+`python3 -B extensions/rl/repair_pool.py FILE.json NEW_REPORT.json`.
+Each private row also needs a P0 port `interface`, a relative fixed RTL
+path `repair`, a relative oracle JSON path `tests`, and their respective
+digests `fixedSha256` and `testsSha256`. The oracle supplies `target` and
+`regression` traces, each with one `inputs` array in port order and an
+`expected` signal object per cycle. Use independent expected values.
+Both revisions must compile and pass regressions. Only the original must
+fail the target with a known signal value. The report saves the first
+mismatch. The operator checks renamed RTL and repeated test suites.
+This finite screen cannot prove semantic independence. Keep all pair
+metadata, snapshots and traces private pending independent review.
 
 ## FIFO repair episodes
 

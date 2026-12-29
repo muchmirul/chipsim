@@ -15,7 +15,9 @@ They report `trainingEligible=false`. A separate trainer handles weight updates.
 | --- | --- |
 | Coding agent setting up the experiment | [AGENTS.md](AGENTS.md) and this runbook |
 | Model solving one episode | [Solver context](extensions/rl/agents.md), public reset result and its own step receipts |
-| Operator checking reproducibility | [Replay controls and expected results](test/fixtures/rl-fifo-v1/README.md) |
+| Operator checking reproducibility | [Pinned P0 grader](docs/RL_ENVIRONMENT.md#reproduce-the-grader) and [FIFO controls](test/fixtures/rl-fifo-v1/README.md) |
+| Operator comparing Prime and Pi | [Scripted pilot and three-seed report](docs/RL_ENVIRONMENT.md#three-seed-comparison) |
+| Curator checking private revisions | [Repair qualification and split checks](docs/RL_ENVIRONMENT.md#private-repair-candidates) |
 | Engineer connecting a learner | [Training handoff](#training-handoff) and [acceptance gates](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates) |
 
 ## Choose the exercise
@@ -45,11 +47,10 @@ for archived v1 results and start a new episode to test v2.
 
 > In the ChipSim `rl-env` checkout, read `AGENTS.md` and `documentation.md`.
 > Check the current task and eligibility. Run the CPU control and replay both
-> archived repairs. If a model client is configured for this experiment,
-> give it the FIFO instructions from `extensions/rl/agents.md` and run one fresh attempt with
-> 12 calls and 300 seconds. Keep the solution and grader private. Report
-> scripted and model results separately, including failures, exclusions and
-> replay pins. Explain what remains before the first eligible learner update.
+> archived repairs. For client checks, run the scripted Prime and Pi pilot.
+> Keep solutions, plans and grading inputs private. Report failures,
+> exclusions and replay pins. Live comparison waits for independent grader
+> acceptance and NoHalt checkpoint review.
 
 ## 1. Check the checkout
 

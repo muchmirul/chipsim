@@ -40,3 +40,17 @@ test(
       assert.doesNotMatch(stderr, /skipped/);
   },
 );
+
+test(
+  "frozen three-seed comparison and operator controls",
+  {
+    skip: process.platform === "win32",
+  },
+  async () => {
+    const file = fileURLToPath(
+      new URL("../extensions/rl/test_trials.py", import.meta.url),
+    );
+    const { stderr } = await promisify(execFile)("python3", ["-B", file, "-v"]);
+    assert.match(stderr, /\nOK\b/);
+  },
+);

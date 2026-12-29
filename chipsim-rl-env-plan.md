@@ -5,9 +5,10 @@ explains how to check the environment before using it for training.
 
 ## Implementation on `rl-env`
 
-**Inkling 2 Mini post-training is underway on logic expressions.** The
-[progress report](README.md#rl-curriculum-progress) tracks that work alongside
-the hardware exercises. The hardware tasks are currently for development.
+**Inkling 2 Mini completed 100 planned updates on logic expressions.**
+See the [progress report](README.md#rl-curriculum-progress) and the
+[cross-branch execution plan](rl-env-temp.md#cross-branch-execution-plan).
+The hardware tasks are currently for development.
 
 Two numbering systems appear in this plan.
 
@@ -26,8 +27,10 @@ The [episode controller](docs/RL_ENVIRONMENT.md) gives the solver a limited
 set of actions. It runs the original FIFO exercise through the local workbench
 or MCP. The Prime Verifiers adapter isolates submission and grading in Docker.
 Public FIFO simulation still runs on the controller host, so use an isolated
-worker for untrusted designs. Prime Agent and Pi agreed on scripted actions.
-Matched trials with a model remain open.
+worker for untrusted designs. Prime Agent and Pi agreed on all nine
+[scripted pairs](extensions/rl/EVIDENCE.md#cross-branch-checks). The
+[three-seed report](docs/RL_ENVIRONMENT.md#three-seed-comparison) keeps
+these controls separate from the 156 planned model attempts.
 
 ## Starting point
 

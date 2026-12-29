@@ -2,8 +2,9 @@
 
 The goal is to teach an agent to build hardware from a specification,
 program it, diagnose failures and verify the result. Start with logic and
-arithmetic, then introduce storage and clocked circuits. The first planned
-end-to-end project is a programmable interrupt timer.
+arithmetic, then introduce storage and clocked circuits. The first
+[end-to-end exercise](docs/RL_ENVIRONMENT.md#timer-integration) uses a
+programmable interrupt timer.
 
 See the [operator runbook](documentation.md) for runnable examples and the
 [environment plan](chipsim-rl-env-plan.md#execution-order-and-acceptance-gates)
@@ -18,14 +19,14 @@ timer. Scripts completed all 26 assignments in 128 actions. The
 and rejected [six designs that passed v1](rl-foundations-audit.md).
 A second operator still needs to reproduce the results.
 
-- Timer assignments A–E run on CPU. Compiled firmware and integration (F–G)
-  are planned. The 1,650 configurations and 13,200 trajectories below are
-  proposed targets.
+- Timer assignments A–E run on CPU. The integrated exercise uses register
+  writes. Compiling a driver and testing it with RTL (F–G) remain planned.
+  The 1,650 configurations and 13,200 trajectories below are proposed targets.
 - The [processor preflight](docs/RL_ENVIRONMENT.md#external-processor-projects)
   checks whether a project generated on `main` meets the requirements of a
   future exercise. It awards no reward.
 - All public profiles report `trainingEligible=false`. The
-  [Inkling 2 Mini experiment](README.md#rl-curriculum-progress) trains on
+  [Inkling 2 Mini experiment](README.md#rl-curriculum-progress) trained on
   logic expressions. Evaluation on the P0 hardware tasks is still pending.
 
 ## Readiness at each level
@@ -205,11 +206,16 @@ Eight fresh attempts per configuration would produce up to 13,200 trajectories i
 
 ## Order of execution
 
+Follow the [cross-branch execution plan](rl-env-temp.md#cross-branch-execution-plan)
+for the independent CPU audit and review of the private repair candidates.
+The live comparison requires an approved, frozen expression checkpoint.
+
 Development checks completed on the implementation branch are recorded
 separately from the acceptance gates.
 
 - [x] Rerun both original FIFO controls on the same host and validate the original Prime Verifiers taskset.
-- [x] Compare fixed actions through both installed JavaScript extension loaders, including duplicate requests.
+- [x] Run the [three-seed pilot](extensions/rl/EVIDENCE.md#cross-branch-checks) with scripted actions. Prime and Pi each passed nine attempts, including identical retries.
+- [x] Check three private repair pairs and freeze one candidate per split. Independent review is still required.
 - [x] Implement and test P0 references, witnessed defects, timer A–E, edge diagnostics, isolated execution, private split checks and scoring replay.
 - [x] Replay all 26 scripted P0 controls with a separately installed package on the same host.
 - [x] Version P0 grading, reject the six v1 false rewards, check 1,000 generated schedules per circuit and expose all 34 retained faults locally.

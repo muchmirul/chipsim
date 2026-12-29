@@ -1,5 +1,50 @@
 # P0 hardware controls
 
+## Cross-branch checks
+
+**29 December 2026 · local CPU · no model sampling or weight updates.**
+The grader ran from an archive of `2395f4aef8a2bd2800fd7ffe01d9d70c5d4a308f`.
+The operator tools in this change stay outside the [grader lock](p0-lock.json).
+The [reproduction](../../docs/RL_ENVIRONMENT.md#reproduce-the-grader) matched
+78/78 verdicts, with 34/34 functional witnesses at seed 7. Local report
+digest `f16f891c1fedd7e5a980a66c1b43b6bcb195d756c1021008191f898379fb075d`.
+All 26 original pinned successes replayed offline and with new simulations.
+The Docker suite passed all 26 tests, including three timer execution
+replays. The directed audit and two archived FIFO controls also passed.
+The private CPU kit contains the original episodes, pinned source, simulator
+and verification commands. A second machine and operator are still required.
+
+The [three-seed pilot](../../docs/RL_ENVIRONMENT.md#three-seed-comparison)
+used Prime Agent 0.9.5 and Pi 1.11.0. Both executed the same scripted
+counter, stalled FIFO and integrated timer repairs. Each completed nine
+attempts, 57 calls and 18 identical simulation retries. All nine pairs
+matched with zero denials, missing attempts or exclusions. The environment
+seed was 7, the three pairing labels were 11, 22 and 33, and each attempt
+allowed 12 calls and 300 seconds. Pilot manifest digest
+`21eb1eec4c9d04037a80f88a7b64e27a90347522f6bddb0b723543ed381cfa57`.
+A separate run matched eight scenarios per client, including the two
+legacy MCP sequences and rejected public-only repairs. These controls test
+tool behavior. The 156 model attempts have not started.
+
+Three newly authored [private RTL pairs](../../docs/RL_ENVIRONMENT.md#private-repair-candidates)
+passed local qualification twice with identical traces. Each original
+failed its target, each repair passed, and both revisions passed their
+regression. An inserted cross-split copy with different source bytes was
+rejected. The split audit and freeze produced one candidate per split.
+No public task was reused as a private repair. Shared port conventions,
+semantic overlap and test independence still need independent review.
+The pool remains ineligible.
+
+The shared workbench controls ran in a separate checkout of `main`
+at `684ee5f2f630a30b1667c3d077d8066acd924e20` plus the new tests.
+The same 400 ms task timed out at 100 ms and completed at 10 seconds.
+Two concurrent retries after a worker crash launched one generation.
+A source edit made the recovered pass stale. The edited target failed.
+Removing FIFO replacement readiness after a stall reproduced the same
+cycle 13 handshake failure and partial waveform twice. Restoring the
+design passed. These tests exercise the workbench and HDL runner.
+The restricted P0 solver and its scoring path are unchanged.
+
 ## Timer integration
 
 **28 December 2026 · local CPU · scripted actions · zero optimizer updates.**
