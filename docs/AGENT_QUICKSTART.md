@@ -20,10 +20,16 @@ Use `workflow_status` for persisted job and manufacturing state. The official
 `extensions/mcp/workflow.mjs` helper provides preparation, run, delivery, and
 resume commands with durable journals outside the project. [Lifecycle](CHIP_LIFECYCLE.md) · [MCP connection check](AGENT_CONNECTIONS.md#check-the-running-mcp-server) · [Manufacturing](MANUFACTURING.md)
 
+For a smaller list, run `chipsim workbench tools --focus repair` or pass
+`focus` to `workflow_plan`. Use [the returned call](WORKBENCH_MCP.md#follow-a-planner-action)
+on the same connection. On reconnect, look up `job_status` by the original
+request ID. For a failed job, add `diagnose: true` to find the evidence.
+
 For an MCP-only chip-development loop, read [WORKBENCH_MCP.md](WORKBENCH_MCP.md): create/read/edit project text, fork candidates, validate targets, start durable jobs, inspect real failures, repair and export evidence. The original programmable fixture separates fixed hardware from two control images.
 
-Read this guide together with the working project's `AGENTS.md`. Use the installed
-`chipsim` command; in the checkout, `node scripts/chipsim.mjs` is equivalent.
+Read the working project's `AGENTS.md`. From `chipsim-main` use
+`node scripts/chipsim.mjs` to select this branch explicitly. Check
+[the installation](AGENT_CONNECTIONS.md#select-the-checkout) before using `chipsim` on PATH.
 `chipsim agent help` returns command contracts and absolute paths to installed
 guides. Paths resolve from the command's working directory. Prepared projects
 contain a documentation snapshot; `agent context` does not refresh copied docs.

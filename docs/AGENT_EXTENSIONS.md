@@ -8,7 +8,10 @@ The shared text-first services are also registered as `chipsim_workbench_TOOL` (
 
 Call `chipsim_help` and read `connections.lifecycle` for the native planner. For
 example, `chipsim_workbench_workflow_plan({project:"/absolute/project",goal:"timing"})`
-selects the timing scope. Read stage URIs with `chipsim_workbench_resource_read`
+selects the timing scope. For a version 1 planner action, invoke `call.tool`
+with `call.arguments` and any approved inputs named in `needs`. The native
+call already contains the project path and `chipsim_workbench_` prefix.
+Read stage URIs with `chipsim_workbench_resource_read`
 using the same `project`. If the running host lacks the named tool, compare the
 registered extension with the intended installation and reload it before use.
 [Digital chip lifecycle](CHIP_LIFECYCLE.md) · [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
@@ -83,13 +86,17 @@ TypeBox; ChipSim has no npm runtime dependencies. Primary references:
 [Pi extensions](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md)
 and [prime-agent extensions](https://github.com/PrimeIntellect-ai/prime-agent/blob/main/packages/coding-agent/docs/extensions.md).
 
+The [cross-client checks](AGENT_HARNESS_PLAN.md#local-results) exercised
+the installed Pi 1.11.0 and Prime Agent 0.9.5 native loaders. Prime Agent
+0.10.0 used its separate [MCP client](AGENT_CONNECTIONS.md#verified-prime-agent-010-python-client).
+
 ## Install across all projects
 
 Keep the checkout in a stable location, then use each host's native installer:
 
 ```sh
-pi install /absolute/path/to/chipsim
-prime-agent package install /absolute/path/to/chipsim
+pi install /absolute/path/to/chipsim-main
+prime-agent package install /absolute/path/to/chipsim-main
 ```
 
 These add the package to global settings (`~/.pi/agent/settings.json` and
@@ -103,12 +110,12 @@ Add `--local` for project scope instead: `.pi/settings.json` for Pi,
 To try one session without registration:
 
 ```sh
-pi -e /absolute/path/to/chipsim/extensions/chipsim.ts
-prime-agent -e /absolute/path/to/chipsim/extensions/chipsim.ts
+pi -e /absolute/path/to/chipsim-main/extensions/chipsim.ts
+prime-agent -e /absolute/path/to/chipsim-main/extensions/chipsim.ts
 ```
 
-Remove with `pi remove /absolute/path/to/chipsim` or
-`prime-agent package remove /absolute/path/to/chipsim`; add `--local` for a local
+Remove with `pi remove /absolute/path/to/chipsim-main` or
+`prime-agent package remove /absolute/path/to/chipsim-main`; add `--local` for a local
 registration. Avoid loading the same adapter through multiple routes.
 
 Node.js **22.13+** is required. Pi normally uses its own Node executable.

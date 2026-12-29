@@ -11,6 +11,24 @@ viewer. ChipSim does not supply an LLM, configure a provider or start agent turn
 | Pi / prime-agent extension | `extensions/chipsim.ts`                         | Named tools, the general `chipsim_command`, snapshots and `/chipsim` terminal handoff.           |
 | MCP client                 | `chipsim mcp --project /absolute/project`       | The shared workbench tool family over stdio, including file edits without host filesystem tools. |
 
+## Select the checkout
+
+These examples use `chipsim-main` on `main`. Run the following commands
+from the checkout to find its launch path and expected MCP identity.
+
+```sh
+git branch --show-current
+node scripts/chipsim.mjs agent help
+```
+
+Use `connections.mcp.explicitLaunch` for the server and replace `PROJECT`
+with the design directory. The checkout path selects the tool version.
+The project path selects the source files and jobs. After a move, update
+any saved script or native extension paths and reload the client. Two
+branches can report the same version and tool count with different
+schemas. Compare the fingerprint for the selected connection.
+[Work on both branches](DEVELOPMENT.md#work-on-both-branches)
+
 ## Two direct connections from any local MCP client
 
 Register `chipsim mcp --project /absolute/project` for hardware and evidence tools. Register `pi-durable-mcp` separately if the user has configured the Pi Durable goal service. Both are standard local stdio descriptors. Use `command -v chipsim` and `pi-durable-mcp --print-command` for absolute paths. Each client discovers tools from the two registered servers.
@@ -42,7 +60,7 @@ chipsim design commands
 `examples` paths. `connections` describes commands, native workbench tool names,
 snapshot source fields and MCP setup; it does not probe availability or mutate
 client settings. In an uninstalled checkout use
-`node /absolute/chipsim/scripts/chipsim.mjs` in place of `chipsim`.
+`node /absolute/chipsim-main/scripts/chipsim.mjs` in place of `chipsim`.
 `connections.lifecycle` identifies the goal planner for CLI, native tools and
 MCP, plus its guide. Check the running server against
 `connections.mcp.workspace.expectedIdentity` in workspace mode or
@@ -65,8 +83,8 @@ extension API. For Rust prime-agent 0.10, use the MCP setup below.
 Use the host's installer only when installation is requested:
 
 ```sh
-pi install /absolute/path/to/chipsim
-prime-agent package install /absolute/path/to/chipsim
+pi install /absolute/path/to/chipsim-main
+prime-agent package install /absolute/path/to/chipsim-main
 ```
 
 Restart/reload through the host's supported mechanism. See
@@ -123,7 +141,7 @@ Supply this process descriptor in your client's supported MCP configuration:
 
 ```json
 {
-  "command": "/absolute/path/to/chipsim",
+  "command": "/absolute/path/to/bin/chipsim",
   "args": ["mcp", "--project", "/absolute/existing/project"]
 }
 ```
@@ -142,9 +160,9 @@ For ordinary Pi, Codex CLI and Rust prime-agent, register the stdio server with 
 paths (replace the three paths for your installation):
 
 ```sh
-pi mcp add chipsim -- /absolute/node /absolute/chipsim/scripts/chipsim.mjs mcp --project /absolute/project
-codex mcp add chipsim -- /absolute/node /absolute/chipsim/scripts/chipsim.mjs mcp --project /absolute/project
-prime-agent mcp add chipsim -- /absolute/node /absolute/chipsim/scripts/chipsim.mjs mcp --project /absolute/project
+pi mcp add chipsim -- /absolute/node /absolute/chipsim-main/scripts/chipsim.mjs mcp --project /absolute/project
+codex mcp add chipsim -- /absolute/node /absolute/chipsim-main/scripts/chipsim.mjs mcp --project /absolute/project
+prime-agent mcp add chipsim -- /absolute/node /absolute/chipsim-main/scripts/chipsim.mjs mcp --project /absolute/project
 codex mcp list
 pi mcp list
 prime-agent mcp get chipsim
@@ -175,9 +193,9 @@ tools = await mcp.list_tools("chipsim")
 guide = await mcp.call_tool("chipsim", "chipsim_resource_read", {
     "uri": "chipsim://guide/connections"
 })
-# Use {} for both calls on a single-project connection.
-workspace = await mcp.call_tool("chipsim", "chipsim_workspace_projects", {})
-selection = {"project": "PROJECT_HANDLE"}
+# Single-project server. For a workspace, list chipsim_workspace_projects
+# first and replace this with {"project": "PROJECT_HANDLE"}.
+selection = {}
 project = await mcp.call_tool("chipsim", "chipsim_project", selection)
 catalog = await mcp.call_tool("chipsim", "chipsim_workflow_plan", selection)
 ```
@@ -189,12 +207,13 @@ This returns the same allowlisted resource content as `resources/read`, inside
 
 ### Verified prime-agent 0.10 Python client
 
-The Rust prime-agent **0.10.0** Python client acceptance records the tool count
-and fingerprint it verified. It exercised tools-only guide access, structured
-results, CAS errors, isolated projects, managed execution, reload and request
-replay, and verified binary retrieval. [Host compatibility acceptance](prime-agent-mcp-acceptance.json)
-This verifies the installed `rlm.mcp` client with isolated host-config replies;
-it does not start a model turn or claim an end-to-end Rust daemon/UI test.
+The [61-tool acceptance record](prime-agent-mcp-acceptance-61.json) covers
+the installed `rlm.mcp` client in Prime Agent **0.10.0**. It checked
+schemas, guide access, structured results, conflicting edits, isolated
+projects, managed execution, request replay after reload and binary retrieval.
+Host configuration came from an isolated test. Model turns and the daemon
+UI were outside its scope. The [earlier record](prime-agent-mcp-acceptance.json)
+covers the historical 40-tool inventory.
 
 Prime-agent raises `rlm.mcp_base.McpToolError` when ChipSim returns `isError`.
 Successful calls return the structured envelope directly; do not apply
@@ -216,7 +235,7 @@ For a custom manufacturing cache, configure an explicit environment reference
 
 ```sh
 export CHIPSIM_MANUFACTURING_CACHE=/absolute/cache
-prime-agent mcp add chipsim-cache --env CHIPSIM_MANUFACTURING_CACHE=CHIPSIM_MANUFACTURING_CACHE -- /absolute/node /absolute/chipsim/scripts/chipsim.mjs mcp --project /absolute/project
+prime-agent mcp add chipsim-cache --env CHIPSIM_MANUFACTURING_CACHE=CHIPSIM_MANUFACTURING_CACHE -- /absolute/node /absolute/chipsim-main/scripts/chipsim.mjs mcp --project /absolute/project
 ```
 
 Without this override ChipSim uses its ordinary per-user cache. The referenced

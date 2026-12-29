@@ -4,7 +4,7 @@ The first manufacturing profile is `tinytapeout-ihp-v1`, an explicitly pinned
 Tiny Tapeout IHP digital flow. It passed the complete cold-cache MCP acceptance
 workflow, including retrieval and extracted-archive precheck. The recorded
 profile digest, runtime identity, run IDs, check IDs and archive hashes are in
-[the native acceptance record](manufacturing-acceptance.json). New or changed
+[the native acceptance record](../../docs/manufacturing-acceptance.json). New or changed
 profiles remain `candidate` until matching native acceptance is recorded. Each
 project must independently satisfy its release checks; manufacturer acceptance
 remains external.

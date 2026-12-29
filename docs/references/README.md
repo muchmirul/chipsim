@@ -6,7 +6,7 @@ These are third-party documents with publisher-specific terms. The
 [per-document licensing review](../licensing/reference-documents.json) identifies
 notice pages and unresolved redistribution decisions for every pinned PDF.
 Follow [private reference setup](../LOCAL_REFERENCES.md). Public downloads and unchanged bytes do not establish permission to mirror them;
-see [publication actions](../LICENSING.md#vendor-documents-publication-actions).
+see [why vendor references are external](../LICENSING.md#why-vendor-references-are-external).
 
 | Chip / family                                          | Current simulation                                                                                                 | Native programming                                                                                   | Missing downloads                  |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ---------------------------------- |

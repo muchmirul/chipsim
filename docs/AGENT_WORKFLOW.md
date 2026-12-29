@@ -1,5 +1,10 @@
 # ChipSim as a coding-agent tool
 
+On `main`, use [focused discovery](WORKBENCH_MCP.md#follow-a-planner-action)
+to find operations for a task. Choose `inspect`, `repair`, `verify`,
+`integrate` or `release`. For validation across clients, see the
+[public harness cases](AGENT_HARNESS_PLAN.md#repeat-the-checks).
+
 For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
 
 Use the [ChipSim agent guide](AGENT_GUIDE.md) to choose a workflow and the [connection guide](AGENT_CONNECTIONS.md) to choose a transport.
@@ -91,17 +96,18 @@ Use Node.js 22.13+; PDF preparation additionally needs Poppler (`pdfinfo`,
 `pdftotext`). RTL/project discovery does not require a PDF. From a local checkout:
 
 ```sh
-npm install --global --ignore-scripts /absolute/path/to/chipsim
+npm install --global --ignore-scripts /absolute/path/to/chipsim-main
 chipsim agent doctor
 chipsim agent help
 ```
 
-Clone the source from [GitHub](https://github.com/muchmirul/chipsim) and install
-from that checkout; this is not an npm registry release. A user-writable prefix
-avoids administrator installation:
+Use the [`main` checkout](../README.md#quick-start) for this guide.
+If you keep [both branches](DEVELOPMENT.md#work-on-both-branches), use
+their Node entry points to avoid replacing a shared command. For a
+user-writable installation, select a prefix under your home directory.
 
 ```sh
-npm install --global --prefix "$HOME/.local" --ignore-scripts /absolute/path/to/chipsim
+npm install --global --prefix "$HOME/.local" --ignore-scripts /absolute/path/to/chipsim-main
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
@@ -112,7 +118,7 @@ license notices; it contains no vendor PDFs, extracted manuals or npm runtime
 dependencies/lifecycle install scripts. Use [private reference setup](LOCAL_REFERENCES.md)
 for PDF-based work. The existing source hash/page checks remain mandatory.
 
-Without installing, use `node /absolute/path/to/chipsim/scripts/chipsim.mjs agent …`
+Without installing, use `node /absolute/path/to/chipsim-main/scripts/chipsim.mjs agent …`
 or `npm run --silent agent -- …` from the repository. Ordinary `npm run` adds npm
 headers; use `--silent` when parsing stdout as JSON.
 

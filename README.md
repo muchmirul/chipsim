@@ -1,12 +1,16 @@
 # ChipSim
 
-ChipSim is a terminal workbench for digital hardware. Simulate a circuit,
-trace a signal back to the RTL that drove it, and compare a fix against the
-original run. Coding agents can run the same checks through the CLI or MCP.
+ChipSim is a terminal workbench for digital hardware. Simulate a circuit
+and trace signal changes back to Verilog or VHDL source. Coding agents can
+run the same checks from the command line or through the Model Context
+Protocol (MCP).
 
 [Quick start](#quick-start) · [HDL debugging](#run-and-debug-hdl) ·
 [Design projects](#design-projects) · [RISC-V](#risc-v-projects) ·
 [Coding agents](#coding-agents) · [Models and datasheets](#models-and-datasheets)
+
+Use `main` for chip design, simulation, verification and agent tools.
+For hardware training exercises, see the [`rl-env` branch](https://github.com/muchmirul/chipsim/tree/rl-env#rl-curriculum-progress).
 
 ## Quick start
 
@@ -14,20 +18,23 @@ Use **Node.js 22.13+** and a terminal at least **80 × 24**. The six built-in
 experiments run directly from the checkout with no extra dependencies.
 
 ```sh
-git clone https://github.com/muchmirul/chipsim.git
-cd chipsim
+git clone --branch main https://github.com/muchmirul/chipsim.git chipsim-main
+cd chipsim-main
 node scripts/chipsim.mjs --model pio
 ```
 
+For both branches on one machine, see [the two-checkout setup](docs/DEVELOPMENT.md#work-on-both-branches).
+
 ### Trace a missing acknowledgement
 
-The PIO example sends eight bits and waits for an acknowledgement (ACK).
+The programmable I/O (PIO) example sends eight bits and waits for an
+acknowledgement (ACK). Compare a successful transfer with one that times out.
 
-1. Press **Space** to play the default transfer. It finishes at tick **35**.
-2. Press **Y** to save that run as the reference.
-3. Press **p** and change ACK to `missing`.
-4. Press **D** to compare. At tick **35** the original transfer succeeds
-   while the new one keeps waiting. It times out at tick **40**.
+1. Press **Space** to play the transfer. It succeeds at tick **35**.
+2. Press **Y** to capture the reference.
+3. Press **p**, select **ACK** and choose `missing`.
+4. Press **D** to compare. At tick **35** the new run is still waiting.
+   It times out at tick **40**.
 
 ![PIO waveforms and register values at the selected tick](docs/screenshots/waveforms.png)
 
@@ -40,16 +47,15 @@ The PIO example sends eight bits and waits for an acknowledgement (ACK).
 | Save a session or export CSV, JSON or VCD | `S` or `x` |
 | Show help or quit | `?` or `q` |
 
-The PIO, PRU, FlexIO, PSoC UDB, XMOS and eTPU examples teach transfer
-mechanisms. Each tick represents one model step. Even when a VCD export
-labels ticks as 1 ns, the model makes no prediction about physical timing.
-See [visual inspection](docs/VISUALIZATION.md) and [terminal controls](docs/TUI.md).
+Press **m** to try PRU, FlexIO, PSoC UDB, XMOS or eTPU. In these examples,
+each tick is one model step. The 1 ns spacing in exported waveform files
+is a display convention. See [visual inspection](docs/VISUALIZATION.md)
+and [terminal controls](docs/TUI.md).
 
 ### Inspect one tick from a script
 
-Use `--snapshot` to print a single frame in a shell, CI log or agent session.
-These commands show the PIO state just after the last bit leaves the device
-and again when the acknowledgement arrives.
+Use `--snapshot` to print one frame. Compare the PIO state after the last
+bit leaves the device and when the acknowledgement arrives.
 
 ```sh
 node scripts/chipsim.mjs --model pio --view states --at 32 --snapshot
@@ -59,10 +65,11 @@ node scripts/chipsim.mjs --model pio --view states --at 35 --snapshot
 Look for `state wait` in the first frame and `state success` in the second.
 Switch to `--view flow --at 2` to inspect the first bit the receiver captured.
 
-### Install the CLI
+### Optional command-line installation
 
-The remaining examples use `chipsim` from the repository root. To run them
-without installing, substitute `node scripts/chipsim.mjs` for `chipsim`.
+The remaining examples use `chipsim`. From `chipsim-main`, use
+`node scripts/chipsim.mjs` to run this branch directly. A global install
+can replace an existing `chipsim` command.
 
 ```sh
 npm install --global --prefix "$HOME/.local" --ignore-scripts "$PWD"
@@ -75,15 +82,15 @@ Install simulators and other hardware tools separately as needed.
 
 ## Run and debug HDL
 
-**Have a waveform already?** Open it with `chipsim --vcd trace.vcd`.
-ChipSim preserves simulator timestamps. To see which process changed a signal,
-capture a debug recording when you run the design.
+Open an existing Value Change Dump (VCD) waveform with `chipsim --vcd trace.vcd`.
+It shows signal values at simulator timestamps. To see which line of hardware
+description language (HDL) code drove a signal, record a debug session.
 
 ### Trace a signal to its source
 
 Install the [Icarus or GHDL observer builds](docs/HDL_DEBUG.md). ChipSim
-captures linked source, RTL and signals by default. Run this Verilog counter
-with the Icarus observer and choose a fresh output directory for each run.
+links source code, register-transfer level (RTL) connections and signals.
+This Verilog counter needs the Icarus observer and a fresh output directory.
 
 ```sh
 chipsim hdl doctor --debug
@@ -95,7 +102,7 @@ to step through events. Two events can share a timestamp. The panes follow
 the selected event, so you can inspect the assignment that changed the value.
 Use Tab to open the schematic.
 
-To replay the recording on any machine, run
+Replay the recording without a simulator using
 `chipsim --hdl-debug tmp/counter-debug/debug.json`.
 
 ### Compare Verilog and VHDL
@@ -139,12 +146,18 @@ explains how to declare tasks, dependencies and outputs.
 
 ### Run the counter
 
-Copy the [minimal design](examples/design/minimal) to a new directory. Its
-testbench checks reset, counting, hold and wraparound. Use the Icarus observer
-above, or set the task's `options.debug` to `false` for stock Icarus.
+Copy the [counter](examples/design/minimal) to a new directory. Its testbench
+checks reset, counting, hold and wraparound.
 
 ```sh
 cp -R examples/design/minimal ../my-chip
+```
+
+For **stock Icarus**, open `../my-chip/chipsim.design.json` and add
+`"debug": false` inside `tasks.simulate.options` next to `"project"`.
+With the **Icarus observer**, run the example as supplied.
+
+```sh
 chipsim design doctor --project ../my-chip --target simulation
 chipsim design run --project ../my-chip --target simulation
 chipsim design status --project ../my-chip --target simulation
@@ -183,17 +196,18 @@ the checks cover.
 
 ### Share a reproducible result
 
-Use the run ID from the project and a new export directory. The bundle
-includes the verified snapshot and the evidence from its dependencies.
+Once the job finishes, use its `job.run` value as `RUN_ID`. Export to a new
+directory. The bundle contains the snapshot and the evidence it depends on.
 
 ```sh
 chipsim artifact verify RUN_ID --project ../my-chip
 chipsim artifact export RUN_ID --project ../my-chip --out ../evidence-bundle
-chipsim artifact import ../evidence-bundle --project ../another-project
 ```
 
-You can inspect the bundle offline. To rerun it, supply compatible tools and
-the locked dependencies. See [design projects and evidence](docs/DESIGN.md).
+To inspect the bundle offline in another existing project, run
+`chipsim artifact import ../evidence-bundle --project ../another-project`.
+To rerun it, supply compatible tools and the locked dependencies.
+See [design projects and evidence](docs/DESIGN.md).
 
 ### Go beyond the counter
 
@@ -221,34 +235,41 @@ chipsim riscv init my-soc --cpu picorv32 --bus apb --wait 2
 chipsim design plan --project my-soc --target irq
 ```
 
-Once the RISC-V cross-compiler, objcopy and Icarus Verilog are on your
-`PATH`, run the interrupt test.
+For the interrupt test, check that `chipsim riscv doctor` finds
+`riscv64-unknown-elf-gcc`, `riscv64-unknown-elf-objcopy`, `iverilog` and `vvp`.
 
 ```sh
 chipsim design run --project my-soc --target irq --wait
 chipsim checks --project my-soc --target irq
 ```
 
-Check that the processor services the interrupt, acknowledges it and returns.
+Look for `job.ready: true` and passing checks for the interrupt request,
+acknowledgement and return to the program.
 For instruction-level replay, pass the run ID from `job.run` to
 [`chipsim riscv debug`](docs/RISCV.md#start-with-picorv32).
 
 ## Coding agents
 
-Start with the project's `AGENTS.md` and the [agent quickstart](docs/AGENT_QUICKSTART.md).
-Bring your own model and provider. Choose the connection your agent supports.
+The [agent harness](docs/AGENT_HARNESS_PLAN.md#local-results) supports
+planning, repair and job recovery across CLI, MCP, Pi and Prime Agent.
+Physical release and model evaluation have separate acceptance checks.
+
+Read the project's `AGENTS.md` and the [agent quickstart](docs/AGENT_QUICKSTART.md).
+Use your own model and choose one connection. The shell example uses
+[`../my-chip` from the counter walkthrough](#run-the-counter).
 
 ### Shell
 
 ```sh
 chipsim agent help
 chipsim design guide rtl
-chipsim design status --project ../my-chip --target simulation
+chipsim workbench workflow_plan --project ../my-chip \
+  --input '{"goal":"simulation","target":"simulation","focus":"repair"}'
 ```
 
-The first command lists installed guides and examples. The second explains
-which files you need for RTL simulation. The last reports current checks and
-suggests what to do next. For other inputs, see [design recipes](docs/DESIGN_INPUTS.md).
+The planner lists the next steps without launching a job. Review the
+[callable actions](docs/WORKBENCH_MCP.md#follow-a-planner-action) before execution. See [design recipes](docs/DESIGN_INPUTS.md)
+for other inputs.
 
 ### MCP
 
@@ -266,8 +287,9 @@ Call `chipsim_project` to confirm the project root and available tools. Read
 Managed commands can execute project code, so use a trusted project or an
 isolated environment.
 
-For RISC-V, point the server at the generated `my-soc` directory, read
-`chipsim://guide/riscv` and start a target with `chipsim_job_start`.
+For RISC-V, point the server at the generated `my-soc` directory. Run
+`chipsim_project_preflight` with `{"integration":"riscv"}` and review the
+[firmware and interrupt checks](docs/RISCV.md#check-the-integration-contract).
 
 For multiple designs, use `chipsim mcp --workspace FILE` and call
 `chipsim_workspace_projects` to select a project. The [connection guide](docs/AGENT_CONNECTIONS.md)
@@ -276,11 +298,14 @@ covers editing, running jobs and inspecting evidence.
 
 ### Pi and prime-agent
 
-Install the [native extension](docs/AGENT_EXTENSIONS.md) with the command for your host.
+Choose the [native extension](docs/AGENT_EXTENSIONS.md) command for your host.
 
 ```sh
-pi install /absolute/path/to/chipsim
-prime-agent package install /absolute/path/to/chipsim
+# Pi
+pi install /absolute/path/to/chipsim-main
+
+# prime-agent
+prime-agent package install /absolute/path/to/chipsim-main
 ```
 
 Open `chipsim --agent /path/to/project` and press **8** to follow
@@ -322,10 +347,9 @@ chipsim --document tmp/csv-bank/source.csv --model tmp/csv-bank/session.json \
   --inputs examples/csv/stimulus.csv
 ```
 
-Press **6** to open the registers and step through ticks **3** and **4**.
-The input sets both low bits of `STATUS` to 1. Writing `0x01` then clears
-only the lowest bit, leaving `0x02`. This is the write-one-to-clear rule
-specified by `w1c` in the map.
+Press **6** for registers and **l** to step forward. At tick 3, `STATUS`
+becomes `0x03`. At tick 4, writing `0x01` clears only the lowest bit,
+leaving `0x02`. The map calls this rule `w1c` (write one to clear).
 
 The [CSV guide](docs/CSV_INPUTS.md) defines the columns and event order.
 For logic with state, use [behavior tables](docs/BEHAVIOR_TABLES.md) or

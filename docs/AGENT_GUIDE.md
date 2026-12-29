@@ -1,17 +1,23 @@
 # ChipSim guide for coding agents
 
-Use the optional [RISC-V extension](RISCV.md) to generate an RV32I project with `chipsim riscv init NEW_DIR`. Read `chipsim://guide/riscv` for firmware, simulation, interrupt and reference checks. Bind MCP to the generated project and start a target with `chipsim_job_start`.
+Use `chipsim-main` for digital design, verification and local delivery.
+Agents can use the CLI, native tools or MCP. The terminal provides
+interactive inspection. Start with the [connection guide](AGENT_CONNECTIONS.md#select-the-checkout)
+and [lifecycle planner](CHIP_LIFECYCLE.md). RISC-V is optional.
+
+For [RISC-V projects](RISCV.md), run `chipsim riscv init NEW_DIR` from
+the CLI, then bind MCP to the generated design. Check the integration
+with `chipsim_project_preflight({"integration":"riscv"})`. Review
+`chipsim://guide/riscv` before starting a firmware or interrupt target.
 
 For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
 
 For archived logs and waveforms, start with [recorded evidence inspection](WORKBENCH_MCP.md#inspect-archived-evidence-and-replay-mapped-netlists). Use the independent file pins and preserve the original run provenance.
 
-ChipSim is a local digital hardware workbench. It supports authoring and simulating behavioral models, running RTL and EDA tools, checking evidence and delivering validated local manufacturing archives. Its terminal UI is for interactive inspection. CLI, native Pi/prime-agent tools and MCP serve different headless entry points to the installed capabilities.
-
 ## Identify the installation and the task
 
 1. Read the target project's `AGENTS.md`. Identify the intended root, authoritative inputs, requested artifact and acceptance criteria. Inspect existing files and jobs before choosing a starter or creating files.
-2. On a shell, start with `chipsim agent help`, `chipsim design commands` and `chipsim workbench tools`. From a checkout, substitute `node /absolute/path/to/chipsim/scripts/chipsim.mjs` for `chipsim`. Use `chipsim design guide` to list available recipes and `chipsim agent doctor` to inspect model-workflow prerequisites. Read the current command help for each selected family.
+2. On a shell, start with `chipsim agent help`, `chipsim design commands` and `chipsim workbench tools`. From a checkout, substitute `node /absolute/path/to/chipsim-main/scripts/chipsim.mjs` for `chipsim`. Use `chipsim design guide` to list available recipes and `chipsim agent doctor` to inspect model-workflow prerequisites. Read the current command help for each selected family.
 3. On a workspace MCP connection, start with `chipsim_workspace_projects({})`. Choose a handle for the intended root and pass it as `project` to each project tool, starting with `chipsim_project`. Compare the returned identity with `connections.mcp.workspace.expectedIdentity` in installed help. On a single-project connection, call `chipsim_project({})` and compare with `connections.mcp.expectedIdentity`. Use `tools/list` or read `chipsim://schema/tools` through `chipsim_resource_read`. Verify independently supplied project identity or frozen input hashes with `chipsim_project_preflight` when advertised. On older connections, compare the root and hashes returned by `file_read`. [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server) · [MCP playbook](WORKBENCH_MCP.md)
 4. On a native host, call `chipsim_command` with literal CLI arguments for discovery. The `chipsim_workbench_TOOL` tools take an explicit `project`. MCP `chipsim_TOOL` uses the selected workspace handle or the root bound at server launch. A PATH executable, a registered native extension and a running MCP server can come from different installations. Prepared projects carry copies of guides from the time they were created. [Native tools](AGENT_EXTENSIONS.md)
 

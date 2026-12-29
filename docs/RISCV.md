@@ -5,6 +5,11 @@ compile freestanding firmware and check the result. The generator creates a new
 [managed design](DESIGN.md). Existing projects keep their own manifests.
 Only run trusted projects and toolchains. Command tasks execute code locally.
 
+The generator is part of `chipsim-main`. For an RL compatibility check,
+generate the project here, then run and verify it from `chipsim-rl-env`
+using the [operator procedure](https://github.com/muchmirul/chipsim/blob/rl-env/docs/RL_ENVIRONMENT.md#external-processor-projects).
+That procedure checks the processor contract and awards no reward.
+
 ## Check the integration contract
 
 Specify the peripheral register map and IRQ first. Generate a new project

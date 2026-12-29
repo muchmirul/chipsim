@@ -1,6 +1,9 @@
 # Text-first engineering and MCP
 
-Use the optional [RISC-V extension](RISCV.md) to generate an RV32I project with `chipsim riscv init NEW_DIR`. Read `chipsim://guide/riscv` for firmware, simulation, interrupt and reference checks. Bind MCP to the generated project and start a target with `chipsim_job_start`.
+For [RISC-V projects](RISCV.md), run `chipsim riscv init NEW_DIR` from
+the CLI, then bind MCP to the generated design. Check the integration
+with `chipsim_project_preflight({"integration":"riscv"})`. Review
+`chipsim://guide/riscv` before starting a firmware or interrupt target.
 
 For [verification campaigns](VERIFICATION.md) read `chipsim://guide/verification`. Inspect OpenTitan plans with `chipsim_opentitan_testplan`, capture a reviewed matrix with `chipsim_verification_plan`, then use `chipsim_verification_status` to find missing witnesses after managed jobs.
 
@@ -23,6 +26,9 @@ optional proof recipe on installations that support it.
 On a workspace connection, call `chipsim_workspace_projects({})` first. Pass the selected handle as `project` to `chipsim_project` and subsequent project tools. On a single-project connection, call `chipsim_project({})`. Confirm the returned root before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. Read `chipsim://guide/lifecycle` for digital development and call `chipsim_workflow_plan` for the selected project. For one-file scoring read `chipsim://guide/evolution`. Use the separately registered Pi Durable connection for persistent search and goal tracking when requested.
 
 ### Check your connection's version
+
+This inventory belongs to `chipsim-main`. To [select the checkout](AGENT_CONNECTIONS.md#select-the-checkout),
+check the script path and compare the fingerprint below with the live server.
 
 This guide describes ChipSim `1.0.0` with **61 MCP tools** in single-project mode and
 `toolInventorySha256` `bbc74c4bde95f66817383d8c32a8330020d0e0608cebe9ed7c1e988826bd18fc`.

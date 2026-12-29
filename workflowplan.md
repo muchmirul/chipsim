@@ -1,5 +1,9 @@
 # ChipSim workflow plan after commit review
 
+This is the earlier planner design review. For the current implementation,
+see the [agent harness results](docs/AGENT_HARNESS_PLAN.md#local-results)
+and [lifecycle guide](docs/CHIP_LIFECYCLE.md).
+
 ## Impact
 
 Local `main` at `12b13d7` documents the B17 project-binding mismatch. It makes frozen-source verification an explicit first step. Upstream `01e0a2c` adds an optional LeanHardware proof gate that the planner must recognize when a project declares it. Follow-up `31187b3` adds fresh proof replay and per-requirement theorem traceability. [B17 feedback](feedback.md) · [Upstream release gate](https://github.com/muchmirul/chipsim/commit/01e0a2cb4b1c7dbbc09c81dba92e0c9d2c1e6f21) · [LeanHardware follow-up](https://github.com/muchmirul/chipsim/commit/31187b3e5a3a75b56083c4196b27ceca77da9d45)

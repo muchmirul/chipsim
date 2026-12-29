@@ -18,9 +18,10 @@ covers weighted workflows and their metric units.
 Choose a transport with [AGENT_CONNECTIONS.md](AGENT_CONNECTIONS.md).
 `agent help.connections` describes current CLI, native-tool and optional MCP
 entry points without configuring hosts or probing availability. Native
-`chipsim_workbench_TOOL` calls take an explicit project; MCP `chipsim_TOOL` calls
-use one bound existing root. Workbench `project` discovers any project directory,
-including an empty one; `agent context` remains for models/prepared PDFs.
+`chipsim_workbench_TOOL` calls take a project path. Single-project MCP
+uses the bound root. Workspace MCP uses a handle from `chipsim_workspace_projects`.
+Workbench `project` discovers any project directory, including an empty one.
+Use `agent context` for models and prepared PDFs.
 Read [WORKBENCH_MCP.md](WORKBENCH_MCP.md) for shared file/CAS/candidate/job/evidence
 schemas. MCP exposes that family, not all CLI commands or the work journal.
 
@@ -31,6 +32,12 @@ provides frozen sources. Use the selected plan's stages, evidence and blockers
 to scope the work. Replay `bootstrapRecovery` with the original journal values.
 Use `workflow_status` or `job_status` to inspect persisted execution state.
 [Digital chip lifecycle](CHIP_LIFECYCLE.md) · [Connection checks](AGENT_CONNECTIONS.md#check-the-running-mcp-server)
+
+When an action includes `call.version: 1`, preserve its project, candidate,
+target and binding. Fill only the declared `needs` after approval.
+On `STALE_BINDING` verify the root and source pins and request a new plan.
+For a lost reply, look up the original request before starting more work.
+[Action and recovery contract](WORKBENCH_MCP.md#follow-a-planner-action)
 
 For complete connected state/next-state modeling, use `circuit help` and
 [CONNECTED_CIRCUITS.md](CONNECTED_CIRCUITS.md), discoverable through `agent help`

@@ -8,8 +8,12 @@ midway, recover a job, explain a failure, revise the design and show exactly
 which checks support delivery. A user asking for one simulation should still
 be able to stop there.
 
-**First milestone** — Make the planner's next action usable on the connection
-that requested it. Prove this on a FIFO before expanding the tool inventory.
+**Digital harness commit `53115b1`** on `main`. All six scripted clients completed
+the FIFO repair and recovery checks. The next gates are a qualified physical
+run, an independent rebuild and approved model trials.
+
+[Branch setup](DEVELOPMENT.md#work-on-both-branches) ·
+[Local evidence](#local-results)
 
 [Planner fix](#1-make-planner-actions-callable) ·
 [Benchmark](#2-establish-a-repeatable-cross-client-benchmark) ·
@@ -18,10 +22,11 @@ that requested it. Prove this on a FIFO before expanding the tool inventory.
 
 ## Local results
 
-The workbench lives on ChipSim `main`. RISC-V is an optional integration
-case. The implementation was tested as a working tree based on `0992b8b`.
-The [scripted record](agent-harness-results.json) identifies the tested
-sources separately from the Git revision. These are public fixtures on
+Run the workbench from `chipsim-main`. RISC-V is one optional integration
+case. The restricted exercises live in `chipsim-rl-env`. The checks ran
+before the implementation commit on a working tree based on `0992b8b`.
+The [scripted record](agent-harness-results.json) identifies those sources
+by `candidate.tree`. Its `revision` field records the base commit. These are public fixtures on
 one host. No model, private grading set or training process participated.
 
 | Client | Baseline validation | Current digital suite |

@@ -2,8 +2,17 @@
 
 For recovery instructions on the running server, start with `chipsim_project`, `tools/list` and [workbench MCP](WORKBENCH_MCP.md). Test records below describe their captured runtime and tool inventory.
 
+The [cross-client results](AGENT_HARNESS_PLAN.md#local-results) cover
+CLI and MCP in single-project and workspace modes and two native loaders.
+The [Prime MCP record](prime-agent-mcp-acceptance-61.json) covers a separate
+installed client. Historical physical records below apply to their pinned
+runtimes. Recheck the current profile before relying on a release verdict.
+
 | Guarantee | Executable coverage |
 | --- | --- |
+| Action binding, worker interruption, stale evidence and FIFO repair | `node scripts/test-harness.mjs --digital --pi PI_PACKAGE --prime PRIME_PACKAGE` |
+| CLI and MCP handoff during execution and archive transfer | `node scripts/test-handoff.mjs` |
+| Changed review records, denied workflows and paired-report controls | `node --test test/harness.test.js` |
 | Retryable pending vs invalid digest, measured vs diagnostic reports, scoped proof artifacts and corruption | benchmark-proof.test.js (`CHIPSIM_TEST_BENCHMARK=1`) |
 | Selected target readiness vs captured requirement evidence and waivers | requirement-coverage.test.js |
 | Hold-at-maximum and enabled wrap on the counter waveform | evolution.test.js |

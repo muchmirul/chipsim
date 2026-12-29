@@ -2,6 +2,11 @@
 
 The [text-first workbench](WORKBENCH_MCP.md) adds shared file/candidate/revision services, optional MCP, stable linked inspection and request-id deduplication. Optional `engineering` metadata declares role paths and requirement links. `program-image` validates explicit finite control-image contracts without changing hardware. The [Tiny Tapeout adapter](TINYTAPEOUT.md) runs pinned native LibreLane/precheck flows and preserves physical reports. Run comparisons include check verdicts, named metrics with units/context, and captured hardware/program/test/constraint role identity; unknown context never produces an invented numeric score.
 
+On `main`, [diagnose a failed job](WORKBENCH_MCP.md#follow-a-planner-action)
+using its recorded snapshot, then rerun the target after edits. To
+[compare a constrained candidate](WORKBENCH_MCP.md#compare-one-physical-candidate),
+keep the library, constraints, test inputs and tool identities fixed.
+
 The native `circuit` adapter captures connected-model sources and compiler
 identity, with explicit `check`, `build`, `run` or `verify` operations. It emits
 separate coverage/native simulation/correspondence checks and portable

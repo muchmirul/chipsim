@@ -9,8 +9,9 @@ Choose a connection using [docs/AGENT_CONNECTIONS.md](docs/AGENT_CONNECTIONS.md)
 Current `agent help` and `programming-context.json.connections` discover CLI,
 native extension and optional MCP setup; discovery installs nothing. Workbench
 file/candidate/job tools use the schemas from `workbench tools`. Native calls
-take `project`; MCP binds one existing project root and exposes the workbench
-family, not every CLI command. Before using a known project or frozen source
+take a `project` path. Single-project MCP binds one existing root.
+Workspace MCP uses a `project` handle from `chipsim_workspace_projects`.
+Check the live inventory for available operations. Before using a known project or frozen source
 set, assert its identity with `project_preflight`. Read `docs/WORKBENCH_MCP.md`
 for preflight, CAS edits, request-ID recovery, candidate isolation and verified
 source/event/netlist queries.
@@ -21,6 +22,11 @@ Installed `examples.programmable` is discoverable through help, not copied here.
 For a separate digital chip design, verification, timing, or tapeout task, use
 the workbench planner listed under `agent help` → `connections.lifecycle`. Confirm
 the bound MCP root and compare its tool inventory with the intended installation.
+If the live planner returns a version 1 `call`, follow the
+[connection-specific instructions](docs/WORKBENCH_MCP.md#follow-a-planner-action).
+After switching clients, recover any existing job by request ID and
+request a fresh plan on the new connection.
+
 This project's programming context covers its source-backed model and `.chip`
 experiments. Use current installed help and current `agent context` when the
 copied guide or saved context is older than the active installation.
@@ -260,4 +266,4 @@ on failure; event replay does not execute native firmware.
 
 ## Hardware development with reviewed pin contracts
 
-Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.
+Use the LeanHardware profile to bind reviewed requirements, a generated LeanSpec relation and an imported RTL refinement proof to a manufacturing release. Start the ordinary `proof` or `release` target, inspect the run-scoped `lean-refinement` check and its per-requirement evidence, and use the native release tools for packaging. See the [LeanHardware workflow](docs/LEANHARDWARE.md) for the supported interface, evidence, toolchain and two runnable pilots.
