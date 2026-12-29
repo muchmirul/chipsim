@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { chipsimCLI, nodeCommand, runChipSim } from "./process.js";
+import { bindActions, plannerMethods } from "../workbench/actions.js";
 import { workbenchTools } from "../workbench/schema.js";
 import { views } from "../tui/views.js";
 
@@ -514,6 +515,15 @@ export function registerChipSim(
           )
             throw error;
           result = failure;
+        }
+        if (result.ok && plannerMethods.has(tool.name)) {
+          result = {
+            ...result,
+            result: bindActions(result.result, {
+              transport: "native",
+              root: resolve(ctx.cwd, project),
+            }),
+          };
         }
         return {
           content: [{ type: "text", text: JSON.stringify(result) }],

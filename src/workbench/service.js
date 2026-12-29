@@ -1,3 +1,5 @@
+import { focusedView, schemaResource } from "./focus.js";
+import { workspaceTools } from "./workspace-schema.js";
 import { receiveEvidence } from "./evidence-import.js";
 import { bundleEvidence } from "./evidence-bundle.js";
 import { bindInput } from "./input-binding.js";
@@ -10,6 +12,8 @@ import {
   lifecycleResources,
   lifecycleUri,
 } from "./lifecycle-catalog.js";
+import { bindActions, plannerMethods } from "./actions.js";
+import { launchBinding } from "./files.js";
 import { workflowPlan } from "./lifecycle.js";
 import { realpath, lstat, readFile, open } from "node:fs/promises";
 import { dirname, join, relative, isAbsolute } from "node:path";
@@ -186,8 +190,8 @@ export function bindWorkbench(
     if (benchmarkJob) args.set("benchmarkJob", benchmarkJob);
     return `chipsim://project/${kind}/${encodeURIComponent(id)}${args.size ? "?" + args : ""}`;
   };
-  /** @param {string} name @param {Record<string, unknown>} args @param {{signal?: AbortSignal}} [options] */
-  async function call(name, args = {}, { signal } = {}) {
+  /** @param {string} name @param {Record<string, unknown>} args @param {{signal?: AbortSignal, client?: object}} [options] */
+  async function call(name, args = {}, { signal, client } = {}) {
     return workbenchResult(async () => {
       const tool = workbenchTools.find((t) => t.name === name);
       if (!tool)
@@ -255,7 +259,28 @@ export function bindWorkbench(
           args,
         );
       }
-      return perform(name, args, active, new Store(active), signal);
+      const output = await perform(
+        name,
+        args,
+        active,
+        new Store(active),
+        signal,
+      );
+      if (client && plannerMethods.has(name)) {
+        const launch = [output, ...(output.stages ?? [])].some((s) =>
+          s.nextActions?.some((a) =>
+            ["chipsim_job_start", "job_start"].includes(a.tool),
+          ),
+        );
+        const binding = launch ? await launchBinding(active) : undefined;
+        if (launch && args.preflight)
+          await projectPreflight(root, {
+            ...args.preflight,
+            candidate: args.candidate,
+          });
+        return bindActions(output, { ...client, root, project, binding });
+      }
+      return output;
     });
   }
   async function perform(name, a, active, store, signal) {
@@ -382,7 +407,7 @@ export function bindWorkbench(
     ) {
       const run = await import("./workflow-run.js");
       if (name === "workflow_start")
-        return run.workflowStart(active, a.requestId);
+        return run.workflowStart(active, a.requestId, a.candidate);
       if (name === "workflow_run_status")
         return run.workflowRunStatus(active, a.workflow);
       if (name === "workflow_resume") return run.workflowResume(active, a);
@@ -404,7 +429,16 @@ export function bindWorkbench(
     }
     if (name === "project_acceptance") return projectAcceptance(active, a.run);
     if (name === "workflow_status") return workflowStatus(active, a);
-    if (name === "workflow_plan") return workflowPlan(root, active, a);
+    if (name === "workflow_plan") {
+      const plan = await workflowPlan(root, active, a);
+      if (a.focus)
+        plan.view = focusedView(
+          project ? workspaceTools : workbenchTools,
+          a.focus,
+          plan,
+        );
+      return plan;
+    }
     if (name === "resource_read") return resource(a.uri, a.candidate);
     if (name === "project") {
       let config, diagnostic;
@@ -519,6 +553,7 @@ export function bindWorkbench(
       return startJob(active, a.target, {
         requestId: a.requestId,
         reuse: a.reuse ?? true,
+        expectedBinding: a.expectedBinding,
         expectedPlan: a.expectedPlan,
       });
     if (name === "job_status") {
@@ -538,9 +573,18 @@ export function bindWorkbench(
         id = binding?.id ?? (await approvalJobForRequest(store, a.requestId));
         if (!id) return { state: "unknown" };
       }
-      return a.waitMs
+      const job = await (a.waitMs
         ? waitJob(store, id, { timeoutMs: a.waitMs, signal })
-        : jobStatus(store, id);
+        : jobStatus(store, id));
+      if (
+        a.diagnose &&
+        (["failed", "cancelled", "interrupted"].includes(job.state) ||
+          (job.ready === false && job.run))
+      ) {
+        const { diagnose } = await import("./diagnostics.js");
+        return { ...job, guidance: await diagnose(store, job, a.candidate) };
+      }
+      return job;
     }
     if (name === "job_logs") return jobLogs(store, a.job, a);
     if (name === "job_cancel") return cancelJob(store, a.job);
@@ -569,13 +613,21 @@ export function bindWorkbench(
     }
     if (name === "evidence") return inspectArtifact(store, a.id, a);
     if (name === "checks") return checksForTarget(active, a.target, a.run);
-    if (name === "compare")
-      return compareRuns(
-        new Store(await candidateRoot(root, a.leftCandidate || a.candidate)),
+    if (name === "compare") {
+      const left = await candidateRoot(root, a.leftCandidate || a.candidate);
+      const right = await candidateRoot(root, a.rightCandidate || a.candidate);
+      const result = await compareRuns(
+        new Store(left),
         a.left,
         a.right,
-        new Store(await candidateRoot(root, a.rightCandidate || a.candidate)),
+        new Store(right),
       );
+      if (a.objective) {
+        const { assessPair } = await import("./optimization.js");
+        result.selection = await assessPair(result, [left, right], a.objective);
+      }
+      return result;
+    }
     if (name === "differences") {
       const artifact = await verifyEvidence(store, a.artifact);
       if (artifact.format !== "chipsim-artifact")
@@ -815,12 +867,7 @@ export function bindWorkbench(
         ),
       };
     }
-    if (parsed.host === "schema" && parsed.pathname === "/tools")
-      return {
-        uri: value,
-        mimeType: "application/json",
-        text: JSON.stringify(workbenchTools),
-      };
+    if (parsed.host === "schema") return schemaResource(value, workbenchTools);
     if (parsed.host !== "project")
       throw new Error("Unknown resource authority");
     if (!root) throw problem("PROJECT_REQUIRED", "Choose a workspace project");

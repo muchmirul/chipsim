@@ -12,6 +12,8 @@ import { checksForTarget, projectAcceptance } from "../design/service.js";
 import { manufacturingTool } from "../manufacturing/service.js";
 import { problem, readText, safePath, withProjectLock } from "./files.js";
 
+import { goals, stages } from "./lifecycle-catalog.js";
+import { verifyEvidence } from "../design/evidence.js";
 const path = "chipsim.workflow.json";
 const name = (value) =>
   typeof value === "string" && /^[a-zA-Z][\w.-]{0,63}$/.test(value);
@@ -40,9 +42,29 @@ async function readPipeline(root) {
     config.stages.length > 32
   )
     throw Error("Expected chipsim-workflow version 1 with 1–32 stages");
+  if (config.goal !== undefined && !Object.hasOwn(goals, config.goal))
+    throw Error("Unknown workflow goal");
+  if (
+    config.maxLaunches !== undefined &&
+    (!Number.isSafeInteger(config.maxLaunches) ||
+      config.maxLaunches < 1 ||
+      config.maxLaunches > 128)
+  )
+    throw Error("Expected a launch budget of 1–128");
+  if (
+    config.assumptions !== undefined &&
+    (!Array.isArray(config.assumptions) ||
+      config.assumptions.length > 32 ||
+      config.assumptions.some(
+        (a) => typeof a !== "string" || !a.trim() || a.length > 512,
+      ))
+  )
+    throw Error("Invalid workflow assumptions");
   for (const stage of config.stages) {
     if (
       !name(stage?.id) ||
+      (stage.lifecycle !== undefined &&
+        !Object.hasOwn(stages, stage.lifecycle)) ||
       used.has(stage.id) ||
       !kinds.has(stage.kind) ||
       (stage.kind === "target" && !name(stage.target)) ||
@@ -64,17 +86,29 @@ async function readPipeline(root) {
   }
   return {
     sha256: file.sha256,
-    stages: config.stages.map(({ id, kind, target, profile, prompt }) => ({
-      id,
-      kind,
-      ...(kind === "target" ? { target } : {}),
-      ...(kind === "setup" ? { profile } : {}),
-      ...(["decision", "edit", "handoff"].includes(kind) ? { prompt } : {}),
-    })),
+    goal: config.goal ?? null,
+    assumptions: config.assumptions ?? [],
+    maxLaunches: config.maxLaunches ?? null,
+    stages: config.stages.map(
+      ({ id, kind, target, profile, prompt, lifecycle }) => ({
+        ...(lifecycle
+          ? {
+              lifecycle,
+              dependencies: stages[lifecycle].dependencies,
+              guide: stages[lifecycle].uri,
+            }
+          : {}),
+        id,
+        kind,
+        ...(kind === "target" ? { target } : {}),
+        ...(kind === "setup" ? { profile } : {}),
+        ...(["decision", "edit", "handoff"].includes(kind) ? { prompt } : {}),
+      }),
+    ),
   };
 }
 
-export async function workflowStart(root, requestId) {
+export async function workflowStart(root, requestId, candidate = null) {
   const id = identity({ operation: "workflow", requestId });
   const dir = location(root, id);
   return withProjectLock(dir, async () => {
@@ -83,7 +117,7 @@ export async function workflowStart(root, requestId) {
       if (error.code === "ENOENT") return null;
       throw error;
     });
-    if (previous) return previous;
+    if (previous) return workflowRunStatus(root, id);
     const pipeline = await readPipeline(root);
     const state = {
       format: "chipsim-workflow-run",
@@ -91,6 +125,12 @@ export async function workflowStart(root, requestId) {
       id,
       requestId,
       pipelineSha256: pipeline.sha256,
+      project: root,
+      candidate,
+      goal: pipeline.goal,
+      assumptions: pipeline.assumptions,
+      maxLaunches: pipeline.maxLaunches,
+      launches: 0,
       status: "paused",
       cursor: 0,
       steps: pipeline.stages.map((stage) => ({ ...stage, status: "pending" })),
@@ -100,8 +140,56 @@ export async function workflowStart(root, requestId) {
   });
 }
 
-export async function workflowRunStatus(root, id) {
+async function checkpoint(root, state) {
+  if (state.project && state.project !== root)
+    throw problem("WORKFLOW_CHANGED", "Workflow project identity changed");
+  const store = new Store(root);
+  for (let index = 0; index < state.cursor; index++) {
+    const step = state.steps[index];
+    try {
+      if (step.record) {
+        const asset = await fileDigest(await safePath(root, step.record.path));
+        if (asset.sha256 !== step.record.sha256 || !asset.bytes) return index;
+      }
+      if (
+        step.kind === "target" &&
+        !(await checksForTarget(root, step.target, step.run)).ready
+      )
+        return index;
+      if (
+        step.kind === "acceptance" &&
+        !(await projectAcceptance(root, step.run)).ready
+      )
+        return index;
+      if (["package", "setup"].includes(step.kind))
+        await verifyEvidence(store, step.run);
+    } catch {
+      return index;
+    }
+  }
+  return null;
+}
+async function savedState(root, id) {
   return json(join(location(root, id), "state.json"));
+}
+export async function workflowRunStatus(root, id) {
+  const state = await savedState(root, id);
+  if (state.status === "cancelled") return state;
+  if ((await readPipeline(root)).sha256 !== state.pipelineSha256)
+    throw problem(
+      "WORKFLOW_CHANGED",
+      "The workflow definition changed. Review a new workflow.",
+    );
+  const reopen = await checkpoint(root, state);
+  if (reopen !== null)
+    return {
+      ...state,
+      status: "paused",
+      reopen,
+      reason:
+        "A completed stage needs review. Resume to reconcile the checkpoint.",
+    };
+  return state;
 }
 
 export async function workflowResume(
@@ -110,9 +198,10 @@ export async function workflowResume(
 ) {
   const directory = location(root, workflow);
   return withProjectLock(directory, async () => {
-    const state = await workflowRunStatus(root, workflow);
-    if (["completed", "cancelled"].includes(state.status)) return state;
-    if ((await readPipeline(root)).sha256 !== state.pipelineSha256)
+    const state = await savedState(root, workflow);
+    if (state.status === "cancelled") return state;
+    const pipeline = await readPipeline(root);
+    if (pipeline.sha256 !== state.pipelineSha256)
       throw problem(
         "WORKFLOW_CHANGED",
         "The workflow definition changed. Start a new request for the new definition",
@@ -123,6 +212,51 @@ export async function workflowResume(
       await atomic(join(directory, "state.json"), state);
       return state;
     };
+    const reopen = await checkpoint(root, state);
+    if (reopen !== null) {
+      const current = state.steps[state.cursor];
+      // Reconcile a lost launch reply before invalidating its request.
+      if (current?.requestId) {
+        const job =
+          current.job ??
+          (
+            await json(
+              join(
+                store.root,
+                "requests",
+                identity(current.requestId) + ".json",
+              ),
+            ).catch((error) => {
+              if (error.code !== "ENOENT") throw error;
+            })
+          )?.id;
+        if (job && !terminal.has((await jobStatus(store, job)).state))
+          return save(
+            "running",
+            "A dependency changed. Finish or cancel the current job before reopening stages.",
+          );
+        if (job) current.job = job;
+      }
+      for (let i = reopen; i < state.steps.length; i++) {
+        const old = state.steps[i];
+        if (!old.requestId && !old.record && !old.run) continue;
+        const { history = [], ...previous } = old;
+        state.steps[i] = {
+          ...pipeline.stages[i],
+          status: "pending",
+          retries: (old.retries ?? 0) + 1,
+          history: [...history, previous].slice(-4),
+        };
+      }
+      state.cursor = reopen;
+      return save(
+        "paused",
+        "Reopened " +
+          state.steps[reopen].id +
+          " and subsequent stages. Review fresh evidence and approvals.",
+      );
+    }
+    if (state.status === "completed") return state;
     let approvals = { expectedPlan, setup, record, retry };
     while (state.cursor < state.steps.length) {
       const step = state.steps[state.cursor];
@@ -176,6 +310,11 @@ export async function workflowResume(
           step.releaseRun = release.run;
         }
         if (!step.requestId) {
+          if (state.maxLaunches != null && state.launches >= state.maxLaunches)
+            return save(
+              "paused",
+              "Launch budget exhausted. Review a new workflow before continuing.",
+            );
           if (step.kind === "target" && !approvals.expectedPlan)
             return save(
               "paused",
@@ -186,6 +325,8 @@ export async function workflowResume(
               "paused",
               "Approve the configured environment setup before resuming",
             );
+          state.launches = (state.launches ?? 0) + 1;
+          if (step.kind === "setup") step.approved = true;
           step.requestId =
             workflow + ":" + state.cursor + ":" + (step.retries ?? 0);
           if (step.kind === "target")
@@ -235,6 +376,23 @@ export async function workflowResume(
           );
         }
         step.run = job.run;
+        if (step.kind === "package") {
+          const run = await verifyEvidence(store, job.run);
+          const artifacts = await Promise.all(
+            run.artifacts.map((id) => store.get(id, "artifact")),
+          );
+          step.archives = artifacts
+            .filter((a) => a.path.endsWith(".zip"))
+            .map((a) => ({
+              artifact: a.id,
+              sha256: a.payload.sha256,
+              bytes: a.payload.bytes,
+            }));
+          if (!step.archives.length) {
+            step.status = "failed";
+            return save("paused", "Verified package archive missing");
+          }
+        }
       }
       step.status = "completed";
       state.cursor++;
@@ -249,7 +407,7 @@ export async function workflowResume(
 export async function workflowCancel(root, id) {
   const directory = location(root, id);
   return withProjectLock(directory, async () => {
-    const state = await workflowRunStatus(root, id);
+    const state = await savedState(root, id);
     if (["completed", "cancelled"].includes(state.status)) return state;
     const store = new Store(root);
     const step = state.steps[state.cursor];

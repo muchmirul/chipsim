@@ -350,6 +350,26 @@ export async function init(path, opts = {}) {
   if (ibex)
     for (const name of ["LICENSE", "NOTICE", "CREDITS.md"])
       files["IBEX-" + name] = await readFile(join(opts.ibex, name), "utf8");
+  await renderTops(c, files);
+  files["platform.repl"] =
+    'cpu: CPU.RiscV32 @ sysbus\n    cpuType: "rv32i"\n    timeProvider: empty\nram: Memory.MappedMemory @ sysbus 0x10000\n    size: ' +
+    hex(c.ram) +
+    "\nwords: Memory.MappedMemory @ sysbus " +
+    hex(c.base) +
+    "\n    size: 0x1000\n";
+  files["run.resc"] = (await read("../../examples/design/soc/run.resc"))
+    .replace("cpu PC 0", "cpu PC 0x10080")
+    .replace(/0x1000000([048])/g, (_, d) => hex(c.base + Number(d)));
+  files["chipsim.design.json"] = json(design(c, files));
+  const root = resolve(path);
+  await mkdir(root);
+  for (const [file, body] of Object.entries(files))
+    await writeFile(join(root, file), body, { flag: "wx" });
+  return { root, config: c, targets: capabilities.targets };
+}
+
+async function renderTops(c, files) {
+  const ibex = c.cpu === "ibex";
   const source = (await template("soc.sv"))
     .replace("@CPU@", await template(ibex ? "ibex.sv" : "pico.sv"))
     .replace("@BUS@", await template(c.bus + ".sv"));
@@ -371,19 +391,18 @@ export async function init(path, opts = {}) {
     };
     files[key + ".sv"] = source.replace(/@(\w+)@/g, (_, name) => values[name]);
   }
-  files["platform.repl"] =
-    'cpu: CPU.RiscV32 @ sysbus\n    cpuType: "rv32i"\n    timeProvider: empty\nram: Memory.MappedMemory @ sysbus 0x10000\n    size: ' +
-    hex(c.ram) +
-    "\nwords: Memory.MappedMemory @ sysbus " +
-    hex(c.base) +
-    "\n    size: 0x1000\n";
-  files["run.resc"] = (await read("../../examples/design/soc/run.resc"))
-    .replace("cpu PC 0", "cpu PC 0x10080")
-    .replace(/0x1000000([048])/g, (_, d) => hex(c.base + Number(d)));
-  files["chipsim.design.json"] = json(design(c, files));
-  const root = resolve(path);
-  await mkdir(root);
-  for (const [file, body] of Object.entries(files))
-    await writeFile(join(root, file), body, { flag: "wx" });
-  return { root, config: c, targets: capabilities.targets };
+}
+
+// Pure reference rendering. Never evaluate project code during preflight.
+export async function integrationReference(config) {
+  const c = settings(config);
+  const files = {};
+  await renderTops(c, files);
+  const manifest = design(c, files);
+  return {
+    files,
+    manifest,
+    peripheral: await template("peripheral.sv"),
+    linker: (await template("link.ld")).replace("@RAM@", c.ram),
+  };
 }

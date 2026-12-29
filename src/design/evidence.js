@@ -101,6 +101,25 @@ export async function publishAttempt(
     recordedChecks.push(
       await store.put("check", {
         ...c,
+        // Keep physical metrics tied to the actual library and constraint bytes.
+        ...(!c.context &&
+        c.metrics?.length &&
+        task.definition.options?.context?.stage &&
+        task.definition.options.context.corner
+          ? {
+              context: {
+                ...task.definition.options.context,
+                constraints: inputs
+                  .filter((i) => i.path.endsWith(".sdc"))
+                  .map(({ path, sha256 }) => ({ path, sha256 })),
+                physicalInputs: inputs
+                  .filter((i) =>
+                    /\.(?:sdc|lib|lib\.gz|saif|vcd)$/i.test(i.path),
+                  )
+                  .map(({ path, sha256 }) => ({ path, sha256 })),
+              },
+            }
+          : {}),
         evidence,
         subject: { snapshot, task: task.task, fingerprint },
         producer: { job, attempt },

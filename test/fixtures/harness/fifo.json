@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "project": "examples/design/ready-valid-fifo",
+  "plan": { "goal": "simulation", "target": "regression" },
+  "mutation": {
+    "path": "rtl/rv_fifo.sv",
+    "from": "((level < DEPTH) || pop)",
+    "to": "(level < DEPTH)"
+  },
+  "witness": "HANDSHAKE depth=4 width=8 cycle=13 occupancy=4 expected ready/valid=1/1 actual=0/1"
+}

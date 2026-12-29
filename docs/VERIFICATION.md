@@ -136,3 +136,17 @@ Waveform JSON is limited to 16 MiB per cell. Workbench responses are capped at
 the latest generation of each bound job. They depend on reviewed testbench
 instrumentation and independent oracles. They do not certify checker quality,
 real defect discovery, complete functional coverage, physical signoff or silicon.
+
+## Select the next case
+
+Read `verification_status.nextGap` and inspect each obligation's tests,
+targets, observed assertion signal and configuration gaps. Review
+`unresolvedProofs` separately. A witnessed simulation flag covers only
+its declared scope. A missing tool or compile failure cannot demonstrate
+mutation detection.
+
+From a checkout run `node scripts/test-witness.mjs PATH/prim_onehot_enc.sv`
+with the pinned encoder, Icarus and VVP. The FIFO reducer preserves reset
+and the first mismatch signature while deleting redundant transactions.
+It compiles each replay in a fresh directory and reports the reduced
+stimuli. The one-hot controls compare both parity seeds at widths 4 and 8.

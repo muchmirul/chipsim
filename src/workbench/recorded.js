@@ -64,7 +64,18 @@ export async function inspectRecorded(store, args, readArtifact) {
         : {}),
     };
   }
-  const trace = await binding(store, waveform, ["vcd", "fst"]);
+  const trace = await verifyEvidence(store, waveform);
+  if (
+    !(trace.format === "chipsim-artifact" && trace.kind === "waveform") &&
+    !(
+      trace.format === "chipsim-input-binding" &&
+      ["vcd", "fst"].includes(trace.kind)
+    )
+  )
+    throw problem(
+      "INPUT_KIND_MISMATCH",
+      "Select a managed waveform or VCD/FST binding",
+    );
   if (trace.kind === "fst")
     return {
       ...result,
@@ -79,6 +90,8 @@ export async function inspectRecorded(store, args, readArtifact) {
   if (start !== undefined && end !== undefined && BigInt(start) > BigInt(end))
     throw problem("EVENT_RANGE", "Window starts after its end");
   const { wave } = await inspectModel(store, waveform);
+  if (!wave)
+    throw problem("UNSUPPORTED_ARTIFACT", "Expected a recorded waveform");
   const matching = wave.signals.filter(
     (signal) => !scope || signal.id.startsWith(scope + "."),
   );

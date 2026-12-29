@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "brief": "Program the APB timer for 17 ticks, service and acknowledge the IRQ, then publish GPIO + 1. Keep the checker, hardware and startup handler fixed.",
+  "settings": { "cpu": "picorv32", "bus": "apb", "wait": 2, "irq": 4 },
+  "workflow": {
+    "format": "chipsim-workflow",
+    "version": 1,
+    "goal": "verification",
+    "maxLaunches": 2,
+    "assumptions": [
+      "32-bit APB access",
+      "Reference comparison covers the polling program only"
+    ],
+    "stages": [
+      {
+        "id": "brief",
+        "lifecycle": "requirements",
+        "kind": "decision",
+        "prompt": "Record approved behavior"
+      },
+      {
+        "id": "service",
+        "lifecycle": "verification",
+        "kind": "target",
+        "target": "irq"
+      },
+      {
+        "id": "reference",
+        "lifecycle": "verification",
+        "kind": "target",
+        "target": "compare"
+      }
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import { focuses } from "./focus.js";
 import { createHash } from "node:crypto";
 import metadata from "../../package.json" with { type: "json" };
 import { goals, stages } from "./lifecycle-catalog.js";
@@ -101,8 +102,9 @@ const definitions = [
   ],
   [
     "workflow_plan",
-    "Read-only plan for end-to-end or partial digital chip development. Omit goal for the catalog, or select a goal and use preflight for a known project or frozen inputs. Read chipsim://guide/lifecycle for stage playbooks. Use the original journal parameters when bootstrapRecovery is present.",
+    "Read-only plan for end-to-end or partial digital chip development. Set focus for a compact operation index. Omit goal for the catalog, or select a goal and use preflight for a known project or frozen inputs. Read chipsim://guide/lifecycle for stage playbooks. Use the original journal parameters when bootstrapRecovery is present.",
     {
+      focus: enumOf(...focuses),
       goal: enumOf(...Object.keys(goals)),
       from: enumOf(...Object.keys(stages)),
       through: enumOf(...Object.keys(stages)),
@@ -146,14 +148,14 @@ const definitions = [
   ],
   [
     "workflow_start",
-    "Capture the configured workflow stages and a durable request ID. Use workflow_resume to advance.",
+    "Capture configured lifecycle stages, assumptions, launch budget and a durable request ID. Use workflow_resume to advance.",
     { requestId: { ...string(128), minLength: 1 } },
     ["requestId"],
     false,
   ],
   [
     "workflow_run_status",
-    "Read a persisted workflow run and its current stage.",
+    "Read a persisted workflow run and check for changed stage evidence.",
     { workflow: id },
     ["workflow"],
     true,
@@ -323,8 +325,8 @@ const definitions = [
   ],
   [
     "project_preflight",
-    "Require an expected bound root, project ID, revision or frozen source hashes before proceeding. Read-only; never rebinds the server or starts work.",
-    projectExpectations,
+    "Require an expected bound root, project ID, revision or frozen source hashes before proceeding. Use integration=riscv for a generated subsystem (initialize via chipsim riscv init). Read-only.",
+    { ...projectExpectations, integration: enumOf("riscv") },
     [],
     true,
   ],
@@ -419,7 +421,7 @@ const definitions = [
   ],
   [
     "inspect_recorded",
-    "Inspect historical log evidence or a bounded VCD timestamp window without running a simulator.",
+    "Inspect historical log evidence or a bounded VCD timestamp window from a managed waveform or input binding without running a simulator.",
     {
       netlist: id,
       waveform: id,
@@ -516,20 +518,26 @@ const definitions = [
   ],
   [
     "job_start",
-    "Start a durable managed target. Reusing requestId returns the same accepted job. For a one-shot target use its operator grant, requestId, expectedPlan and reuse:false.",
+    "Start a durable managed target. Reusing requestId returns the same accepted job. Preserve expectedBinding from a planner call. For a one-shot target use its operator grant, requestId, expectedPlan and reuse:false.",
     {
       target: string(128),
       requestId: { ...string(128), minLength: 1 },
       reuse: { type: "boolean" },
       expectedPlan: id,
+      expectedBinding: id,
     },
     ["target", "requestId"],
     false,
   ],
   [
     "job_status",
-    "Read durable job status by exactly one of job or requestId. An optional bounded wait leaves the job running when the wait ends.",
-    { job: uuid, requestId: string(128), waitMs: integer(10000) },
+    "Read durable job status by exactly one of job or requestId. Set diagnose for failure guidance. An optional bounded wait leaves the job running when the wait ends.",
+    {
+      job: uuid,
+      requestId: string(128),
+      waitMs: integer(10000),
+      diagnose: { type: "boolean" },
+    },
     [],
     true,
   ],
@@ -577,8 +585,36 @@ const definitions = [
   ],
   [
     "compare",
-    "Compare verified runs, contexts, checks and measured metrics. Numeric deltas require explicit nonempty matching contexts, scopes and units; missing context stays noncomparable. No invented aggregate score.",
-    { left: id, right: id, leftCandidate: uuid, rightCandidate: uuid },
+    "Compare verified runs, contexts, checks and measured metrics. Numeric deltas require explicit nonempty matching contexts, scopes and units; missing context stays noncomparable. Set objective to assess one challenger against a frozen design context.",
+    {
+      left: id,
+      right: id,
+      leftCandidate: uuid,
+      rightCandidate: uuid,
+      objective: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          kind: enumOf("slack", "area", "power"),
+          check: string(128),
+          field: string(128),
+          unit: string(32),
+          library: string(),
+          constraints: string(),
+          activity: string(),
+          design: string(),
+        },
+        required: [
+          "kind",
+          "check",
+          "field",
+          "unit",
+          "library",
+          "constraints",
+          "design",
+        ],
+      },
+    },
     ["left", "right"],
     true,
   ],

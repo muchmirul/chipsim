@@ -1,0 +1,30 @@
+{
+  "format": "chipsim-prime-mcp-acceptance",
+  "version": 1,
+  "primeVersion": "0.10.0",
+  "primeBinarySha256": "546e71921bb0fa278c9d50dd8c61a27b835413552cb08a9359d0e320848e39d6",
+  "runtimeClientSha256": "43cc5437558b1d48669096e17d2d9f1a7b58688dd21ef24c3fa4d9551ba24aa2",
+  "registeredConnection": null,
+  "toolCount": 61,
+  "toolInventorySha256": "bbc74c4bde95f66817383d8c32a8330020d0e0608cebe9ed7c1e988826bd18fc",
+  "project": "<temporary-directory>/chipsim-test",
+  "job": "f1bb87a7-85f6-40d1-97fe-cc4c899cbb18",
+  "run": "f254218661ae11f236f1fcac9440fb938d5a05119aa8a7ace93f5447ca12a6cb",
+  "scenarios": [
+    "tools-only-guide-access",
+    "all-workbench-schemas",
+    "manufacturing-discovery",
+    "structured-results",
+    "CAS-error-propagation",
+    "isolated-project-roots",
+    "managed-job",
+    "client-reload-durable-request-replay",
+    "target-vs-requirement-coverage",
+    "guide-inventory-match",
+    "candidate-digest-error",
+    "verified-binary-retrieval"
+  ],
+  "scope": "Installed prime-agent rlm.mcp client and MCP transport; config RPC supplied by isolated harness. No model turn, provider call or user-settings mutation. Lifecycle fixture is not native EDA validation.",
+  "validatedAt": "2026-12-29T08:45:26.017320+00:00",
+  "testSha256": "f2892cf57b448c6d442c58dd314d05dc4026ee424459515faf2fd54c4f632f8e"
+}

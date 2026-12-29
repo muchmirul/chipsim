@@ -10,6 +10,7 @@ const installed = (path) =>
 // on the same documentation inventory. Discovery does not probe or configure hosts.
 export const agentDocumentation = [
   "AGENT_GUIDE.md",
+  "AGENT_HARNESS_PLAN.md",
   "CHIP_LIFECYCLE.md",
   "AGENT_CONNECTIONS.md",
   "AGENT_CONTROL.md",
@@ -80,6 +81,14 @@ export const agentGuideResources = {
 export const lifecycleDiscovery = () => ({
   documentation: installed("docs/CHIP_LIFECYCLE.md"),
   catalog: lifecycleUri,
+  focusedIndex: ["workbench", "tools", "--focus", "repair"],
+  operationSchema: "chipsim://schema/tools/NAME",
+  actions: {
+    version: 1,
+    field: "call",
+    input:
+      "Fill only needs. Use call.tool and call.arguments or call.argv with arguments on stdin.",
+  },
   cli: ["workbench", "workflow_plan", "--project", "PROJECT"],
   native: "chipsim_workbench_workflow_plan",
   mcp: "chipsim_workflow_plan",

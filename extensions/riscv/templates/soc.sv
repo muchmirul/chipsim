@@ -50,7 +50,7 @@ module soc_tb;
     repeat (4) @(negedge clk);
     resetn = 1;
     repeat (@CYCLES@) @(posedge clk);
-    $fatal(1, "Firmware timeout");
+    $fatal(1, "Firmware timeout cycle=%0d last_pc=%h last_addr=%h irq_seen=%b entered=%b ack=%b",cycle,last_pc,last_addr,seen_irq,entered,acknowledged);
   end
   always @(posedge clk) if (resetn) begin
     cycle <= cycle + 1;
@@ -74,9 +74,14 @@ module soc_tb;
       last_rd <= rd;
       last_value <= rdval;
     end
+    if (irq && !seen_irq) $display("IRQ asserted cycle=%0d last_pc=%h",cycle,last_pc);
     if (irq) seen_irq <= 1;
     if (access && dev_write && offset == 0 && |strobe) wrote_gpio <= 1;
-    if (access && dev_write && offset == 4 && |strobe) wrote_result <= 1;
+    if (access && dev_write && offset == 4 && |strobe) begin
+      if (!wrote_result && strobe == 15 && dev_wdata !== @EXPECTED@)
+        $display("RESULT cycle=%0d addr=%h expected=%h actual=%h",cycle,addr,@EXPECTED@,dev_wdata);
+      wrote_result <= 1;
+    end
     if (access && dev_write && offset == 16 && strobe[0] && dev_wdata[0] && irq)
       acknowledged <= 1;
     if (access && dev_write && offset == 8) begin

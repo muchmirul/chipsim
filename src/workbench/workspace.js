@@ -1,3 +1,4 @@
+import { schemaResource } from "./focus.js";
 // @ts-check
 import { lstat, realpath } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
@@ -119,16 +120,7 @@ export async function createWorkspace(path) {
   /** @param {string} value @param {string} [project] @param {string} [candidate] */
   async function resource(value, project, candidate) {
     const uri = new URL(value);
-    if (
-      uri.protocol === "chipsim:" &&
-      uri.host === "schema" &&
-      uri.pathname === "/tools"
-    )
-      return {
-        uri: value,
-        mimeType: "application/json",
-        text: JSON.stringify(workspaceTools),
-      };
+    if (uri.host === "schema") return schemaResource(value, workspaceTools);
     if (uri.protocol !== "chipsim:" || uri.host !== "project")
       return global.resource(value, candidate);
     const handles = uri.searchParams.getAll("project");

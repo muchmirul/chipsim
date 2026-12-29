@@ -5,6 +5,24 @@ compile freestanding firmware and check the result. The generator creates a new
 [managed design](DESIGN.md). Existing projects keep their own manifests.
 Only run trusted projects and toolchains. Command tasks execute code locally.
 
+## Check the integration contract
+
+Specify the peripheral register map and IRQ first. Generate a new project
+using the CLI, then bind MCP to it. Call `chipsim_project_preflight` with
+`{"integration":"riscv"}` and the workspace handle when applicable. Inspect
+`integration.status`, `conflicts`, `unknown` and the source hashes.
+This read-only report checks the generated top, source order, memory map,
+bus and IRQ connections, port assumptions, linker and image bindings.
+Review custom RTL separately. A configured report still needs execution.
+
+For the timer case, write 17 to byte offset 12 from `main.c`. The startup
+handler acknowledges offset 16. Run `irq`, inspect the first assertion and
+handler entry, then check the completion signature. A disconnected line
+can leave the timer asserted while retirement remains in the wait loop.
+The polling program has a separate `compare` target for Spike. Use
+`node scripts/test-handoff.mjs` from a checkout with the MCP and processor
+tools installed to exercise both paths across reconnects.
+
 ## Start with PicoRV32
 
 In a checkout replace `chipsim` with `node scripts/chipsim.mjs`. Run from a

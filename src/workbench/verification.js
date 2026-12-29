@@ -1,3 +1,4 @@
+import { classify } from "./diagnostics.js";
 import { join } from "node:path";
 import { planDesign } from "../design/project.js";
 import { evaluateChecks, jobStatus } from "../design/jobs.js";
@@ -291,6 +292,9 @@ async function observe(root, store, record, cell) {
     job: job.id,
     state: job.state,
     generation: job.generation,
+    ...(job.state === "failed"
+      ? { failure: classify(job.state, job.diagnostics?.[0]) }
+      : {}),
   });
   if (!job.run) return result;
   const run = await verifyEvidence(store, job.run);
@@ -422,6 +426,11 @@ export function summarize(record, cells) {
     }
     return {
       point: p.name,
+      tests: p.tests,
+      assertion: rule?.signal ?? null,
+      targets: cells
+        .filter((c) => p.tests.includes(c.test))
+        .map((c) => c.target),
       stage: p.stage,
       owner: rule?.owner,
       waiver: rule?.waiver,
@@ -436,7 +445,20 @@ export function summarize(record, cells) {
     };
   });
   const unmeasured = record.covergroups.map((c) => c.name);
+  const open = obligations.find((p) => p.state !== "witnessed");
+  const unresolvedProofs = cells
+    .filter((c) => !c.test && c.state !== "passed")
+    .map((c) => ({ target: c.target, state: c.state, scope: c.proof?.scope }));
   return {
+    nextGap: open
+      ? {
+          point: open.point,
+          ...(open.gaps.find((g) => g.target) ??
+            open.gaps[0] ?? { reason: open.state }),
+        }
+      : (unresolvedProofs[0] ??
+        (unmeasured.length ? { covergroup: unmeasured[0] } : null)),
+    unresolvedProofs,
     campaign: record.id,
     cells,
     obligations,

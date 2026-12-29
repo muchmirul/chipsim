@@ -11,9 +11,22 @@ import {
 
 export async function projectPreflight(
   root,
-  { candidate, expectedRoot, expectedId, expectedRevision, expectedFiles },
+  {
+    integration,
+    candidate,
+    expectedRoot,
+    expectedId,
+    expectedRevision,
+    expectedFiles,
+  },
 ) {
-  if (!(expectedRoot || expectedId || expectedRevision || expectedFiles))
+  if (!(
+    integration ||
+    expectedRoot ||
+    expectedId ||
+    expectedRevision ||
+    expectedFiles
+  ))
     throw problem(
       "INVALID_ARGUMENTS",
       "Supply at least one project expectation",
@@ -119,5 +132,9 @@ export async function projectPreflight(
       "Frozen source files are missing or changed",
       result,
     );
+  if (integration) {
+    const { subsystemReport } = await import("./integration.js");
+    result.integration = await subsystemReport(activeRoot);
+  }
   return result;
 }

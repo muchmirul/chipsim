@@ -193,6 +193,10 @@ export async function revision(
         }),
       };
 }
+// Include the canonical path so identical copies cannot exchange launch tickets.
+export async function launchBinding(root) {
+  return identity({ root, revision: (await revision(root)).id });
+}
 export async function candidateRoot(root, id) {
   if (!id) return root;
   if (!/^[a-f0-9-]{36}$/.test(id))

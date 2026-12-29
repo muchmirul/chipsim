@@ -25,7 +25,7 @@ On a workspace connection, call `chipsim_workspace_projects({})` first. Pass the
 ### Check your connection's version
 
 This guide describes ChipSim `1.0.0` with **61 MCP tools** in single-project mode and
-`toolInventorySha256` `1c4e02dbbf086881c2867bc5329c0e24ea757205d82a76886d8166fd477f1975`.
+`toolInventorySha256` `bbc74c4bde95f66817383d8c32a8330020d0e0608cebe9ed7c1e988826bd18fc`.
 Workspace mode includes two additional tools and its own fingerprint. Compare
 `serverVersion` and `toolInventorySha256` with the matching `expectedIdentity`
 in installed help under `connections.mcp` or `connections.mcp.workspace`. Source checkouts can change their tools within the same
@@ -39,6 +39,65 @@ and refresh discovery with `tools/list`. On a tools-only host, read
 current schemas. Confirm the same project root and resume jobs with their
 existing request IDs or job IDs. If the client manages the connection, ask it
 to reload the MCP session before using any newly advertised operation.
+
+### Follow a planner action
+
+For a FIFO regression call `chipsim_workflow_plan` with
+`{"goal":"simulation","target":"regression","focus":"repair"}`. On a
+workspace connection include `project`. Check the root, permissions and
+requested deliverable before executing anything.
+
+1. Inspect `nextActions` on the plan or stage and `reviewActions` on completed
+   stages. Use a version 1 `call` only on the same connection. For MCP and
+   native clients pass `call.arguments` to `call.tool`. With the CLI pass
+   `call.argv` as literal arguments after `chipsim` and write the JSON
+   arguments on stdin. Add only the inputs named in `needs`. A request ID
+   must be stable across lost replies. Approval remains a separate decision.
+2. Keep `expectedBinding` for a proposed launch. It checks the canonical
+   project or candidate root, source revision and target. On
+   `STALE_BINDING`, repeat preflight and planning. Pin independently reviewed
+   test files with `plan.expectedFiles` and use its `expectedPlan` for
+   controlled launches. A planner binding alone grants no permissions.
+3. On another connection, locate the same root and candidate and call
+   `job_status` with the original request ID. A retry replays captured inputs.
+   Use a new request after an edit. Read `checks` for current readiness.
+   When `call` is absent, the legacy `tool` and `arguments` still describe the
+   operation. Resolve it against the live registry and select the project
+   explicitly. Leave author and external actions to their owners.
+
+Choose `inspect`, `repair`, `verify`, `integrate` or `release` for `focus`.
+The optional `view` gives operation names and a playbook. CLI discovery
+also accepts `chipsim workbench tools --workspace --focus verify`.
+Retrieve one shared schema with `chipsim://schema/tools/validate` or the
+full list with `chipsim://schema/tools`. Native hosts add a project path.
+Static registration stays unchanged.
+
+For a failure set `diagnose: true` on `job_status`. The optional
+`guidance` includes the first recorded diagnostic, observed values when
+available, source and snapshot references, and bounded follow-up calls.
+Use `inspect_recorded` with a managed waveform artifact ID and exact
+decimal-string `start` and `end` timestamps. Check the returned timescale.
+A cycle number alone does not establish a timestamp or root cause.
+Read raw logs and verify any `evidenceError` before relying on a conclusion.
+
+### Compare one physical candidate
+
+Supply a baseline and a challenger via `compare` with their respective
+candidate IDs when applicable. For example, add this optional field.
+
+```json
+{"objective":{"kind":"slack","check":"sta:setup","field":"setup","unit":"ns","design":"mapped.v","constraints":"design.sdc","library":"cells.lib"}}
+```
+
+Only the named HDL file may vary. Freeze target configuration, tools and
+other inputs. Declare the metric check as required, report the matching
+stage, corner, unit and scope, and include the library and SDC in that
+task. Maximize slack or minimize `area` or `power`. Power requires an
+`activity` file and `powerMethod` of `estimated` or `measured` in the
+context. Check `selection.eligible` and `reasons`. A tie or unavailable
+comparison retains the baseline. This read-only decision covers the
+declared target. Include required equivalence, DRC and LVS checks for a
+physical release and verify the archive separately.
 
 ### Changes in this inventory
 
@@ -515,6 +574,21 @@ requires a preceding acceptance stage and completed release target. A
 workflow stores stage outcomes and job requests, so a new connection can
 call `workflow_run_status` and resume the same run. Inspect failed jobs
 before using `retry: true` with the required updated approval.
+
+A workflow can add a catalog `goal`, up to 32 short `assumptions`, and
+`maxLaunches` from 1 through 128. Each stage may name its `lifecycle` ID
+to retain the playbook and catalog dependencies. The configured steps
+execute in order. Record reviewed requirements with a decision stage.
+A launch reservation consumes budget once, including retries with new
+request IDs. Polls and replayed requests reuse the reservation. Cancel a
+denied workflow explicitly. Changing the definition requires a new review.
+
+`workflow_run_status` reports `reopen` when a completed record, target,
+acceptance or archive fails revalidation. Resume reconciles active work
+and pauses for fresh approvals at the first affected step. Later steps
+are also reopened. The latest four superseded checkpoints per step remain
+in its history. A completed local package exposes artifact IDs and digests.
+Submission and external test decisions stay with the owner.
 
 ## Inspect archived evidence and replay mapped netlists
 

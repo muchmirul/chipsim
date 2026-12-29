@@ -58,6 +58,13 @@ close $result
 exit
 `;
 
+export const timingInputs = {
+  "mapped.v": mapped,
+  "design.sdc": constraints,
+  "cells.lib": liberty,
+  "timing.tcl": tcl,
+};
+
 export async function verifyInstalledOpenSta(call, finish, image) {
   const corner = "fixture-typical";
   const design = {
@@ -121,10 +128,7 @@ export async function verifyInstalledOpenSta(call, finish, image) {
   for (const [path, text] of Object.entries({
     "chipsim.design.json": JSON.stringify(design),
     "chipsim.lock.json": JSON.stringify(lock),
-    "mapped.v": mapped,
-    "design.sdc": constraints,
-    "cells.lib": liberty,
-    "timing.tcl": tcl,
+    ...timingInputs,
   }))
     await call("file_write", { path, text, expectedHash: null });
 

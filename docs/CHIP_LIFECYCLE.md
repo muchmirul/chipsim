@@ -31,6 +31,15 @@ The catalog call returns available goals and project targets. A scoped call retu
 
 For a generic timing target, declare a required `TASK:timing` report check. Use a declared SDC input and `options.context` fields `stage`, `corner`, and `units.time`. Declare separate required timing tasks for distinct modes or corners when the tool produces separate reports. A task expecting multiple reported corners can declare them in `options.context.requiredCorners`. The planner reports which conditions the captured evidence covers. The governing PDK or project supplies the required analyses and thresholds. [Design report checks](DESIGN.md#physical-report-checks)
 
+## Follow the selected connection
+
+Use `nextActions[].call` and stage `reviewActions[].call` on the connection
+that produced them. Keep the project, candidate, target and binding intact.
+Author decisions and external handoffs remain manual. After reconnecting,
+look up accepted work by request ID before requesting another launch.
+[Callable actions](WORKBENCH_MCP.md#follow-a-planner-action) ·
+[Local harness results](AGENT_HARNESS_PLAN.md#local-results)
+
 ## Use the stage tools
 
 Tool names in this table take a `chipsim_` prefix over MCP. Check the live tool inventory before following a recipe. Use `file_list` and `file_read` to find the actual source of truth. Use `file_write` with the hash from the read, or `expectedHash: null` to create a new file. An isolated `candidate_create` can keep changes and runs scoped to a draft.

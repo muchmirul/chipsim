@@ -51,6 +51,7 @@ export async function start(args) {
       : "";
     const result = await workbench.call(name, request.params.arguments || {}, {
       signal: extra.signal,
+      client: { transport: "mcp" },
     });
     validate(
       workbench.tools.find((tool) => tool.name === name)?.outputSchema ||

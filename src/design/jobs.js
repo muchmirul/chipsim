@@ -19,7 +19,7 @@ import {
 import { executeAdapter } from "./adapters.js";
 import { publishAttempt, verifyEvidence } from "./evidence.js";
 import { processIdentity, alive, stopOwned, reapToken } from "./process.js";
-import { withProjectLock, problem } from "../workbench/files.js";
+import { withProjectLock, problem, launchBinding } from "../workbench/files.js";
 import {
   evaluateRequirements,
   requirementCoverage,
@@ -59,18 +59,39 @@ async function launch(root, store, state) {
 export async function startJob(
   path,
   target,
-  { expectedPlan, ...options } = {},
+  { expectedPlan, expectedBinding, ...options } = {},
 ) {
   return startCapturedJob(path, target, {
     ...options,
     ...(expectedPlan
       ? { requestKey: identity({ expectedPlan }), expectedPlan }
       : {}),
+    ...(expectedBinding
+      ? {
+          requestKey: identity({
+            expectedPlan: expectedPlan ?? null,
+            expectedBinding,
+          }),
+        }
+      : {}),
     prepare: async () => {
+      const checkBinding = async () => {
+        if (
+          expectedBinding &&
+          identity({ binding: await launchBinding(resolve(path)), target }) !==
+            expectedBinding
+        )
+          throw problem(
+            "STALE_BINDING",
+            "Project, candidate or files changed. Review a fresh workflow plan.",
+          );
+      };
+      await checkBinding();
       const captured = await planDesign(path, target, {
         probe: !expectedPlan,
         verifyCapabilities: !!expectedPlan,
       });
+      await checkBinding();
       if (expectedPlan && captured.plan.id !== expectedPlan)
         throw problem(
           "REVIEWED_PLAN_MISMATCH",

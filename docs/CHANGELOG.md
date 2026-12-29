@@ -1,5 +1,16 @@
 # ChipSim behavior changes
 
+## Cross-client digital chip workflows
+
+- Planner actions include a callable form for the selected connection.
+  [Focused discovery and failure guidance](WORKBENCH_MCP.md#follow-a-planner-action)
+  preserve the existing tool names and full inventory.
+- Inspect managed waveform windows, missing verification cases and
+  generated RISC-V integration assumptions. Compare a single constrained
+  challenger and reopen stale workflow checkpoints before delivery.
+- [Harness checks and outstanding gates](AGENT_HARNESS_PLAN.md#local-results)
+  include the installed Prime client and the six scripted paths.
+
 ## Workbench recovery tests
 
 - [Recovery checks](DESIGN.md#recovery-checks) in `test/design.test.js`

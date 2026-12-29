@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "timeoutMs": 100,
+  "delayMs": 1400,
+  "inputs": ["source.txt"],
+  "expected": "before"
+}

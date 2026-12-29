@@ -1,3 +1,5 @@
+import { focusedView } from "./focus.js";
+import { resolve } from "node:path";
 import { createWorkspace } from "./workspace.js";
 import { workspaceIdentity, workspaceTools } from "./workspace-schema.js";
 import { createWorkbench } from "./service.js";
@@ -19,7 +21,9 @@ async function inputJSON(value = "{}") {
 }
 export async function main(args) {
   if (!args.length || ["help", "--help", "tools"].includes(args[0])) {
-    const workspace = args[0] === "tools" && args[1] === "--workspace";
+    const workspace = args[0] === "tools" && args.includes("--workspace");
+    const registry = workspace ? workspaceTools : workbenchTools;
+    const selection = args.indexOf("--focus");
 
     process.stdout.write(
       JSON.stringify(
@@ -32,7 +36,9 @@ export async function main(args) {
               "chipsim workbench TOOL (--project DIRECTORY | --workspace FILE) --input JSON|-\nUse --input - for bounded UTF-8 JSON from stdin (8 MiB transport; normal tool limits still apply).\nchipsim mcp (--project DIRECTORY | --workspace FILE) (optional extensions/mcp npm ci)",
             ...(workspace ? workspaceIdentity : workbenchIdentity),
             lifecycle: lifecycleDiscovery(),
-            tools: workspace ? workspaceTools : workbenchTools,
+            ...(selection < 0
+              ? { tools: registry }
+              : { view: focusedView(registry, args[selection + 1]) }),
           },
         },
         null,
@@ -62,7 +68,12 @@ export async function main(args) {
     await (options["--workspace"]
       ? createWorkspace(options["--workspace"])
       : createWorkbench(options["--project"]))
-  ).call(name, await inputJSON(options["--input"]));
+  ).call(name, await inputJSON(options["--input"]), {
+    client: {
+      transport: "cli",
+      workspace: options["--workspace"] && resolve(options["--workspace"]),
+    },
+  });
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
   if (!result.ok) process.exitCode = 1;
 }

@@ -1,0 +1,346 @@
+{
+  "baseline": {
+    "revision": "0992b8b477347029222d733d9adab4ab3bdb12ba",
+    "fixture": "a9e7e0794ec1aea7f0dc417e405c5fb589c50a086c819666799070267474eb70",
+    "clients": [
+      {
+        "mode": "cli",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "v22.23.1",
+        "inventory": "1c4e02dbbf086881c2867bc5329c0e24ea757205d82a76886d8166fd477f1975",
+        "tools": 61,
+        "pass": false,
+        "calls": 2,
+        "firstDivergence": 2
+      },
+      {
+        "mode": "cli-workspace",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "v22.23.1",
+        "inventory": "97ab360451f651828c11671e9178d1aea44c67b388f48a7759d471cd888d125c",
+        "tools": 63,
+        "pass": false,
+        "calls": 2,
+        "firstDivergence": 2
+      },
+      {
+        "mode": "mcp",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "1.0.0",
+        "inventory": "46d87c209ddba904d1b31d4f217ce2488b9ca516dfde55aac546fb936afa857c",
+        "tools": 61,
+        "pass": true,
+        "calls": 2,
+        "firstDivergence": null
+      },
+      {
+        "mode": "mcp-workspace",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "1.0.0",
+        "inventory": "c4bd444d68747da40a06a45e41fa7a45b832dbe3773b7929e6f806406476eb0c",
+        "tools": 63,
+        "pass": false,
+        "calls": 2,
+        "firstDivergence": 2
+      },
+      {
+        "mode": "prime",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "0.9.5",
+        "inventory": "8cd410e41351c1664ce3da94c1c2c250c38bed57cec8fe49c4c8111e1e89904c",
+        "tools": 98,
+        "pass": false,
+        "calls": 2,
+        "firstDivergence": 2
+      },
+      {
+        "mode": "pi",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "1.11.0",
+        "inventory": "8cd410e41351c1664ce3da94c1c2c250c38bed57cec8fe49c4c8111e1e89904c",
+        "tools": 98,
+        "pass": false,
+        "calls": 2,
+        "firstDivergence": 2
+      }
+    ]
+  },
+  "validation": {
+    "version": 1,
+    "scope": "validation",
+    "tree": "8ad1c3224d74789f8b4d9448e889e900e8e229169df71aca764765f0b551bb3e",
+    "revision": "0992b8b477347029222d733d9adab4ab3bdb12ba",
+    "fixture": "a9e7e0794ec1aea7f0dc417e405c5fb589c50a086c819666799070267474eb70",
+    "clients": [
+      {
+        "mode": "cli",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "v22.23.1",
+        "inventory": "bbc74c4bde95f66817383d8c32a8330020d0e0608cebe9ed7c1e988826bd18fc",
+        "tools": 61,
+        "inventoryBytes": 91245,
+        "pass": true,
+        "calls": 2,
+        "firstDivergence": null
+      },
+      {
+        "mode": "cli-workspace",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "v22.23.1",
+        "inventory": "820aa4d3b3d3120ade8a14141edf0ca55d43802af64b4791f55d282dd227914b",
+        "tools": 63,
+        "inventoryBytes": 97509,
+        "pass": true,
+        "calls": 2,
+        "firstDivergence": null
+      },
+      {
+        "mode": "mcp",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "1.0.0",
+        "inventory": "79d62b5a57d2ce3e6909b874f9c15d6b54b54e12b8536951daf5a30015ad7f3c",
+        "tools": 61,
+        "inventoryBytes": 91733,
+        "pass": true,
+        "calls": 2,
+        "firstDivergence": null
+      },
+      {
+        "mode": "mcp-workspace",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "1.0.0",
+        "inventory": "a0afa23f8788b148a729353a6f86d586d0354741760f3cb5bd120dfe1db6450b",
+        "tools": 63,
+        "inventoryBytes": 98013,
+        "pass": true,
+        "calls": 2,
+        "firstDivergence": null
+      },
+      {
+        "mode": "prime",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "0.9.5",
+        "inventory": "2b730d9f82a89a8f4346e9a34d1b12e7499f8e1f94e335bdcb2b39aac5448282",
+        "tools": 98,
+        "inventoryBytes": 45445,
+        "pass": true,
+        "calls": 2,
+        "firstDivergence": null
+      },
+      {
+        "mode": "pi",
+        "fixture": "2237475f024bfefbbd240199089dbc9be69ba653365c141756e6510406686a1f",
+        "version": "1.11.0",
+        "inventory": "2b730d9f82a89a8f4346e9a34d1b12e7499f8e1f94e335bdcb2b39aac5448282",
+        "tools": 98,
+        "inventoryBytes": 45445,
+        "pass": true,
+        "calls": 2,
+        "firstDivergence": null
+      }
+    ]
+  },
+  "candidate": {
+    "version": 1,
+    "scope": "digital",
+    "tree": "8ad1c3224d74789f8b4d9448e889e900e8e229169df71aca764765f0b551bb3e",
+    "revision": "0992b8b477347029222d733d9adab4ab3bdb12ba",
+    "fixture": "a9e7e0794ec1aea7f0dc417e405c5fb589c50a086c819666799070267474eb70",
+    "clients": [
+      {
+        "mode": "cli",
+        "fixture": "3d27b8648f34b225b0dbb430ee9508e99f620e204c5404a334b9c7f3b9b98ba1",
+        "version": "v22.23.1",
+        "inventory": "bbc74c4bde95f66817383d8c32a8330020d0e0608cebe9ed7c1e988826bd18fc",
+        "tools": 61,
+        "inventoryBytes": 91245,
+        "focusBytes": 501,
+        "outcomes": {
+          "ready": true,
+          "recovered": true,
+          "staleBlocked": true,
+          "witness": "HANDSHAKE depth=4 width=8 cycle=13 occupancy=4 expected ready/valid=1/1 actual=0/1",
+          "repair": true,
+          "netlistAndEquivalence": true,
+          "timeout": true,
+          "cancelled": true,
+          "interrupted": true,
+          "staleReceipt": true
+        },
+        "pass": true,
+        "calls": 61,
+        "firstDivergence": null
+      },
+      {
+        "mode": "cli-workspace",
+        "fixture": "3d27b8648f34b225b0dbb430ee9508e99f620e204c5404a334b9c7f3b9b98ba1",
+        "version": "v22.23.1",
+        "inventory": "820aa4d3b3d3120ade8a14141edf0ca55d43802af64b4791f55d282dd227914b",
+        "tools": 63,
+        "inventoryBytes": 97509,
+        "focusBytes": 522,
+        "outcomes": {
+          "ready": true,
+          "recovered": true,
+          "staleBlocked": true,
+          "witness": "HANDSHAKE depth=4 width=8 cycle=13 occupancy=4 expected ready/valid=1/1 actual=0/1",
+          "repair": true,
+          "netlistAndEquivalence": true,
+          "timeout": true,
+          "cancelled": true,
+          "interrupted": true,
+          "staleReceipt": true
+        },
+        "pass": true,
+        "calls": 61,
+        "firstDivergence": null
+      },
+      {
+        "mode": "mcp",
+        "fixture": "3d27b8648f34b225b0dbb430ee9508e99f620e204c5404a334b9c7f3b9b98ba1",
+        "version": "1.0.0",
+        "inventory": "79d62b5a57d2ce3e6909b874f9c15d6b54b54e12b8536951daf5a30015ad7f3c",
+        "tools": 61,
+        "inventoryBytes": 91733,
+        "focusBytes": 501,
+        "outcomes": {
+          "ready": true,
+          "recovered": true,
+          "staleBlocked": true,
+          "witness": "HANDSHAKE depth=4 width=8 cycle=13 occupancy=4 expected ready/valid=1/1 actual=0/1",
+          "repair": true,
+          "netlistAndEquivalence": true,
+          "timeout": true,
+          "cancelled": true,
+          "interrupted": true,
+          "staleReceipt": true
+        },
+        "pass": true,
+        "calls": 64,
+        "firstDivergence": null
+      },
+      {
+        "mode": "mcp-workspace",
+        "fixture": "3d27b8648f34b225b0dbb430ee9508e99f620e204c5404a334b9c7f3b9b98ba1",
+        "version": "1.0.0",
+        "inventory": "a0afa23f8788b148a729353a6f86d586d0354741760f3cb5bd120dfe1db6450b",
+        "tools": 63,
+        "inventoryBytes": 98013,
+        "focusBytes": 522,
+        "outcomes": {
+          "ready": true,
+          "recovered": true,
+          "staleBlocked": true,
+          "witness": "HANDSHAKE depth=4 width=8 cycle=13 occupancy=4 expected ready/valid=1/1 actual=0/1",
+          "repair": true,
+          "netlistAndEquivalence": true,
+          "timeout": true,
+          "cancelled": true,
+          "interrupted": true,
+          "staleReceipt": true
+        },
+        "pass": true,
+        "calls": 64,
+        "firstDivergence": null
+      },
+      {
+        "mode": "prime",
+        "fixture": "3d27b8648f34b225b0dbb430ee9508e99f620e204c5404a334b9c7f3b9b98ba1",
+        "version": "0.9.5",
+        "inventory": "2b730d9f82a89a8f4346e9a34d1b12e7499f8e1f94e335bdcb2b39aac5448282",
+        "tools": 98,
+        "inventoryBytes": 45445,
+        "focusBytes": 501,
+        "outcomes": {
+          "ready": true,
+          "recovered": true,
+          "staleBlocked": true,
+          "witness": "HANDSHAKE depth=4 width=8 cycle=13 occupancy=4 expected ready/valid=1/1 actual=0/1",
+          "repair": true,
+          "netlistAndEquivalence": true,
+          "timeout": true,
+          "cancelled": true,
+          "interrupted": true,
+          "staleReceipt": true
+        },
+        "pass": true,
+        "calls": 61,
+        "firstDivergence": null
+      },
+      {
+        "mode": "pi",
+        "fixture": "3d27b8648f34b225b0dbb430ee9508e99f620e204c5404a334b9c7f3b9b98ba1",
+        "version": "1.11.0",
+        "inventory": "2b730d9f82a89a8f4346e9a34d1b12e7499f8e1f94e335bdcb2b39aac5448282",
+        "tools": 98,
+        "inventoryBytes": 45445,
+        "focusBytes": 501,
+        "outcomes": {
+          "ready": true,
+          "recovered": true,
+          "staleBlocked": true,
+          "witness": "HANDSHAKE depth=4 width=8 cycle=13 occupancy=4 expected ready/valid=1/1 actual=0/1",
+          "repair": true,
+          "netlistAndEquivalence": true,
+          "timeout": true,
+          "cancelled": true,
+          "interrupted": true,
+          "staleReceipt": true
+        },
+        "pass": true,
+        "calls": 61,
+        "firstDivergence": null
+      }
+    ]
+  },
+  "timer": {
+    "runs": [
+      "ba77ed44fe74a92abb08f1e23fdaf99711ec5bdb21c8ee5c787d360e0bdb3eed",
+      "e30efd5acfbad6a5950fa3e7c629026e07aac625846887ffb5a9744b67322d6e"
+    ],
+    "archive": "9e19e06eea9a2d5ba151cbbb695d85e9d6ac2ba2c557c2f0a8961cd1985dd216",
+    "bytes": 129448,
+    "launches": 2
+  },
+  "timing": {
+    "eligible": true,
+    "reasons": [],
+    "retained": "7fb04ae7879dfb0791b692fbc0f418bb294087e61a5da8e312ef894560e00cbc",
+    "improved": true,
+    "objective": {
+      "kind": "slack",
+      "check": "sta:setup",
+      "field": "setup",
+      "unit": "ns",
+      "library": "cells.lib",
+      "constraints": "design.sdc",
+      "design": "mapped.v"
+    },
+    "measurement": {
+      "field": "setup",
+      "unit": "ns",
+      "left": 7.79999998,
+      "right": 7.89999999,
+      "comparable": true,
+      "delta": 0.10000001000000047
+    },
+    "evidence": [
+      {
+        "id": "78d17c1570213f33ce420f8beabdb6f97acca9f4907ff9c0945015cb271fe777",
+        "frozen": "43a23187bccf42cfd498df46f724fa1b74351d15261e6526f2683ab3004ad3d3",
+        "snapshot": "23d89b22c007bb5d9ade30f3a6b3dde1ea6c74cd80d14da1fcf0a86607d7de17",
+        "attempts": 1,
+        "elapsedMs": 243
+      },
+      {
+        "id": "7fb04ae7879dfb0791b692fbc0f418bb294087e61a5da8e312ef894560e00cbc",
+        "frozen": "43a23187bccf42cfd498df46f724fa1b74351d15261e6526f2683ab3004ad3d3",
+        "snapshot": "973b3751312d4928b354d2b288df9bc186e7ad8e57bdfbd3aadb94c88f586b9e",
+        "attempts": 1,
+        "elapsedMs": 245
+      }
+    ],
+    "budget": 1,
+    "scope": "One challenger and the declared target checks only. Review the limiting constraint and rerun all required stages before applying a change."
+  }
+}
