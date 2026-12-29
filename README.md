@@ -12,6 +12,8 @@ Protocol (MCP).
 Use `main` for chip design, simulation, verification and agent tools.
 For hardware training exercises, see the [`rl-env` branch](https://github.com/muchmirul/chipsim/tree/rl-env#rl-curriculum-progress).
 
+[Why we build ChipSim and its RL environment](theory.md)
+
 ## Quick start
 
 Use **Node.js 22.13+** and a terminal at least **80 × 24**. The six built-in
