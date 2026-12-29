@@ -14,6 +14,8 @@ Use `rl-env` for [hardware exercises and grading](documentation.md).
 small logic expressions. For the full engineering workbench and RISC-V
 projects, use [`main`](https://github.com/muchmirul/chipsim/tree/main).
 
+[Why we build ChipSim and its RL environment](theory.md)
+
 ## Quick start
 
 Use **Node.js 22.13+** and a terminal at least **80 × 24**. The six built-in
