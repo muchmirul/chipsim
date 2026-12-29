@@ -193,9 +193,31 @@ test("a closed CLI leaves an accepted job running; cancellation retains partial 
   assert.ok(complete.attempts.length > cancelled.attempts.length);
 });
 
-test("worker crashes are recovered and retried without changing the input snapshot", async (t) => {
+test("a task timeout identifies a resource limit and a larger budget reruns the same inputs", async (t) => {
+  const f = await fixture(t, { delay: 400 });
+  async function execute(timeoutMs) {
+    f.config.tasks.sim.timeoutMs = timeoutMs;
+    await writeFile(
+      join(f.root, "chipsim.design.json"),
+      JSON.stringify(f.config),
+    );
+    return finish(f, await startJob(f.root, "sim", { reuse: false }));
+  }
+  const small = await execute(100);
+  assert.equal(small.ready, false);
+  assert.equal(small.tasks.sim.diagnostic.category, "timeout");
+  assert.ok(small.tasks.sim.diagnostic.artifact);
+  await verifyEvidence(f.store, small.run);
+  const large = await execute(10000);
+  assert.equal(large.ready, true);
+  assert.equal(large.tasks.sim.state, "completed");
+  await verifyEvidence(f.store, large.run);
+});
+
+test("worker crash retry keeps its snapshot and rejects the old receipt after a source edit", async (t) => {
   const f = await fixture(t, { delay: 1500 });
-  const job = await startJob(f.root, "sim");
+  const options = { requestId: "recover-sim" };
+  const job = await startJob(f.root, "sim", options);
   let running;
   await until(async () => {
     running = await jobStatus(f.store, job.id);
@@ -205,10 +227,35 @@ test("worker crashes are recovered and retried without changing the input snapsh
   await until(
     async () => (await jobStatus(f.store, job.id)).state === "interrupted",
   );
-  const retried = await retryJob(f.store, job.id);
+  await writeFile(join(f.root, "source.txt"), "edited during interruption");
+  const attempts = await Promise.allSettled([
+    retryJob(f.store, job.id),
+    retryJob(f.store, job.id),
+  ]);
+  const launched = attempts.filter((a) => a.status === "fulfilled");
+  assert.equal(launched.length, 1);
+  const retried = launched[0].value;
   assert.equal(retried.snapshot, job.snapshot);
-  assert.equal(retried.ready, false);
-  assert.equal((await finish(f, retried)).ready, true);
+  assert.equal(retried.generation, 2);
+  const duplicate = await startJob(f.root, "sim", options);
+  assert.equal(duplicate.deduplicated, true);
+  assert.equal(duplicate.id, job.id);
+  const historical = await finish(f, retried);
+  assert.equal(historical.ready, true);
+  const stale = await checksForTarget(f.root, "sim", historical.run);
+  assert.equal(stale.ready, false);
+  assert.equal(
+    stale.required.find((c) => c.name === "sim:value").verdict,
+    "stale",
+  );
+  const current = await finish(f, await startJob(f.root, "sim"));
+  assert.notEqual(current.snapshot, job.snapshot);
+  assert.equal(current.ready, false);
+  assert.ok(
+    (await checksForTarget(f.root, "sim", current.run)).required.some(
+      (c) => c.verdict === "fail",
+    ),
+  );
 });
 
 test("dependency outputs are materialized from verified artifacts and changes invalidate consumers only", async (t) => {

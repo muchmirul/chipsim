@@ -172,7 +172,8 @@ the status command waits. To stop a running job explicitly, use
 
 If a tool fails, inspect the saved diagnostics. To repeat the same inputs
 after fixing a tool installation, use `chipsim job retry JOB_ID --project ../my-chip`.
-Run `design run` again to include source edits.
+Run `design run` again to include source edits. The [recovery checks](docs/DESIGN.md#recovery-checks)
+show why a prior pass can become stale.
 
 **Check `ready` before using the result.** A target needs a policy that
 names its required checks. Every required check must pass for the current
@@ -300,12 +301,12 @@ metrics and units. The [worked example](examples/evolutionary-example/project-wo
 measures simulation activity. Measuring power, performance or area requires
 reports from the corresponding tools.
 
-### Model training
+### Inkling 2 Mini post-training
 
-NoHalt is post-training Inkling 2 Mini to test logic expressions with
-ChipSim and correct mistakes using simulation feedback. The
-[`rl-env` branch](https://github.com/muchmirul/chipsim/tree/rl-env#rl-curriculum-progress)
-tracks the hardware curriculum and its readiness for training.
+Inkling 2 Mini completed 100 training updates on logic expressions.
+The [`rl-env` branch](https://github.com/muchmirul/chipsim/tree/rl-env#rl-curriculum-progress)
+provides the `chipsim rl` commands for scripted hardware exercises.
+Independent grader reproduction and hardware trials with the model remain open.
 
 ## Models and datasheets
 

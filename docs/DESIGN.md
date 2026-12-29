@@ -369,6 +369,29 @@ payload, 16 MiB JSON records, and 16 MiB cumulative process logs per job. Querie
 are bounded and paginated. A damaged cache entry is rejected, never accepted as
 passing evidence. There is no automatic deletion/garbage collection of evidence.
 
+## Recovery checks
+
+Use the job diagnostic to distinguish a task timeout from a functional
+failure. With a new timeout, submit a new request. A retry preserves
+the original job's inputs and increases its generation. Reusing a start
+request ID returns its existing job. After an edit, check the run against
+the current target before relying on a historical pass.
+
+Run these controls from a checkout with Icarus on PATH.
+
+```sh
+CHIPSIM_TEST_HDL=1 node --test --test-name-pattern='task timeout|worker crash retry|FIFO review' test/design.test.js test/hdl.test.js
+```
+
+The command fixture takes 400 ms. Its 100 ms budget expires and the
+10 second budget succeeds. The crash case races two retries after a source
+edit and requires one launch, a stale historical result and a failed check
+on the edited input. The HDL case removes simultaneous replacement from a
+temporary copy of the [FIFO](../examples/design/ready-valid-fifo/README.md).
+At cycle 13 the queue is full and both sides want to transfer. Input ready
+incorrectly stays low. The partial VCD must repeat and the restored design
+must pass. These tests exercise the workbench and HDL runner directly.
+
 ## Verification
 
 `node --test test/design.test.js` covers snapshot execution during edits,

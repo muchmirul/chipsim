@@ -1,14 +1,32 @@
 # ChipSim as a reproducible reinforcement learning environment
 
-**Status — proposal.** The first deliverable is a headless FIFO repair task that two independent operators can run, grade and replay without training a model. The second is a matched comparison through Prime Agent and a second client. A trainer can use the environment once those checks pass.
+This document describes the original design for a reinforcement learning
+(RL) environment. The prototype lives on the [`rl-env` branch](https://github.com/muchmirul/chipsim/tree/rl-env#rl-curriculum-progress).
+Use that branch's [operator runbook](https://github.com/muchmirul/chipsim/blob/rl-env/documentation.md)
+to try a scripted repair or check whether a task is ready for training.
 
 ## Starting point
 
-ChipSim at [cac018e](https://github.com/muchmirul/chipsim/commit/cac018e1a221220b00138d525c31194a0b1f00ba) already provides [candidate editing and job evidence](docs/WORKBENCH_MCP.md), [RTL benchmarking and reproduction](docs/EVOLUTION.md), [verification campaigns](docs/VERIFICATION.md) and [agent connections](docs/AGENT_CONNECTIONS.md). Reuse these capabilities. The existing [HDL environment](docs/HDL_ENVIRONMENT.md) supplies digital stimulus schedules. The proposed RL environment manages an agent's entire attempt.
+Inkling 2 Mini completed 100 updates on small logic expressions in Prime Agent sessions.
+The model calls `simulate` to test an expression and receives a verdict and
+a job ID. A separate trainer selects tasks, computes rewards and updates
+the model. ChipSim supplies simulation feedback.
 
-The separate NoHalt experiment runs real Prime Agent sessions with a compact `simulate(expr?)` action. It owns task selection, session isolation, feedback, independent grading, rewards and training. An audit through cumulative update 18 covered 17 fresh groups, 136 sessions and 161 simulation jobs. Recomputing rewards and centered advantages from archived records matched all 17 groups. Two uniform groups supplied no update. This is evidence for expression-level scoring on stored actions. Fresh model generation, cross-machine replay and module-level RL need separate tests.
+An early audit through update 18 covered 136 sessions and 161 simulation
+jobs. Recomputing rewards and advantages from saved actions reproduced all
+17 groups. Two groups had identical outcomes across attempts, so they
+produced no weight update. This checks how recorded expressions were scored.
+Hardware modules require their own tasks, grader and evaluation.
 
-Keep that expression profile frozen. Give the module experiment a new profile, task set, evidence directory and run ID. No change to an active training run is required.
+The [workbench recovery checks](docs/DESIGN.md#recovery-checks) on `main`
+cover timeouts, retries, stale results and a repeatable FIFO failure.
+The [cross-branch plan](https://github.com/muchmirul/chipsim/blob/rl-env/rl-env-temp.md#cross-branch-execution-plan)
+keeps solver actions, scoring and paired client reports on `rl-env`.
+
+For module tasks, reuse ChipSim's [candidate workspaces](docs/WORKBENCH_MCP.md),
+[RTL benchmarks](docs/EVOLUTION.md), [verification campaigns](docs/VERIFICATION.md)
+and [agent connections](docs/AGENT_CONNECTIONS.md). Give each experiment its
+own task profile, run ID and evidence directory.
 
 ## Responsibilities
 

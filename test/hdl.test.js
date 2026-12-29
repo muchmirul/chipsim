@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, writeFile, rm, symlink } from "node:fs/promises";
+import {
+  cp,
+  mkdtemp,
+  readFile,
+  writeFile,
+  rm,
+  symlink,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFile } from "node:child_process";
@@ -574,6 +581,53 @@ end process; end;`,
     assert.equal(
       waveformModel(vhdlFault.waveform).simulate().at(-1).signals["tb.x"],
       "1",
+    );
+  },
+);
+
+test(
+  "FIFO review reproduces the missing full replacement handshake after a stall",
+  { skip: !process.env.CHIPSIM_TEST_HDL },
+  async (t) => {
+    const dir = await temporary(t);
+    const copy = join(dir, "fifo");
+    await cp(join(root, "examples/design/ready-valid-fifo"), copy, {
+      recursive: true,
+    });
+    const project = join(copy, "sim.project.json");
+    // Use the testbench VCD without the optional debug toolchain.
+    const settings = JSON.parse(await readFile(project, "utf8"));
+    delete settings.capture;
+    await writeFile(project, JSON.stringify(settings));
+    const dut = join(copy, "rtl/rv_fifo.sv");
+    const source = await readFile(dut, "utf8");
+    // Removing pop from ready blocks the simultaneous push at full occupancy.
+    await writeFile(
+      dut,
+      source.replace("((level < DEPTH) || pop)", "(level < DEPTH)"),
+    );
+    async function witness(name) {
+      const run = await runHDL(project, join(dir, name), { debug: false });
+      assert.equal(run.result.ok, false);
+      assert.match(
+        JSON.stringify(run.result.stages),
+        /HANDSHAKE depth=4 width=8 cycle=13 occupancy=4 expected ready\/valid=1\/1 actual=0\/1/,
+      );
+      const trace = waveformModel(run.waveform).simulate();
+      const last = trace.at(-1).signals;
+      const signal = (name) => last["fifo_tb.main_case.genblk1.dut." + name];
+      assert.deepEqual(
+        ["out_ready", "out_valid", "in_valid", "in_ready"].map(signal),
+        ["1", "1", "1", "0"],
+      );
+      return trace.map(({ time, signals }) => [time, signals]);
+    }
+    assert.deepEqual(await witness("first"), await witness("repeat"));
+    await writeFile(dut, source);
+    assert.equal(
+      (await runHDL(project, join(dir, "restored"), { debug: false })).result
+        .ok,
+      true,
     );
   },
 );

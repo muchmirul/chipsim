@@ -1,5 +1,15 @@
 # ChipSim behavior changes
 
+## Workbench recovery tests
+
+- [Recovery checks](DESIGN.md#recovery-checks) in `test/design.test.js`
+  exercise task timeout diagnostics and concurrent job retries in
+  `src/design/jobs.js`. A historical pass on the captured snapshot stays
+  stale after an edit. The tests preserve the existing job API.
+- Run `npm run test:hdl` to reproduce a missed FIFO handshake twice.
+  `test/hdl.test.js` checks the failed waveform retained by
+  `src/hdl/run.js` and verifies the repair on a temporary copy.
+
 ## Optional RV32I projects
 
 - For a custom peripheral, [generate a new SoC](RISCV.md) using `chipsim riscv init`.
