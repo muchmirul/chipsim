@@ -293,6 +293,22 @@ If a manual does not specify enough behavior, report the gap and offer an explic
 
 ## Finishing changes
 
+After each distinct ChipSim change, run the usual checks and ask the user
+once whether to benchmark it. A change shared by both branches needs one
+question. Recommend the smallest relevant suite and briefly explain why.
+For documentation-only edits, recommend skipping unless there is a
+measurable effect.
+
+> Should we benchmark this change on [recommended suites], choose other
+> suites, run all six, or skip benchmarking?
+
+Wait for explicit approval before running benchmarks and stay within the
+chosen scope. If the user already chose or declined benchmarks for this
+change, follow that decision without asking again. Routine tests and
+verification can proceed independently. For MCP comparisons, follow the
+[paired comparison guide](docs/RTL_COMPARISON.md) and hold the model,
+drafts and budgets fixed.
+
 Keep the agent guide, installed discovery, prepared-project copies and MCP
 resources in sync when adding a workflow. Test discoverability through the
 packed CLI and MCP rather than assuming the guide is visible.
