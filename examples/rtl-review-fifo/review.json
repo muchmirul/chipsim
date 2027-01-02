@@ -1,0 +1,469 @@
+{
+  "format": "chipsim-rtl-review",
+  "version": 1,
+  "sources": ["queue.sv"],
+  "top": "queue",
+  "clock": "clk",
+  "reset": {
+    "port": "rst",
+    "active": 1
+  },
+  "inputs": {
+    "rst": 1,
+    "push": 1,
+    "pop": 1,
+    "din": 4
+  },
+  "state": {
+    "size": {
+      "width": 2,
+      "initial": 0,
+      "next": {
+        "op": "mux",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "ref": "pop"
+              },
+              {
+                "op": "not",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "ref": "size"
+                      },
+                      {
+                        "bits": 0,
+                        "width": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "mux",
+            "args": [
+              {
+                "ref": "push"
+              },
+              {
+                "ref": "size"
+              },
+              {
+                "op": "sub",
+                "args": [
+                  {
+                    "ref": "size"
+                  },
+                  {
+                    "bits": 1,
+                    "width": 2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "mux",
+            "args": [
+              {
+                "op": "and",
+                "args": [
+                  {
+                    "ref": "push"
+                  },
+                  {
+                    "op": "not",
+                    "args": [
+                      {
+                        "op": "eq",
+                        "args": [
+                          {
+                            "ref": "size"
+                          },
+                          {
+                            "bits": 2,
+                            "width": 2
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "op": "add",
+                "args": [
+                  {
+                    "ref": "size"
+                  },
+                  {
+                    "bits": 1,
+                    "width": 2
+                  }
+                ]
+              },
+              {
+                "ref": "size"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "head": {
+      "width": 4,
+      "initial": 0,
+      "next": {
+        "op": "mux",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "ref": "pop"
+              },
+              {
+                "op": "not",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "ref": "size"
+                      },
+                      {
+                        "bits": 0,
+                        "width": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "mux",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "ref": "size"
+                  },
+                  {
+                    "bits": 2,
+                    "width": 2
+                  }
+                ]
+              },
+              {
+                "ref": "tail"
+              },
+              {
+                "ref": "din"
+              }
+            ]
+          },
+          {
+            "op": "mux",
+            "args": [
+              {
+                "op": "and",
+                "args": [
+                  {
+                    "ref": "push"
+                  },
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "ref": "size"
+                      },
+                      {
+                        "bits": 0,
+                        "width": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "ref": "din"
+              },
+              {
+                "ref": "head"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tail": {
+      "width": 4,
+      "initial": 0,
+      "next": {
+        "op": "mux",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "ref": "push"
+              },
+              {
+                "op": "mux",
+                "args": [
+                  {
+                    "op": "and",
+                    "args": [
+                      {
+                        "ref": "pop"
+                      },
+                      {
+                        "op": "not",
+                        "args": [
+                          {
+                            "op": "eq",
+                            "args": [
+                              {
+                                "ref": "size"
+                              },
+                              {
+                                "bits": 0,
+                                "width": 2
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "ref": "size"
+                      },
+                      {
+                        "bits": 2,
+                        "width": 2
+                      }
+                    ]
+                  },
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "ref": "size"
+                      },
+                      {
+                        "bits": 1,
+                        "width": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ref": "din"
+          },
+          {
+            "ref": "tail"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": {
+    "count": {
+      "ref": "size"
+    },
+    "dout": {
+      "op": "mux",
+      "args": [
+        {
+          "op": "eq",
+          "args": [
+            {
+              "ref": "size"
+            },
+            {
+              "bits": 0,
+              "width": 2
+            }
+          ]
+        },
+        {
+          "bits": 0,
+          "width": 4
+        },
+        {
+          "ref": "head"
+        }
+      ]
+    }
+  },
+  "events": {
+    "fullReplacement": {
+      "op": "and",
+      "args": [
+        {
+          "op": "not",
+          "args": [
+            {
+              "ref": "rst"
+            }
+          ]
+        },
+        {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "ref": "size"
+                },
+                {
+                  "bits": 2,
+                  "width": 2
+                }
+              ]
+            },
+            {
+              "op": "and",
+              "args": [
+                {
+                  "ref": "push"
+                },
+                {
+                  "ref": "pop"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "fullStall": {
+      "op": "and",
+      "args": [
+        {
+          "op": "eq",
+          "args": [
+            {
+              "ref": "size"
+            },
+            {
+              "bits": 2,
+              "width": 2
+            }
+          ]
+        },
+        {
+          "op": "and",
+          "args": [
+            {
+              "ref": "push"
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "ref": "pop"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "emptyRead": {
+      "op": "and",
+      "args": [
+        {
+          "op": "eq",
+          "args": [
+            {
+              "ref": "size"
+            },
+            {
+              "bits": 0,
+              "width": 2
+            }
+          ]
+        },
+        {
+          "ref": "pop"
+        }
+      ]
+    },
+    "read": {
+      "op": "and",
+      "args": [
+        {
+          "ref": "pop"
+        },
+        {
+          "op": "not",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "ref": "size"
+                },
+                {
+                  "bits": 0,
+                  "width": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "resetWhenFull": {
+      "op": "and",
+      "args": [
+        {
+          "ref": "rst"
+        },
+        {
+          "op": "eq",
+          "args": [
+            {
+              "ref": "size"
+            },
+            {
+              "bits": 2,
+              "width": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "watch": ["front", "back", "put", "take"],
+  "probes": "probes.json",
+  "generate": {
+    "fifo": {
+      "push": "push",
+      "pop": "pop",
+      "data": "din",
+      "depth": 2
+    }
+  },
+  "formal": {
+    "depth": 6
+  }
+}

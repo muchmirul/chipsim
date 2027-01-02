@@ -94,6 +94,9 @@ export async function diagnose(store, job, candidate) {
       const checks = await Promise.all(
         run.checks.map((id) => store.get(id, "check")),
       );
+      for (const check of checks)
+        if (check.name === "rtl-review" && check.verdict !== "pass")
+          suggest("review_result", { run: run.id, task: check.subject.task });
       result.failingChecks = checks
         .filter((c) => c.verdict !== "pass")
         .map((c) => c.subject.task + ":" + c.name)

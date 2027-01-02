@@ -1,5 +1,35 @@
 # ChipSim behavior changes
 
+## Controlled RTL comparisons
+
+- [Freeze six matched suites and blind independent grades](RTL_COMPARISON.md)
+  with `chipsim review-compare`. The operator runs the models and graders.
+  `test/review-compare.test.js` checks pairing, evidence and cluster statistics.
+
+## Differential RTL review
+
+- [Review RTL changes](RTL_REVIEW.md) with generated and fixed tests, source
+  dependencies, recorded driver paths, SAT witnesses and optional timing and
+  placement budgets. A parent can require fresh passing evidence for promotion.
+- `test/rtl-review.test.js` checks contracts and incomplete evidence.
+  `npm run test:rtl-review` exercises managed HDL jobs. Physical checks
+  require local libraries. These are development controls.
+- `chipsim design guide rtl-review` locates both installed examples. The
+  shared expression generator parenthesizes negated size casts so that
+  Yosys 0.33 can read the FIFO proof. CI runs that repair over stdio MCP.
+- `review_context` follows dependency paths from edited files.
+  `review_result` links the first changed output and earlier watched signal
+  to edits, and suggests input changes to test the trigger. The FIFO
+  control verifies a one-bit change and both runs after the repair.
+- On POSIX, replacing existing files with `file_write` or `review_probe`
+  preserves their permission bits even when the client's umask differs.
+  New files respect the umask. The source suite tests both with a private
+  client so the review gate can still reject explicit mode changes.
+- The first pre-reset watch remains readable but cannot implicate the last
+  case in the next failure. The terminal regression check also waits for
+  all expected screen text together, including across split UTF-8 reads.
+  Both changes are covered by the source suite.
+
 ## Cross-client digital chip workflows
 
 - Planner actions include a callable form for the selected connection.

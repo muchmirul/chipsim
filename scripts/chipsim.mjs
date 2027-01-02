@@ -13,6 +13,8 @@ import { AgentMonitor } from "../src/tui/agent-monitor.js";
 export async function main(args = process.argv.slice(2)) {
   if (args[0] === "riscv")
     return (await import("../extensions/riscv/cli.mjs")).main(args.slice(1));
+  if (args[0] === "review-compare")
+    return (await import("../src/evaluation/cli.js")).main(args.slice(1));
   if (args[0] === "leanhardware")
     return (await import("../src/leanhardware/cli.js")).main(args.slice(1));
   if (args[0] === "workbench")
@@ -67,7 +69,7 @@ export async function main(args = process.argv.slice(2)) {
   if (args.includes("--help") || args.includes("-h")) {
     process.stdout.write(usage);
     process.stdout.write(
-      "Agent guide: chipsim agent help (connections.startHere, installed guides and examples).\nWorkbench tools: chipsim workbench tools · workbench TOOL --project DIRECTORY --input JSON.\nDigital chip workflow: chipsim workbench workflow_plan --project DIRECTORY · see docs/CHIP_LIFECYCLE.md.\nMCP stdio server: chipsim mcp --project DIRECTORY (optional SDK installation; see AGENT_CONNECTIONS.md).\nCSV tables: chipsim table registers|stimulus · table help.\nProject commands: chipsim design commands · design guide [TOPIC] · design status --project PROJECT · design help · job · artifact · checks.\nBenchmarks: chipsim benchmark help · benchmarks, evaluation, reports, comparison and reproduction.\nLeanHardware: chipsim leanhardware --help · reviewed specs and proof-gated manufacturing profiles.\nModel context: chipsim agent context CHIP_OR_PREPARED_PROJECT · PDF search, validation and trace artifacts without a TTY.\n",
+      "Agent guide: chipsim agent help (connections.startHere, installed guides and examples).\nWorkbench tools: chipsim workbench tools · workbench TOOL --project DIRECTORY --input JSON.\nDigital chip workflow: chipsim workbench workflow_plan --project DIRECTORY · see docs/CHIP_LIFECYCLE.md.\nMCP stdio server: chipsim mcp --project DIRECTORY (optional SDK installation; see AGENT_CONNECTIONS.md).\nCSV tables: chipsim table registers|stimulus · table help.\nProject commands: chipsim design commands · design guide [TOPIC] · design status --project PROJECT · design help · job · artifact · checks.\nPaired RTL studies: chipsim review-compare help.\nBenchmarks: chipsim benchmark help · benchmarks, evaluation, reports, comparison and reproduction.\nLeanHardware: chipsim leanhardware --help · reviewed specs and proof-gated manufacturing profiles.\nModel context: chipsim agent context CHIP_OR_PREPARED_PROJECT · PDF search, validation and trace artifacts without a TTY.\n",
     );
     return;
   }

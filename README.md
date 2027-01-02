@@ -6,7 +6,7 @@ run the same checks from the command line or through the Model Context
 Protocol (MCP).
 
 [Quick start](#quick-start) · [VerilogEval](#chipsim-mcp-on-verilogeval) ·
-[HDL debugging](#run-and-debug-hdl) ·
+[HDL debugging](#run-and-debug-hdl) · [RTL review](docs/RTL_REVIEW.md) ·
 [Design projects](#design-projects) · [RISC-V](#risc-v-projects) ·
 [Coding agents](#coding-agents) · [Models and datasheets](#models-and-datasheets)
 
@@ -36,7 +36,7 @@ feedback, six drafts had compile errors and six produced incorrect outputs.
 Inspection alone solved one task that the assisted review missed.
 
 [Results for all models, methods and limitations](reports/verilogeval/README.md) ·
-[Results CSV](reports/verilogeval/results.csv)
+[Results CSV](reports/verilogeval/results.csv) · [Run a paired comparison](docs/RTL_COMPARISON.md)
 
 ## Quick start
 

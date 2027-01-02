@@ -49,6 +49,10 @@ export const requiredObserverFeatures = (project) =>
     : [];
 
 export const adapters = {
+  "rtl-review": {
+    tools: async (...args) =>
+      (await import("../review/adapter.js")).reviewTools(...args),
+  },
   "image-assemble": { tools: tool("python3") },
   "wire-check": { tools: async () => [] },
   "gate-replay": {
@@ -276,6 +280,10 @@ export async function adapterIdentity(
 }
 
 export async function adapterInputs(task, root) {
+  if (task.adapter === "rtl-review") {
+    const { readSpec } = await import("../review/spec.js");
+    return (await readSpec(root, task.options.spec)).inputs;
+  }
   if (task.adapter === "leanhardware") return leanInputs(task);
   const o = task.options || {},
     paths = [];
@@ -337,6 +345,8 @@ export async function adapterInputs(task, root) {
 }
 
 export function payloadKind(path, adapter) {
+  if (adapter === "rtl-review" && path === "out/review.json") return "report";
+  if (adapter === "rtl-review" && path === "out/mapped.v") return "netlist";
   if (path.endsWith("debug.json"))
     return adapter === "hdl" ? "hdl-debug" : "program-debug";
   if (path.endsWith("session.json"))
@@ -406,6 +416,10 @@ export async function normalizeChecks(
     adapter = task.definition.adapter,
     o = task.definition.options || {};
   const success = execution.ok;
+  if (adapter === "rtl-review")
+    result.push(
+      ...(await import("../review/adapter.js")).reviewChecks(execution),
+    );
   if (adapter === "leanhardware") result.push(leanCheck(task, execution));
   if (adapter === "program-image")
     result.push({
@@ -786,6 +800,8 @@ export async function executeAdapter(task, context) {
     adapter = def.adapter;
   const path = (p) => join(workspace, localPath(p));
   if (adapter === "image-assemble") return executeAssembly(task, context);
+  if (adapter === "rtl-review")
+    return (await import("../review/adapter.js")).executeReview(task, context);
   if (adapter === "wire-check") return executeWireCheck(task, context);
   if (["gate-replay", "replay-check"].includes(adapter))
     return executeReplay(task, context);

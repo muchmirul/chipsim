@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { promisify } from "node:util";
-import { mkdir, mkdtemp, rm, appendFile, cp, readdir } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  appendFile,
+  cp,
+  readdir,
+  readFile,
+} from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -428,6 +436,8 @@ try {
   for (const uri of [
     "chipsim://guide/agent",
     "chipsim://guide/leanhardware",
+    "chipsim://guide/rtl-review",
+    "chipsim://guide/rtl-comparison",
     "chipsim://guide/riscv",
   ]) {
     const guide = await tarballCall("resource_read", { uri });
@@ -435,6 +445,18 @@ try {
     assert.match(guide.text, /^# /);
     assert.deepEqual(guide, await checkoutCall("resource_read", { uri }));
   }
+  const reviewRecipe = await tarballCall("resource_read", {
+    uri: "chipsim://guide/recipes?topic=rtl-review",
+  });
+  assert.equal(reviewRecipe.mimeType, "application/json");
+  const { recipe } = JSON.parse(reviewRecipe.text);
+  assert.deepEqual(recipe.adapters, ["rtl-review"]);
+  assert.equal(
+    JSON.parse(
+      await readFile(join(recipe.verificationExample, "review.json"), "utf8"),
+    ).top,
+    "queue",
+  );
   const file = await checkoutCall("file_read", { path: "chipsim.design.json" });
   const config = JSON.parse(file.text);
   config.tasks = {

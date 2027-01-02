@@ -25,13 +25,26 @@ optional proof recipe on installations that support it.
 
 On a workspace connection, call `chipsim_workspace_projects({})` first. Pass the selected handle as `project` to `chipsim_project` and subsequent project tools. On a single-project connection, call `chipsim_project({})`. Confirm the returned root before editing or starting a job. Check `diagnostic` when targets are missing or the manifest is an invalid draft. Read `chipsim://guide/lifecycle` for digital development and call `chipsim_workflow_plan` for the selected project. For one-file scoring read `chipsim://guide/evolution`. Use the separately registered Pi Durable connection for persistent search and goal tracking when requested.
 
+### Review an RTL edit
+
+Use [RTL review](RTL_REVIEW.md) or `chipsim://guide/rtl-review` for the
+accumulator and FIFO examples. Read `chipsim://guide/recipes?topic=rtl-review`
+for their installed paths. `chipsim_review_context` maps dependencies and
+lists tests. `chipsim_review_diagnostics` distinguishes errors in two logs.
+Use `chipsim_review_result` to compare verified runs and locate the first
+changed pin, earlier watched signals and possible source edits. Use
+`chipsim_review_probe` to append a directed test, try a suggested one-bit
+change or replay a failure. A project with `reviewGate` requires both run
+IDs in `chipsim_candidate_apply`. On POSIX a text replacement preserves
+the existing file's permission bits. The client umask governs new files.
+
 ### Check your connection's version
 
 This inventory belongs to `chipsim-main`. To [select the checkout](AGENT_CONNECTIONS.md#select-the-checkout),
 check the script path and compare the fingerprint below with the live server.
 
-This guide describes ChipSim `1.0.0` with **61 MCP tools** in single-project mode and
-`toolInventorySha256` `bbc74c4bde95f66817383d8c32a8330020d0e0608cebe9ed7c1e988826bd18fc`.
+This guide describes ChipSim `1.0.0` with **65 MCP tools** in single-project mode and
+`toolInventorySha256` `8bb583bdbc192bf8c89a8f7299d6052cb63c731711aa1d353ed3b4531e4d7c33`.
 Workspace mode includes two additional tools and its own fingerprint. Compare
 `serverVersion` and `toolInventorySha256` with the matching `expectedIdentity`
 in installed help under `connections.mcp` or `connections.mcp.workspace`. Source checkouts can change their tools within the same

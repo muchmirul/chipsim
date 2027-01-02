@@ -23,6 +23,7 @@ Agents can discover this knowledge without a project or installed EDA tools:
 ```sh
 chipsim design guide
 chipsim design guide rtl
+chipsim design guide rtl-review
 chipsim design guide testbench
 chipsim design guide firmware
 chipsim design guide programmable
@@ -69,6 +70,14 @@ The profile alone does not connect signals or create clock/reset. See the
 [examples](../examples/hdl/environment/README.md). Run again after each edit;
 inspect actual DUT samples and `environment.json`, not only nominal events.
 These are declared binary test conditions, not measured physical behavior.
+
+## Compare a proposed change
+
+`chipsim design guide rtl-review` locates the accumulator and FIFO examples.
+Prepare an independent output contract, then [compare the working design
+with an edit](RTL_REVIEW.md). Use `review_context` to inspect a local
+`.f` file before selecting the sources. The generated testbench records
+actual samples, including unknown bits. Keep the original checks in place.
 
 ## Smallest useful RTL start
 

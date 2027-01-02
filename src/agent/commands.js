@@ -273,6 +273,13 @@ export async function agentCommand(args) {
             ),
             targets: ["simulation", "synthesis"],
           },
+          rtlReview: {
+            directory: join(packageRoot, "examples/rtl-review"),
+            guide: join(packageRoot, "docs/RTL_REVIEW.md"),
+            spec: join(packageRoot, "examples/rtl-review/review.json"),
+            fifoDirectory: join(packageRoot, "examples/rtl-review-fifo"),
+            target: "review",
+          },
           rtlVerification: {
             directory: join(packageRoot, "examples/design/ready-valid-fifo"),
             guide: join(

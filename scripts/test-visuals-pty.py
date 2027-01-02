@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Exercise state/flow/reference views through real PTYs at both supported sizes."""
-import fcntl, json, os, pty, re, select, struct, subprocess, tempfile, termios, time
+import codecs, fcntl, json, os, pty, re, select, struct, subprocess, tempfile, termios, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
@@ -15,34 +15,36 @@ for columns, rows in [(80, 24), (120, 40)]:
         missing.write_text(json.dumps({'format': 'chipsim-session', 'version': 1, 'modelId': 'pio', 'model': None, 'parameters': {'payload': 2, 'ack': 'missing'}, 'inputs': [], 'duration': 100, 'tick': 40, 'display': 'hex'}))
         proc = subprocess.Popen([os.environ.get('CHIPSIM_NODE', 'node'), 'scripts/chipsim.mjs', '--workspace', workspace, '--params', str(parameters), '--model', 'pio', '--view', 'states', '--at', '32', '--no-color'], cwd=ROOT, stdin=slave, stdout=slave, stderr=slave, close_fds=True)
         captured = ''
+        decoder = codecs.getincrementaldecoder('utf8')('replace')
         def frame():
             return ANSI.sub('', captured[captured.rfind('\x1b[H'):]).replace('\r', '')
-        def wait(text):
+        def wait(*texts):
             global captured
             end = time.monotonic() + 10
             while time.monotonic() < end:
-                if text in frame(): return frame()
+                # A single terminal frame can span several reads, even
+                # splitting a UTF-8 character between byte chunks.
+                current = frame()
+                if all(text in current for text in texts): return current
                 if select.select([master], [], [], .05)[0]:
                     try: data = os.read(master, 65536)
                     except OSError: break
-                    captured = (captured + data.decode('utf8', 'replace'))[-500000:]
-            raise AssertionError(f'Missing {text!r} at {columns}x{rows}:\n{frame()}')
+                    if not data: break
+                    captured = (captured + decoder.decode(data))[-500000:]
+            raise AssertionError(f'Expected {texts!r} at {columns}x{rows} in one frame:\n{frame()}')
         def send(keys):
             global captured
             captured = ''
             os.write(master, keys.encode())
         try:
-            wait('Current: wait · Focus: wait')
-            assert 'timeout' in frame() and 'success' in frame() and '──→' in frame()
+            wait('Current: wait · Focus: wait', 'timeout', 'success', '──→')
             send('\r'); wait('STATE wait')
             send('\x1b'); wait('Current: wait · Focus: wait')
-            send('vrll'); wait('CAPTURE bit 0')
-            assert 'DATA [0]' in frame() and '1/8 samples' in frame()
+            send('vrll'); wait('CAPTURE bit 0', 'DATA [0]', '1/8 samples')
             send('Y'); wait('Reference captured')
             send('D'); wait('0 differing ticks')
             send('d'); wait('Import PDF, CSV source, model/session JSON, or VCD')
-            send(str(missing)+'\r'); wait('first 35')
-            assert 'success' in frame() and 'timeout' in frame()
+            send(str(missing)+'\r'); wait('first 35', 'success', 'timeout')
             send('r]'); wait('tick 35/59')
             send('\r'); wait('EXPERIMENT COMPARISON')
             send('jj\r'); wait('Comparison JSON path')

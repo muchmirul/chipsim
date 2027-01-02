@@ -1,5 +1,10 @@
 # Versioned design workbench
 
+For RTL repairs run `chipsim design guide rtl-review`. The
+[RTL review adapter](RTL_REVIEW.md) compares fresh runs against a shared
+specification, traces mismatches and can require a passing candidate before
+promotion. Both examples use the managed target `review`.
+
 The [text-first workbench](WORKBENCH_MCP.md) adds shared file/candidate/revision services, optional MCP, stable linked inspection and request-id deduplication. Optional `engineering` metadata declares role paths and requirement links. `program-image` validates explicit finite control-image contracts without changing hardware. The [Tiny Tapeout adapter](TINYTAPEOUT.md) runs pinned native LibreLane/precheck flows and preserves physical reports. Run comparisons include check verdicts, named metrics with units/context, and captured hardware/program/test/constraint role identity; unknown context never produces an invented numeric score.
 
 On `main`, [diagnose a failed job](WORKBENCH_MCP.md#follow-a-planner-action)

@@ -1,0 +1,57 @@
+{
+  "format": "chipsim-rtl-review",
+  "version": 1,
+  "sources": ["step.sv", "accumulator.sv"],
+  "top": "accumulator",
+  "clock": "clk",
+  "reset": { "port": "rst", "active": 1 },
+  "inputs": { "rst": 1, "load": 1, "valid": 1, "ready": 1, "data": 4 },
+  "state": {
+    "count": {
+      "width": 4,
+      "initial": 0,
+      "next": {
+        "op": "mux",
+        "args": [
+          { "ref": "load" },
+          { "ref": "data" },
+          {
+            "op": "mux",
+            "args": [
+              { "op": "and", "args": [{ "ref": "valid" }, { "ref": "ready" }] },
+              { "op": "add", "args": [{ "ref": "count" }, { "ref": "data" }] },
+              { "ref": "count" }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "outputs": { "total": { "ref": "count" } },
+  "watch": ["sum"],
+  "generate": {
+    "boundaries": true,
+    "pairs": true,
+    "stalls": {
+      "valid": "valid",
+      "ready": "ready",
+      "cycles": 3,
+      "payload": { "data": 15 }
+    },
+    "seed": 75,
+    "random": 8,
+    "steps": 6
+  },
+  "cases": [
+    {
+      "name": "wrap",
+      "steps": [
+        { "rst": 1, "load": 0, "valid": 0, "ready": 0, "data": 0 },
+        { "rst": 0, "load": 1, "valid": 0, "ready": 0, "data": 15 },
+        { "rst": 0, "load": 0, "valid": 1, "ready": 1, "data": 1 }
+      ]
+    }
+  ],
+  "probes": "probes.json",
+  "formal": { "depth": 6 }
+}

@@ -210,6 +210,56 @@ const recipes = {
       "Use $fatal for failing Verilog checks and $finish for normal completion; a printed error alone need not fail the process. Select the testbench as simulation top and the DUT as synthesis top.",
     ],
   },
+  "rtl-review": {
+    purpose:
+      "Compare an RTL edit with the original, isolate a failure and verify a repair.",
+    adapters: ["rtl-review"],
+    minimumInputs: [
+      input(
+        "Verilog or SystemVerilog design",
+        [".v", ".sv", "optional headers or local file list"],
+        "Use review_context to inspect sources, source order, dependencies and build definitions before editing.",
+      ),
+      input(
+        "Independent pin, clock and behavior contract",
+        ["chipsim-rtl-review v1 JSON"],
+        "Derive expected outputs from the specification. Use reference expressions for generated cases and SAT, or a fixed table for known samples.",
+      ),
+    ],
+    managedInputs: ["chipsim.design.json", "chipsim.lock.json"],
+    tools: [
+      "Icarus Verilog and vvp",
+      "Yosys for driver paths, synthesis and optional SAT",
+      "OpenSTA with Liberty for timing and power, plus OpenROAD with LEF for placement",
+    ],
+    outputs: ["out/review.json", "out/samples.jsonl", "out/review.vcd"],
+    example: "examples/rtl-review",
+    verificationExample: "examples/rtl-review-fifo",
+    commands: [
+      [
+        "workbench",
+        "review_context",
+        "--project",
+        "PROJECT",
+        "--input",
+        '{"spec":"review.json"}',
+      ],
+      ["design", "run", "--project", "PROJECT", "--target", "review", "--wait"],
+      [
+        "workbench",
+        "review_result",
+        "--project",
+        "PROJECT",
+        "--input",
+        '{"run":"RUN_ID"}',
+      ],
+    ],
+    notes: [
+      "Copy the example to a new trusted project. Capture the baseline before creating a candidate. Reuse the exact tests and compare fresh runs.",
+      "Inspect the first differing pin and prior watched values. Add a directed case with review_probe and repeat after a repair.",
+      "Use chipsim://guide/rtl-review for the candidate_apply policy, bounded proof scope and physical assumptions.",
+    ],
+  },
   testbench: {
     purpose: "Verify RTL using HDL stimulus/assertions or Python cocotb tests.",
     adapters: ["hdl", "verilator", "cocotb"],
@@ -459,6 +509,13 @@ const formats = [
     guide: "rtl",
   },
   {
+    extensions: [".f", ".flist", ".lst"],
+    role: "Ordered local Verilog source list",
+    support:
+      "Review project-relative paths, nested file lists, include directories and simple global defines with review_context. Build scripts and shell substitutions are unsupported.",
+    guide: "rtl-review",
+  },
+  {
     extensions: [".vhd", ".vhdl"],
     role: "VHDL hardware/testbench",
     support:
@@ -574,6 +631,7 @@ export function designGuide(topic = "overview") {
       inputs: installed("docs/DESIGN_INPUTS.md"),
       design: installed("docs/DESIGN.md"),
       hdl: installed("docs/HDL.md"),
+      rtlReview: installed("docs/RTL_REVIEW.md"),
       environment: installed("docs/HDL_ENVIRONMENT.md"),
       csv: installed("docs/CSV_INPUTS.md"),
       circuit: installed("docs/CONNECTED_CIRCUITS.md"),
