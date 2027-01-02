@@ -428,6 +428,7 @@ export function bindWorkbench(
         id: config?.id,
         name: config?.name,
         engineering: config?.engineering || null,
+        reviewGate: config?.reviewGate || null,
         repositoryImport: await (
           await import("../catalog/repositories.js")
         ).importReceipt(root),
@@ -453,6 +454,13 @@ export function bindWorkbench(
         lifecycle: lifecycleUri,
       };
     }
+    if (name.startsWith("review_"))
+      return (await import("../review/workbench.js")).reviewOperation(
+        root,
+        active,
+        name,
+        a,
+      );
     if (name === "file_list") return fileList(active, a);
     if (name === "file_search") return fileSearch(active, a);
     if (name === "file_read") {

@@ -151,6 +151,9 @@ export async function writeText(root, { path, text, expectedHash }) {
       const handle = await open(temporary, "wx", mode);
       try {
         await handle.writeFile(text, "utf8");
+        // Creation applies the client's umask. Preserve the existing file's
+        // permission bits across a replacement, including guarded edits.
+        if (previous && process.platform !== "win32") await handle.chmod(mode);
         await handle.sync();
       } finally {
         await handle.close();
@@ -401,10 +404,29 @@ export async function applyCandidate(root, args) {
         expectedHash: base.id,
         actualHash: previous,
       });
-    const receipt = { base: base.id, next: next.id };
+    const review = await (
+      await import("../review/results.js")
+    ).guardApply({
+      root,
+      target,
+      store,
+      args,
+      base,
+      next,
+      changes: changedFiles(base, next),
+    });
+    const receipt = {
+      base: base.id,
+      next: next.id,
+      ...(review ? { review } : {}),
+    };
     await atomic(join(target, ".chipsim", "pending-apply.json"), receipt);
     await finishApply(target, store, receipt);
-    return { revision: next.id, baseRevision: base.id };
+    return {
+      revision: next.id,
+      baseRevision: base.id,
+      ...(review ? { review } : {}),
+    };
   });
 }
 

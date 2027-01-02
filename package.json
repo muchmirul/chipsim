@@ -44,6 +44,7 @@
     "test:tui": "node scripts/test-tui.mjs",
     "test:hdl": "node scripts/test-hdl.mjs",
     "test:hdl-debug": "node scripts/test-hdl-debug.mjs",
+    "test:rtl-review": "node --test scripts/test-rtl-review.mjs",
     "test:eda": "node scripts/test-eda.mjs",
     "test:physical": "node scripts/test-physical.mjs",
     "test:dwfv": "node scripts/verify-dwfv.mjs",

@@ -2,6 +2,29 @@
 // bridge remains an explicit project setup action.
 export const integrationContracts = [
   [
+    "rtl-review",
+    [
+      "Verilog sources",
+      "review specification",
+      "optional probes, Liberty corner and LEF",
+    ],
+    [
+      "sampled outputs",
+      "review report",
+      "optional proof trace, mapped metrics and placed DEF",
+    ],
+    [
+      "rtl-review",
+      "compilation",
+      "simulation",
+      "synthesis",
+      "formal",
+      "physical",
+      "placement",
+    ],
+    "Finite logic checks, optional Yosys SAT equivalence and single-corner OpenSTA and OpenROAD estimates. No routed signoff.",
+  ],
+  [
     "leanhardware",
     [
       "reviewed contract and requirement IDs",

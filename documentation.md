@@ -22,6 +22,11 @@ They report `trainingEligible=false`. A separate trainer handles weight updates.
 
 ## Choose the exercise
 
+- **Progressive hardware practice.** Run `node scripts/chipsim.mjs rl progressive list`
+  and follow the [six-step guide](docs/PROGRESSIVE_RL.md). Use `rl progressive`
+  throughout. Give the solver only the progressive section of the prompt.
+  Use its dedicated solver extension for a supervised agent run.
+
 - **First run — FIFO repair.** Follow sections 1–4 below. The original
   `fifo-stall-v1` task uses Icarus Verilog on the host. Its edits use
   `edit.text`. You can run it locally or through MCP.

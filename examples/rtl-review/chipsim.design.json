@@ -1,0 +1,13 @@
+{
+  "format": "chipsim-design",
+  "version": 1,
+  "id": "review-accumulator",
+  "name": "Clocked accumulator review",
+  "reviewGate": { "target": "review", "task": "check" },
+  "tasks": {
+    "check": { "adapter": "rtl-review", "options": { "spec": "review.json" } }
+  },
+  "targets": {
+    "review": { "tasks": ["check"], "requiredChecks": ["check:rtl-review"] }
+  }
+}

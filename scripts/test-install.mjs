@@ -61,6 +61,16 @@ try {
     "LICENSES/CC0-1.0.txt",
     "LICENSES/CC-BY-ND-4.0.txt",
     "docs/LICENSING.md",
+    "docs/RTL_REVIEW.md",
+    "docs/RTL_COMPARISON.md",
+    "src/review/adapter.js",
+    "src/evaluation/cli.js",
+    "examples/rtl-review/review.json",
+    "examples/rtl-review-fifo/queue.sv",
+    "docs/PROGRESSIVE_RL.md",
+    "extensions/rl/progressive/solver.ts",
+    "extensions/rl/progressive/runtime.mjs",
+    "extensions/rl/progressive_main.py",
     "docs/licensing/software.json",
     "docs/licensing/reference-documents.json",
     "docs/licensing/release-findings.json",
@@ -523,6 +533,46 @@ try {
     ).href
   );
   const workbench = await createWorkbench(cwd);
+  for (const [name, file] of [
+    ["rtl-review", "RTL_REVIEW.md"],
+    ["rtl-comparison", "RTL_COMPARISON.md"],
+    ["progressive", "PROGRESSIVE_RL.md"],
+  ])
+    assert.equal(
+      (await workbench.resource("chipsim://guide/" + name)).text,
+      await readFile(help.documentation[file], "utf8"),
+    );
+  const projectCopy = join(temporary, "installed-rtl-review");
+  const reviewGuide = JSON.parse(
+    (await run(binary, ["design", "guide", "rtl-review"], { cwd })).stdout,
+  ).guide;
+  assert.equal(reviewGuide.recipe.example, help.examples.rtlReview.directory);
+  assert.equal(
+    reviewGuide.recipe.verificationExample,
+    help.examples.rtlReview.fifoDirectory,
+  );
+  assert.equal(
+    reviewGuide.documentation.rtlReview,
+    help.documentation["RTL_REVIEW.md"],
+  );
+  await cp(help.examples.rtlReview.fifoDirectory, projectCopy, {
+    recursive: true,
+  });
+  const context = await (
+    await createWorkbench(projectCopy)
+  ).call("review_context", { spec: "review.json" });
+  assert.equal(context.result.contract.cases, 4);
+  assert.ok(context.result.contract.events.includes("fullReplacement"));
+  assert.equal(
+    JSON.parse(
+      (await run(binary, ["review-compare", "example"], { cwd })).stdout,
+    ).suites.length,
+    6,
+  );
+  const exercises = JSON.parse(
+    (await run(binary, ["rl", "progressive", "list"], { cwd })).stdout,
+  );
+  assert.equal(exercises.result.trainingEligible, false);
   assert.equal(
     (await workbench.resource("chipsim://guide/connections")).text,
     await readFile(help.documentation["AGENT_CONNECTIONS.md"], "utf8"),

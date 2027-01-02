@@ -5,7 +5,7 @@ and trace signal changes back to Verilog or VHDL source. Coding agents can
 run the same checks from the command line or through the Model Context
 Protocol (MCP).
 
-[Quick start](#quick-start) · [HDL debugging](#run-and-debug-hdl) ·
+[Quick start](#quick-start) · [HDL debugging](#run-and-debug-hdl) · [RTL review](docs/RTL_REVIEW.md) ·
 [Design projects](#design-projects) · [Coding agents](#coding-agents) ·
 [Training progress](#rl-curriculum-progress) · [Models and datasheets](#models-and-datasheets)
 
@@ -301,6 +301,12 @@ reports from the corresponding tools.
 and citing the simulation that verified each fix. On 29 December 2026, the trainer
 completed **100 of 100 planned weight updates** for this phase.
 
+The [progressive exercises](docs/PROGRESSIVE_RL.md) now cover ten families,
+from expressions through multi-file repair and resource sharing. Across
+five seeds [110 scripted controls](extensions/rl/EVIDENCE.md#progressive-hardware-controls)
+replayed as expected. These development results measure the grader.
+Try `node scripts/chipsim.mjs rl progressive list`.
+
 P0 is the first level of the hardware curriculum.
 Scripts completed [26 assignments](extensions/rl/EVIDENCE.md) on CPU to
 test the grader. The [timer integration exercise](docs/RL_ENVIRONMENT.md#timer-integration)
@@ -314,8 +320,8 @@ and [criteria for starting training and passing each level](plan-temp.md#readine
 | Level | Scope | Training readiness |
 | --- | --- | --- |
 | P0 · Foundations | 26 assignments across six circuits plus a separate timer exercise | A second operator must reproduce the grading results |
-| P1 · Digital engineering | Arbiters, pipelines, memory and buses | Planned |
-| P2 · Advanced hardware | DMA, firmware, clock crossings and formal verification | Planned |
+| P1 · Digital engineering | Arbiters, pipelines, memory and buses | Development exercises available, training review pending |
+| P2 · Advanced hardware | DMA, firmware, clock crossings and formal verification | Bounded architecture exercise available, remaining topics planned |
 | P3 · System integration | CPU, peripherals, physical checks and release | Planned |
 
 The first grader gave full credit to [six faulty designs](rl-foundations-audit.md#what-the-grader-missed).

@@ -255,3 +255,74 @@ The [curriculum plan](../../plan-temp.md#order-of-execution) still requires
 independent reproduction, matched frozen-model trials, private task review,
 training-path validation and approval before weight updates. The proposed
 1,650 configurations and 13,200 trajectories are capacity targets.
+
+## Progressive hardware controls
+
+2 January 2027, local CPU. No model sampling, optimization or held-out
+benchmarks. This is a separate development profile. Reproduce from a
+fixed checkout with the [operator instructions](../../docs/PROGRESSIVE_RL.md)
+using `qualify NEW_DIRECTORY --seeds 0 1 2 3 4 --transport mcp --liberty LIBRARY --execute`.
+
+| Scripted control | Expected outcome | Observed |
+| --- | --- | ---: |
+| Known correct answer on each family | Accepted | 50/50 |
+| Broken design or unchanged area baseline | Rejected | 50/50 |
+| Pass only the visible expression inputs | Zero reward | 5/5 |
+| Retain a healthy multi-file design | Accepted unchanged | 5/5 |
+| Re-execute these episodes and compare evidence | Same outcome and observations | 110/110 |
+| Additional fault checks across all ten families | Detected by independent behavior | 105/105 |
+| Faults surviving the public examples | Detected by scripted extra tests | 50/50 |
+
+The area exercise selects between fixed architectures. The two working
+alternatives compute the same modular sum, with one adder after an input
+mux or two adders before output selection. Each row reports the parallel
+baseline followed by the shared adder.
+
+| Bits | Generic cells | Mapped area | Setup slack (ns) | Estimated power (µW) |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 | 41 → 18 | 38.836 → 25.270 | 1.375 → 1.401 | 14.74 → 10.50 |
+| 5 | 60 → 27 | 54.796 → 34.314 | 1.375 → 1.305 | 19.94 → 14.26 |
+| 6 | 73 → 33 | 70.756 → 41.230 | 1.326 → 1.281 | 26.66 → 18.21 |
+| 7 | 92 → 42 | 81.662 → 48.944 | 1.277 → 1.250 | 31.12 → 22.27 |
+| 8 | 105 → 48 | 96.558 → 56.126 | 1.280 → 1.201 | 37.99 → 26.18 |
+
+The smaller implementation traded some timing margin for area at five to
+eight bits. All ten measurements had positive hold slack. These are mapped,
+pre-layout estimates for a 2 ns clock with 0.2 ns I/O delays and 0.005 pF
+load at a single corner. Power uses default switching activity. The flow
+uses independent Icarus observations and a combinational Yosys SAT check.
+Generic cells and Liberty area units are separate quantities.
+
+Node 22.23.1, Python 3.12.3, the local P0 Docker image identified in
+[p0-lock.json](p0-lock.json), Yosys 0.70+286 and OpenSTA 3.1.0 were used.
+The external Nangate45 typical Liberty file had SHA-256
+`8d540a4d4cf6d09d27c87ad067857a9c0c2eeb023ab7a56e058cd3113db4e9b1`.
+Fresh episode IDs, private random sequences and archive hashes vary.
+Independent operator reproduction, training approval and measured
+policy improvement remain open.
+
+### Clocked control coverage
+
+The table compares the number of required combinations reached by the
+initial examples plus seeded traffic against the expanded schedule.
+Both use exercise seed 0 and stimulus seed 0. Each column counts distinct
+combinations. A row with `rst` asserted counts the state right before reset.
+
+| Exercise | Control combinations checked | Earlier | Expanded |
+| --- | --- | ---: | ---: |
+| Sequence | Matched prefix × reset × enable × input bit | 19/24 | 24/24 |
+| FIFO | Occupancy × reset × push × pop | 17/24 | 24/24 |
+| Arbiter | Turn × reset × request mask × acknowledge | 25/32 | 32/32 |
+| Pipeline | Stage validity × reset × flush × hold × valid | 34/64 | 64/64 |
+| Memory | Reset × read and write addresses × byte subfields | 65/128 | 128/128 |
+| Integration | Empty or loaded × reset × select × enable × write × address | 40/64 | 64/64 |
+| Regression | Counts 0 and 1 × all controls, plus an event at saturation | 24/33 | 33/33 |
+
+The coverage checker reconstructs state before each input and verifies
+each combination on the actual sequence. It does not enumerate all data,
+histories or circuit states. The `test_fixed_control_matrix_catches_reset_priority_gaps`
+Docker test in [test_progressive.py](test_progressive.py) compares the
+two schedules. Two priority defects passed the 201-row pipeline test and
+a masked write during reset passed the 199-row memory test. The expanded
+585-row pipeline and 1,223-row memory simulations caught all three.
+Healthy controls passed both expanded schedules.

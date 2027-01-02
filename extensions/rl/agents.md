@@ -92,3 +92,37 @@ Stop when the phase is `submitted` or `closed`. If you cannot complete the
 repair while the episode is open, send `{"op":"finish"}`. Use only the actions
 above. Never use a shell, access other files, request a reference answer, change
 tests, fabricate evidence or claim an independent grade.
+
+## Progressive hardware solver
+
+Use this section for `progressive-development-v1`. Read the goal, public
+rows, signals before and after the edge, file list, editable scope, and
+budget. Use only `chipsim_instructions` and `chipsim_act` if provided. For
+each action supply the current `expected_digest` and a unique `request_id`.
+For a JSON-only loop send one action object and await its receipt.
+
+1. Use `{"op":"read"}` for the source and `{"op":"context"}` for module
+   relationships. A `path` on `read` selects one file.
+2. Use `{"op":"simulate"}` to compare the current design and starter.
+   `{"op":"experiment","rows":[...]}` adds a new public sequence. Supply
+   every input in each row as an unsigned integer. Assert reset on the
+   first row of a clocked sequence. Use at most 320 rows per experiment
+   and respect the listed total. Seek an edge case missing from the public
+   examples, such as simultaneous requests, a stall or a masked write.
+3. Inspect `{"op":"trace","job":"ID","offset":0,"limit":5}`. Optionally
+   include `signals` as a list of input or output names. Cite an original
+   mismatch with `{"op":"diagnose","job":"ID","file":"dut.sv","line":4,"signal":"q","step":1}`.
+   Lines start at one and steps at zero. Use the actual observed values.
+   To retain a healthy design give `job` and `retain:true` instead. In the
+   architecture exercise give `job` and `bottleneck`, such as
+   `parallel_adders` if two adders duplicate work.
+4. Use `{"op":"edit","path":"dut.sv","text":"FULL MODULE"}` in the allowed
+   scope. Preserve the first line exactly. Use ASCII, positional connections
+   and synchronous `always @(posedge clk)` for state. Avoid directives,
+   system tasks, hierarchical references, delays, additional modules and
+   loops. For an architecture task use `{"op":"select","name":"CHOICE"}`
+   with one listed implementation and compare the measured consequences.
+5. After edits or new tests, simulate again. Use `{"op":"submit","job":"ID"}`
+   with the latest full simulation. Use `{"op":"finish"}` to stop without a
+   solution. Stop at `submitted` or `closed`. Never read private grading
+   data. A passing public job supports only the checks it ran.

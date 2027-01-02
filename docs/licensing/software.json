@@ -165,9 +165,10 @@
       "locations": [
         "src/hdl/run.js",
         "src/design/replay.js",
+        "src/review/adapter.js",
         "extensions/hdl-debug/iverilog"
       ],
-      "adapters": ["hdl", "cocotb", "circuit", "gate-replay"],
+      "adapters": ["hdl", "cocotb", "circuit", "gate-replay", "rtl-review"],
       "evidence": [
         {
           "url": "https://github.com/steveicarus/iverilog/blob/master/COPYING",
@@ -422,9 +423,10 @@
       "locations": [
         "src/design/adapters.js",
         "src/circuit/import.js",
+        "src/review/analysis.js",
         "examples/evolution/alu8/benchmark.py"
       ],
-      "adapters": ["sby", "eqy", "orfs", "circuit-import"],
+      "adapters": ["sby", "eqy", "orfs", "circuit-import", "rtl-review"],
       "evidence": [
         {
           "url": "https://github.com/YosysHQ/yosys/blob/main/COPYING",
@@ -469,13 +471,30 @@
       "notes": "BSD applies only to build/run scripts. Tools, platform, PDK, cells, decks and IP each have separate terms. Tested flow 8ae3ae362e2e9be94ab1d27b3dd647c8328a783f; later CDL/deck 479d02aaee049b960ea302bf2043d6816341a160."
     },
     {
+      "id": "opensta",
+      "name": "OpenSTA",
+      "license": "GPL-3.0-or-later",
+      "relationship": "external-tool",
+      "bundled_upstream_code": false,
+      "locations": ["src/review/analysis.js"],
+      "adapters": ["rtl-review"],
+      "evidence": [
+        {
+          "url": "https://github.com/The-OpenROAD-Project/OpenSTA/blob/master/README.md",
+          "sha256": "bc784027376227ef0c9c6c4f5d04dc25cde2d74522ec94307c9510b76bd08c21"
+        }
+      ],
+      "reviewed_on": "2027-01-02",
+      "notes": "Parallax Software. External sta executable for Liberty timing and power estimates."
+    },
+    {
       "id": "openroad",
       "name": "OpenROAD",
       "license": "BSD-3-Clause",
       "relationship": "external-tool",
       "bundled_upstream_code": false,
-      "locations": ["src/design/adapters.js"],
-      "adapters": ["orfs", "openroad-mcp"],
+      "locations": ["src/design/adapters.js", "src/review/analysis.js"],
+      "adapters": ["orfs", "openroad-mcp", "rtl-review"],
       "evidence": [
         {
           "url": "https://github.com/The-OpenROAD-Project/OpenROAD/blob/master/LICENSE",

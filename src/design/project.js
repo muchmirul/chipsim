@@ -46,6 +46,10 @@ import {
   validateBridgeAdapter,
   verifyBridgeInputs,
 } from "./bridge-adapters.js";
+import {
+  validateTask as validateReview,
+  validateGate,
+} from "../review/spec.js";
 import { validateReplay, verifyReplayInputs } from "./replay.js";
 import { validateVerification } from "../manufacturing/verify.js";
 
@@ -139,6 +143,9 @@ export async function loadDesign(path) {
     )
       throw new Error("Duplicate output path");
     const checkNames = new Set([
+      ...(task.adapter === "rtl-review"
+        ? ["compilation", "rtl-review", "synthesis", "physical", "placement"]
+        : []),
       "execution",
       "outputs",
       "tests",
@@ -175,6 +182,7 @@ export async function loadDesign(path) {
     validatePhysicalReports(task);
     validateTinyTapeout(task);
     validateVerification(task);
+    validateReview(task);
     validateReplay(task);
     validateBridgeAdapter(task);
     if (
@@ -201,6 +209,7 @@ export async function loadDesign(path) {
     )
       throw new Error("requiredChecks must be an array of TASK:CHECK names");
   }
+  validateGate(config);
   if (
     config.acceptanceTarget !== undefined &&
     (typeof config.acceptanceTarget !== "string" ||

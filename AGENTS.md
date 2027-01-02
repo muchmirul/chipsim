@@ -25,6 +25,11 @@ checks separately generated projects and current run evidence for future
 firmware and subsystem tasks. Generate the project in `chipsim-main`, then run and verify
 the target from `chipsim-rl-env`. This check awards no reward and leaves P0–P3 readiness unchanged.
 
+For `progressive-development-v1`, use `node scripts/chipsim.mjs rl progressive list`,
+the [operator guide](docs/PROGRESSIVE_RL.md) and the dedicated
+`extensions/rl/progressive/solver.ts` extension. Give the agent only the
+progressive section of `extensions/rl/agents.md` and its public receipts.
+
 For P0 hardware tasks run `node scripts/chipsim.mjs rl curriculum list` and
 follow the [P0 operator guide](docs/RL_ENVIRONMENT.md#p0-curriculum). Use the
 `curriculum` subcommand for the whole attempt. Check the Docker image before

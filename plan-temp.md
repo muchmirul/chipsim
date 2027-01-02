@@ -12,6 +12,11 @@ for the checks required before training.
 
 ## Implementation status on `rl-env`
 
+[Progressive development exercises](docs/PROGRESSIVE_RL.md) now cover selected
+P0, P1 and P2 skills in ten families. [Scripted results](extensions/rl/EVIDENCE.md#progressive-hardware-controls)
+verify local controls. Independent reproduction, learner approval and
+demonstrated transfer remain open.
+
 The [P0 runner](docs/RL_ENVIRONMENT.md#p0-curriculum) covers a counter,
 handshake state machine, one-entry buffer, FIFO, register bank and interrupt
 timer. Scripts completed all 26 assignments in 128 actions. The

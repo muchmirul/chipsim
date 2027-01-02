@@ -6,6 +6,7 @@ examples if your installed command points to a different branch.
 
 | Goal | Where to start |
 | --- | --- |
+| Practice ten circuit families with independent reward checks | [Progressive development profile](PROGRESSIVE_RL.md) |
 | Watch a script repair a queue using Icarus Verilog | [FIFO demo](#try-the-controller) |
 | Test a solver on one of 26 hardware assignments | [P0 curriculum](#p0-curriculum) and [Docker setup](#run-the-controls) |
 | Program, diagnose, repair and test an interrupt timer | [Timer integration](#timer-integration) |

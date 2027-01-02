@@ -159,7 +159,8 @@ export function verilog(expr, ref) {
   if (expr.kind === "concat") return `{${args.join(", ")}}`;
   if (expr.kind === "slice")
     return `${expr.width}'((${args[0]}) >> ${expr.low})`;
-  if (expr.kind === "not") return `(~${args[0]})`;
+  // Older Yosys versions parse ~1'(value) as a negative cast width.
+  if (expr.kind === "not") return `(~(${args[0]}))`;
   const operators = {
     and: "&",
     or: "|",

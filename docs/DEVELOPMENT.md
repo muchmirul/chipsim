@@ -52,6 +52,15 @@ Tests must exercise current native workbench calls, snapshot source parity and
 MCP guide discovery, not only extension registration. See
 [AGENT_CONNECTIONS.md](AGENT_CONNECTIONS.md).
 
+For [reviewing RTL](RTL_REVIEW.md), `src/review/` builds the contract,
+captures tool output and compares the evidence. Use `node --test
+test/rtl-review.test.js test/review-compare.test.js` for the source checks.
+`npm run test:mcp` includes candidate promotion and formal replay with
+Icarus, Yosys and the SDK. To run just the RTL checks over MCP, use
+`CHIPSIM_REVIEW_MCP=1 npm run test:rtl-review`. The optional physical
+checks require the library inputs listed in the guide.
+`src/evaluation/` handles the [controlled comparison](RTL_COMPARISON.md).
+
 Text-first project services live in `src/workbench/`; CLI, native extensions and the optional `extensions/mcp/` SDK transport share their schemas and execution/evidence services. `npm run test:mcp` exercises the official SDK and native HDL/Yosys; `npm run test:tinytapeout` runs the explicit external physical toolchain on disposable public fixtures. Neither runner substitutes archived results.
 
 `src/tables/` owns bounded CSV parsing, model-stimulus validation and the
