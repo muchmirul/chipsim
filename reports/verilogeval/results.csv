@@ -1,0 +1,13 @@
+study,model,format,muse_template_date,tasks,draft_passed,inspection_passed,mcp_passed,both_passed,mcp_only,inspection_only,neither_passed,net_passes,change_pp
+primary,Inkling,IQ4_NL,,156,0,0,0,0,0,0,156,0,0.00
+primary,Inkling SFT,IQ4_NL,,156,82,84,100,84,16,0,56,16,10.26
+primary,Inkling-ChipSim,IQ4_NL,,156,88,92,103,91,12,1,52,11,7.05
+primary,Qwen4,UD-IQ4_NL,,156,104,104,113,104,9,0,43,9,5.77
+primary,Muse Glimmer,IQ4_NL,2026-12-31,156,127,133,137,133,4,0,19,4,2.56
+precision-control,Qwen4,UD-Q4_K_XL,,156,99,99,112,99,13,0,44,13,8.33
+precision-control,Muse Glimmer,Q5_K_S,2027-01-01,156,125,127,132,125,7,2,22,5,3.21
+module-budget,Inkling,IQ4_NL,,156,94,96,107,93,14,3,46,11,7.05
+module-budget,Inkling SFT,IQ4_NL,,156,94,97,107,95,12,2,47,10,6.41
+module-budget,Inkling-ChipSim,IQ4_NL,,156,94,95,106,94,12,1,49,11,7.05
+calendar-control,Muse Glimmer,Q5_K_S,2026-12-31,156,125,134,137,132,5,2,17,3,1.92
+storage-control,Qwen4,Q4_K_L,,156,94,94,108,94,14,0,48,14,8.97

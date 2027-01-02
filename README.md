@@ -5,7 +5,8 @@ and trace signal changes back to Verilog or VHDL source. Coding agents can
 run the same checks from the command line or through the Model Context
 Protocol (MCP).
 
-[Quick start](#quick-start) · [HDL debugging](#run-and-debug-hdl) ·
+[Quick start](#quick-start) · [VerilogEval](#chipsim-mcp-on-verilogeval) ·
+[HDL debugging](#run-and-debug-hdl) ·
 [Design projects](#design-projects) · [RISC-V](#risc-v-projects) ·
 [Coding agents](#coding-agents) · [Models and datasheets](#models-and-datasheets)
 
@@ -13,6 +14,29 @@ Use `main` for chip design, simulation, verification and agent tools.
 For hardware training exercises, see the [`rl-env` branch](https://github.com/muchmirul/chipsim/tree/rl-env#rl-curriculum-progress).
 
 [Why we build ChipSim and its RL environment](theory.md)
+
+## ChipSim MCP on VerilogEval
+
+**Inkling-ChipSim passed 103 of 156 tasks with feedback, up from 92 by
+inspection.** In a local study on NVIDIA's VerilogEval v2, each model
+reviewed its draft twice, once by inspection and once with compiler and
+simulation feedback from [ChipSim MCP](#mcp). A separate grader tested
+both answers.
+
+| Model | Inspection | With ChipSim MCP | Net gain |
+| --- | ---: | ---: | ---: |
+| Inkling-ChipSim | 92 (59.0%) | **103 (66.0%)** | +11 |
+| Inkling after supervised fine-tuning | 84 (53.8%) | **100 (64.1%)** | +16 |
+| Qwen4-35B-A3B | 104 (66.7%) | 113 (72.4%) | +9 |
+| Muse Glimmer 1.5 30B | 133 (85.3%) | 137 (87.8%) | +4 |
+
+Only the two Inkling gains were statistically significant after correction
+for multiple comparisons. Of the 12 tasks Inkling-ChipSim solved only with
+feedback, six drafts had compile errors and six produced incorrect outputs.
+Inspection alone solved one task that the assisted review missed.
+
+[Results for all models, methods and limitations](reports/verilogeval/README.md) ·
+[Results CSV](reports/verilogeval/results.csv)
 
 ## Quick start
 
@@ -333,7 +357,7 @@ reports from the corresponding tools.
 Inkling 2 Mini completed 100 training updates on logic expressions.
 The [`rl-env` branch](https://github.com/muchmirul/chipsim/tree/rl-env#rl-curriculum-progress)
 provides the `chipsim rl` commands for scripted hardware exercises.
-Independent grader reproduction and hardware trials with the model remain open.
+Independent reproduction and model trials on those exercises remain open.
 
 ## Models and datasheets
 
